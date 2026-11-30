@@ -128,6 +128,20 @@ describe('BPA-137 loading, no-data and error states', () => {
     expect(calls.tasks).toBeGreaterThanOrEqual(2);
   });
 
+  // Review fix (qa-reviewer, 30 Nov): after "Try again" on Time sheets the skeleton shows while the request is out, not the old error.
+  it('BPA137_timesheetsTryAgainShowsLoadingWhilePending', async () => {
+    let n = 0;
+    fakeBackend(['supervisor'], {
+      tasks: () => (n++ === 0 ? serverError() : new Promise<Response>(() => {})),
+    });
+    open('/timesheets');
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByLabelText('Loading data')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
   // Extras (plan section 2): the same states on the Work Packs list, and no old rows under an error.
   it('BPA137_workPacksListShowsNoOldRowsUnderAnError', async () => {
     let n = 0;

@@ -239,7 +239,7 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 |---|---|
 | Tokens, AppShell, TopBar, PageHeader | BPA-125 |
 | Sidebar, Breadcrumb | BPA-126 |
-| Skeleton, empty and error states | BPA-137 (BPA-125 and 126 use `ErrorMessage` and `Spinner` until then) |
+| Skeleton, empty and error states | BPA-137 (built 30 Nov: `components/common/StateView`) |
 | SectionPanel, KPI tile, StatusPill, ProjectPicker, DonutCard, BarListCard | BPA-127 |
 | DataTable | BPA-129 |
 | Section filter pill | BPA-130 |

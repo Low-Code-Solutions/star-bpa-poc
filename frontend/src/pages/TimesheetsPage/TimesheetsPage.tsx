@@ -84,7 +84,7 @@ export function TimesheetsPage({ api }: { api: Api }) {
         }
         icon="clock"
       />
-      {read.data === undefined ? (
+      {read.data === undefined || (!read.data.ok && read.isFetching) ? (
         <LoadingState />
       ) : read.data.ok ? (
         <ListTable
