@@ -13,12 +13,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export function MyTasksPage({ api }: { api: Api }) {
   const { me } = useAuth();
-  const tasks = useTasks(api).data ?? [];
+  const query = useTasks(api);
   useTrail([{ label: 'My tasks', to: '/tasks' }]);
-  const waiting = tasks.filter((t) => Date.now() - Date.parse(t.creationDate) > 2 * DAY_MS).length;
+  // BPA-137: no count while the list loads or after it failed (never "0 open" for a list that was not read).
+  const tasks = query.isError ? undefined : query.data;
+  const waiting = tasks?.filter((t) => Date.now() - Date.parse(t.creationDate) > 2 * DAY_MS).length ?? 0;
   return (
     <>
-      <PageHeader title="My tasks" subtitle={`${tasks.length} open · ${waiting} waiting more than 48 h`} icon="tasks" />
+      <PageHeader
+        title="My tasks"
+        subtitle={tasks ? `${tasks.length} open · ${waiting} waiting more than 48 h` : undefined}
+        icon="tasks"
+      />
       <TaskList api={api} groups={me?.groups ?? []} />
     </>
   );

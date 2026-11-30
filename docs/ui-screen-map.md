@@ -161,7 +161,7 @@ Guide names where known (the guide was not available; the names below come from 
 | Section filter pill | none | BPA-130 | none |
 | FilterPanel (drawer) | none | not opened in any persona template: Leadership only | none |
 | ProjectPicker | the data hook `useMyProjects` only | BPA-127 (sc.3) | BPA-130 |
-| Skeleton, empty and error states | `Spinner` ("Loading…"), `ErrorMessage` | **BPA-137 (the standard)**; BPA-125 uses `ErrorMessage` until then (proposal) | all |
+| Skeleton, empty and error states | `components/common/StateView` (LoadingState, EmptyState, ErrorState, QueryState, QueryStatus; BPA-137, built 30 Nov; `Spinner` is gone, `ErrorMessage` stays for form messages) | BPA-137 | all |
 | Book-daily-hours grid | `features/timesheets/BookHours` (a Worker × phase × day grid of the open week) | BPA-135 (extends; Q10) | none |
 | Work Pack print preview | `features/workpacks/WorkPackPrints` (a list and the PDF in a frame) | BPA-134 | none |
 

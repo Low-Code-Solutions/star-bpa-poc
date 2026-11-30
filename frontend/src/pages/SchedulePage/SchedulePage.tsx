@@ -5,6 +5,7 @@ import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
+import { QueryStatus } from '@/components/common/StateView';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
 import { screenFor } from '@/features/tasks/taskScreens';
 import { useTasksRead } from '@/features/tasks/hooks/useTasksRead';
@@ -79,7 +80,10 @@ export function SchedulePage({ api }: { api: Api }) {
   return (
     <>
       <PageHeader title="Schedule" icon="wp" />
-      <ListTable label="Schedule" columns={['Work Pack', 'Project', 'Status', 'Start', 'Finish']} rows={rows} empty={NOTHING} />
+      <QueryStatus query={list} isFailed={(d) => d === null} />
+      {list.data && !list.isError ? (
+        <ListTable label="Schedule" columns={['Work Pack', 'Project', 'Status', 'Start', 'Finish']} rows={rows} empty={NOTHING} />
+      ) : null}
     </>
   );
 }

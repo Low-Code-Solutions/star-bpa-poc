@@ -79,7 +79,9 @@ describe('Session', () => {
     // While the new user's list is still on its way: never the analyst's task.
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
     release();
-    expect(await within(screen.getByRole('region', { name: 'My tasks' })).findByText('No open tasks')).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole('region', { name: 'My tasks' })).findByText('No data for this selection'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
   });
 

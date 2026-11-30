@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Field } from '@/components/common/Field';
-import { Spinner } from '@/components/common/Spinner';
+import { QueryStatus } from '@/components/common/StateView';
 import type { Api } from '@/services/apiClient';
 import type { ProjectMasterData as MasterData } from '@/types/api';
 import { useMyProjects } from '../../hooks/useMyProjects';
@@ -117,11 +117,8 @@ export function ProjectMasterData({ api }: { api: Api }) {
   const selected = picked || projects.data?.[0]?.projectRef || '';
   const master = useProjectMasterData(api, selected);
 
-  if (projects.data === undefined) {
-    return <Spinner />;
-  }
-  if (projects.data === null) {
-    return <ErrorMessage text="The projects could not be loaded" />;
+  if (projects.isError || !projects.data) {
+    return <QueryStatus query={projects} isFailed={(d) => d === null} />; // loading, or the error state (BPA-137)
   }
   if (projects.data.length === 0) {
     return <p>No projects assigned. Ask the PPC Team.</p>;
@@ -141,7 +138,7 @@ export function ProjectMasterData({ api }: { api: Api }) {
           </select>
         </Field>
       </form>
-      {result === undefined ? <Spinner /> : null}
+      <QueryStatus query={master} cards={1} />
       {result && !result.ok ? (
         <ErrorMessage text={result.detail ?? `The master data could not be loaded (${result.status})`} />
       ) : null}

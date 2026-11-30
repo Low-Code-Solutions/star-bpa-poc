@@ -131,7 +131,7 @@ describe('BPA-137 loading, no-data and error states', () => {
   // Extras (plan section 2): the same states on the Work Packs list, and no old rows under an error.
   it('BPA137_workPacksListShowsNoOldRowsUnderAnError', async () => {
     let n = 0;
-    fakeBackend(['production-planner'], { workpacks: () => (n++ < 2 ? json(200, [ROW]) : serverError()) });
+    fakeBackend(['production-planner'], { workpacks: () => (n++ < 1 ? json(200, [ROW]) : serverError()) });
     open('/workpacks');
 
     expect(await screen.findByText('WP-001201')).toBeInTheDocument();

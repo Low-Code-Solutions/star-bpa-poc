@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
+import { QueryState } from '@/components/common/StateView';
 import { appConfig } from '@/config/app.config';
 import { StartWorkPack } from '@/features/workpacks/components/StartWorkPack';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
@@ -24,7 +25,9 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
  * start (BPA-6; D52). A task opens in place on its screen from taskScreens.ts; tasks without a screen stay disabled.
  */
 export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
-  const { data: tasks = [], refetch } = useTasks(api);
+  const query = useTasks(api);
+  const { refetch } = query;
+  const tasks = useMemo(() => query.data ?? [], [query.data]);
   const start = useStartWorkPack(api);
   const [open, setOpen] = useState<TaskSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -116,20 +119,20 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
       <h2>My tasks</h2>
       {groups.includes('time-method-analyst') && <StartWorkPack api={api} onStart={startRequest} />}
       {notice && <p role="status">{notice}</p>}
-      {tasks.length === 0 ? (
-        <p>No open tasks</p>
-      ) : (
-        <ul className="register">
-          {tasks.map((t) => (
-            <li key={t.key}>
-              <Button onClick={() => setOpen(t)} disabled={!screenFor(t.elementId)}>
-                {t.name}
-                {t.workpackNumber ? ` ${t.workpackNumber}` : ''}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <QueryState query={query} isEmpty={(list) => list.length === 0}>
+        {(list) => (
+          <ul className="register">
+            {list.map((t) => (
+              <li key={t.key}>
+                <Button onClick={() => setOpen(t)} disabled={!screenFor(t.elementId)}>
+                  {t.name}
+                  {t.workpackNumber ? ` ${t.workpackNumber}` : ''}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
     </section>
   );
 }

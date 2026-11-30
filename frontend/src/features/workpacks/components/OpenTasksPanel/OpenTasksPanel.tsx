@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { Spinner } from '@/components/common/Spinner';
+import { QueryStatus } from '@/components/common/StateView';
 import type { Api } from '@/services/apiClient';
 import { useWorkPackOpenTasks } from '../../hooks/useWorkPackOpenTasks';
 
@@ -16,12 +15,12 @@ const age = (iso: string) => {
  */
 export function OpenTasksPanel({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
   const navigate = useNavigate();
-  const { data: tasks } = useWorkPackOpenTasks(api, workpackNumber);
+  const query = useWorkPackOpenTasks(api, workpackNumber);
+  const tasks = query.isError ? undefined : query.data; // BPA-137: no old tasks under an error
   return (
     <aside aria-label="Open tasks" className="open-tasks">
       <h3>Open tasks</h3>
-      {tasks === undefined ? <Spinner /> : null}
-      {tasks === null ? <ErrorMessage text="The open tasks could not be read" /> : null}
+      <QueryStatus query={query} isFailed={(d) => d === null} cards={1} />
       {tasks && tasks.length === 0 ? <p>No open tasks</p> : null}
       {tasks && tasks.length > 0 ? (
         <ul className="register">

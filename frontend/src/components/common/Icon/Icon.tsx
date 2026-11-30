@@ -12,6 +12,8 @@ export const ICON_PATHS = {
   chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   folder: 'M3 6h6l2 2h10v11H3z',
   lock: 'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z',
+  warn: 'M12 3l10 18H2zM12 10v4M12 17v.5',
+  empty: 'M3 7h7l2 2h9v11H3zM9 14h6',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

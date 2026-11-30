@@ -4,7 +4,7 @@ import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
-import { Spinner } from '@/components/common/Spinner';
+import { QueryStatus } from '@/components/common/StateView';
 import type { Api } from '@/services/apiClient';
 import { showDate } from '@/utils/dates';
 import { useWorkPack } from '../../hooks/useWorkPack';
@@ -22,7 +22,8 @@ type Tab = (typeof TABS)[number];
  */
 export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
   const [tab, setTab] = useState<Tab>('Overview');
-  const { data } = useWorkPack(api, workpackNumber);
+  const query = useWorkPack(api, workpackNumber);
+  const data = query.isError ? undefined : query.data; // BPA-137: never the old Work Pack under an error
   const { me } = useAuth();
   // BPA-126: Dashboard › Work Packs › WP-… (from the list) or Dashboard › Work Packs › Schedule › WP-… (from the Schedule page, carried in the router state)
   const from = (useLocation().state as { from?: string } | null)?.from;
@@ -39,8 +40,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
       <p>
         <Link to="/workpacks">Back to the Work Packs list</Link>
       </p>
-      {data === undefined ? <Spinner /> : null}
-      {data === null ? <ErrorMessage text="The Work Pack could not be loaded" /> : null}
+      <QueryStatus query={query} isFailed={(d) => d === null} />
       {data && 'notFound' in data ? <p>Work Pack not found</p> : null}
       {data && 'forbidden' in data ? <ErrorMessage text={data.forbidden} /> : null}
       {data && 'detail' in data ? (

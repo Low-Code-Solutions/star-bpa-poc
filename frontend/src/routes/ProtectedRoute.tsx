@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router';
-import { Spinner } from '@/components/common/Spinner';
+import { LoadingState } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
 import { AccessDenied } from '@/pages/AccessDenied';
 import { LoginPage } from '@/pages/LoginPage';
@@ -13,7 +13,7 @@ import { LoginPage } from '@/pages/LoginPage';
 export function ProtectedRoute({ groups }: { groups?: string[] }) {
   const { me, loading } = useAuth();
   if (loading) {
-    return <Spinner />;
+    return <LoadingState />;
   }
   if (!me) {
     return <LoginPage />;
