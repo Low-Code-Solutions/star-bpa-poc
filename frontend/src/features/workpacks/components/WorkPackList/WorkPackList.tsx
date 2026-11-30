@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { EmptyState, QueryState } from '@/components/common/StateView';
 import { Field } from '@/components/common/Field';
 import type { Api } from '@/services/apiClient';
@@ -9,6 +10,15 @@ import type { WorkPackFilter } from '../../services/workpackService';
 
 const STATUSES = ['Draft', 'Released', 'In Progress', 'Completed'];
 const EMPTY = '–';
+/** The chip label of each filter (the templates write "Work Pack status: Draft"). */
+const LABELS: Record<keyof WorkPackFilter, string> = {
+  status: 'Work Pack status',
+  project: 'Project',
+  weekEnding: 'Week ending',
+  search: 'Search',
+};
+/** The list text of the persona templates when a filter leaves no row (C18; docs/ui-prototype/03-Personas-all.html line 341), not the Leadership "No rows match". */
+const NOTHING_MATCHES = 'Nothing matches your search or filters. Clear filters or widen the date range.';
 
 const two = (value?: number | null) => (value == null ? EMPTY : Number(value).toFixed(2));
 
@@ -26,7 +36,12 @@ export function WorkPackList({ api }: { api: Api }) {
   const all = useWorkPackList(api, {});
   const rows = useWorkPackList(api, filter);
   const projects = [...new Set((all.data ?? []).map((r) => r.projectRef))].sort();
-  const hasFilter = Object.values(filter).some(Boolean);
+  const hasFilter = Object.values(filter).some((v) => v?.trim());
+  // BPA-129: one chip per active filter, as the templates draw them ("Work Pack status: Draft"); removing a chip clears that filter
+  const chips: FilterChip[] = (Object.keys(LABELS) as (keyof WorkPackFilter)[])
+    .filter((k) => filter[k]?.trim()) // a search of only spaces is no filter
+    .map((k) => ({ key: k, label: `${LABELS[k]}: ${filter[k]}` }));
+  const removeChip = (key: string) => setFilter((f) => ({ ...f, [key]: undefined }));
   const change = (patch: WorkPackFilter) => setFilter((f) => ({ ...f, ...patch }));
 
   return (
@@ -59,6 +74,7 @@ export function WorkPackList({ api }: { api: Api }) {
           <input type="search" value={filter.search ?? ''} onChange={(e) => change({ search: e.target.value })} />
         </Field>
       </form>
+      <FilterChips chips={chips} onRemove={removeChip} onClear={() => setFilter({})} />
       <QueryState
         query={rows}
         isFailed={(d) => d === null}
@@ -66,8 +82,10 @@ export function WorkPackList({ api }: { api: Api }) {
         empty={
           filter.search?.trim() ? (
             <p>Work Pack not found</p>
+          ) : hasFilter ? (
+            <p className="list-empty">{NOTHING_MATCHES}</p>
           ) : (
-            <EmptyState action={hasFilter ? { label: 'Clear all filters', onClick: () => setFilter({}) } : undefined} />
+            <EmptyState />
           )
         }
       >

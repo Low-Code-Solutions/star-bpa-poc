@@ -24,6 +24,13 @@ const HOUR = 3_600_000;
 const num = new Intl.NumberFormat('en-US');
 const hours = (n: number) => `${num.format(Math.round(n))} h`;
 const waitOf = (t: TaskSummary) => Math.max(0, Math.floor((Date.now() - Date.parse(t.creationDate)) / HOUR));
+/** The Work Pack status a Tasks pending row counts (BPA-129; ASSUMPTION: a label to status map until the real read carries a target). */
+const PENDING_STATUS: Record<string, string> = {
+  'Draft Work Packs': 'Draft',
+  'Released, not scheduled': 'Released',
+  'Work Packs in progress': 'In Progress',
+  'Waiting for Workers': 'Released',
+};
 const DONUT_COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e'];
 
 type Props = { api: Api };
@@ -287,12 +294,25 @@ export function TasksPendingSection() {
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const work = useDashboardWork(persona);
   const department = PERSONAS[persona]?.department ?? '';
+  // Where a row opens (BPA-129; ASSUMPTION, the template opens My tasks for every row): a row that counts Work Packs by status opens Work Packs filtered to that status, a row that counts
+  // time sheets opens Time sheets for the roles that have it, the others My tasks. The rows are WireMock labels, so this keys on the label until the real read carries a target.
+  const groups = me?.groups ?? [];
+  const openPending = (type: string) => {
+    const status = PENDING_STATUS[type];
+    if (status && canOpenModule(groups, 'wps')) {
+      navigate('/workpacks', { state: { status } });
+    } else if (type.startsWith('Hours with ') && canOpenModule(groups, 'sheets')) {
+      navigate('/timesheets');
+    } else {
+      navigate('/tasks');
+    }
+  };
   const rows: DonutRow[] = (work.data?.tasksPending ?? []).map((r, i) => ({
     label: r.type,
     value: r.unit === 'hours' ? hours(r.value) : String(r.value),
     share: r.unit === 'count' ? r.value : 0,
     color: DONUT_COLORS[i % DONUT_COLORS.length],
-    onOpen: () => navigate('/tasks'),
+    onOpen: () => openPending(r.type),
   }));
   const total = (work.data?.tasksPending ?? []).filter((r) => r.unit === 'count').reduce((s, r) => s + r.value, 0);
   return (
