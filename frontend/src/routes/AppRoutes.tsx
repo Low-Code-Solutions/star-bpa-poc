@@ -4,6 +4,8 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { ManhoursPage } from '@/pages/ManhoursPage';
 import { ManpowerPage } from '@/pages/ManpowerPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
+import { PrintListPage } from '@/pages/PrintListPage';
+import { PrintPreviewPage } from '@/pages/PrintPreviewPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { TimesheetsPage } from '@/pages/TimesheetsPage';
@@ -30,6 +32,10 @@ export function AppRoutes({ api }: { api: Api }) {
           <Route path="workpacks" element={<WorkPacksPage api={api} />} />
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="print" />}>
+            <Route path="workpacks/print" element={<PrintListPage api={api} />} />
+            <Route path="workpacks/print/:workpackNumber" element={<PrintPreviewPage api={api} />} />
           </Route>
           <Route path="workpacks/:workpackNumber" element={<WorkPackDetailPage api={api} />} />
           <Route element={<ModuleRoute module="sheets" />}>

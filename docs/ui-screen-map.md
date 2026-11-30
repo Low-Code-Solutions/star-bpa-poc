@@ -163,7 +163,7 @@ Guide names where known (the guide was not available; the names below come from 
 | ProjectPicker | the data hook `useMyProjects` only | BPA-127 (sc.3) | BPA-130 |
 | Skeleton, empty and error states | `components/common/StateView` (LoadingState, EmptyState, ErrorState, QueryState, QueryStatus; BPA-137, built 30 Nov; `Spinner` is gone, `ErrorMessage` stays for form messages) | BPA-137 | all |
 | Book-daily-hours grid | `features/timesheets/BookHours` (a Worker × phase × day grid of the open week) | BPA-135 (extends; Q10) | none |
-| Work Pack print preview | `features/workpacks/WorkPackPrints` (a list and the PDF in a frame) | BPA-134 | none |
+| Work Pack print preview | `features/workpacks/components/WorkPackPrintPreview` (the PDF in an iframe, `components/common/ChecksPanel`, `pages/PrintListPage`; BPA-134, built 30 Nov; the Dashboard list `WorkPackPrints` stays) | BPA-134 | none |
 
 Proposals for Faraz: tokens, AppShell, TopBar, PageHeader and the state components are owned by BPA-125 and BPA-137 as above; the spec §7 order (125 → 126 + 137 → …) puts them first.
 

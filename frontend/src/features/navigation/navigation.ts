@@ -45,6 +45,7 @@ const FALLBACK: ModuleKey[] = ['projects'];
 const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
   assignments: ['ppc-team'],
+  print: ['time-method-analyst'],
 };
 
 function modulesOf(groups: string[]): ModuleKey[] {
