@@ -402,7 +402,7 @@ The rest of section 11.2 is built as written.
 - The flag is the component's state: it is **not stored** and is gone after a reload; the build does the same (Q23 closed by Ahsan, 27 Nov: white by default, dark only after a click on the icon). The Sign in screen has no root class and is never dark. The Leadership app (an iframe in the prototype) keeps its own flag.
 - A known property of the filter approach, to check on the build: a CSS `filter` on an ancestor makes `position: fixed` descendants (the phone drawer, the bottom-sheet section filter, popovers positioned with `fixed`) position against that ancestor instead of the screen. The prototype lives with this; the build is checked at 390 px in dark mode.
 
-### 12.2 Proposed story (draft for Khitaba and Faraz; to be created only on a yes)
+### 12.2 Acceptance list (the withdrawn story proposal; built in BPA-125, tests `BPA124_…`)
 - **Summary:** "Any user can switch the portal to dark mode"
 - **As a** portal user **I want** a Dark mode button in the top bar **So that** I can read the portal in dark colours.
 - **Labels:** claude-generated, assumption, forms. **Epic:** BPA-124. **Estimate:** 1 (ASSUMPTION). **Order:** after BPA-125 (it needs the top bar); it can run beside BPA-126.
