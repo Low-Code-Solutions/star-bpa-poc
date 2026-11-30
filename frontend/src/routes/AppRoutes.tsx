@@ -1,29 +1,49 @@
 import { Route, Routes } from 'react-router';
 import { MainLayout } from '@/layouts/MainLayout';
-import { ProjectsPage } from '@/pages/ProjectsPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { ManhoursPage } from '@/pages/ManhoursPage';
+import { ManpowerPage } from '@/pages/ManpowerPage';
+import { MyTasksPage } from '@/pages/MyTasksPage';
+import { ProjectsPage } from '@/pages/ProjectsPage';
+import { SchedulePage } from '@/pages/SchedulePage';
+import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { WorkPackDetailPage } from '@/pages/WorkPackDetailPage';
 import { WorkPacksPage } from '@/pages/WorkPacksPage';
 import type { Api } from '@/services/apiClient';
+import { ModuleRoute } from './ModuleRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 
 /**
- * App-level routes (ADR 0017). Every URL renders the portal and keeps its URL, as before routing (no redirect). Task
- * screens open in place from the task list; per-task URLs come with the visual redesign. A route for a single group is
- * wrapped in <ProtectedRoute groups={[...]}>.
+ * App-level routes (ADR 0017). Every URL renders the portal and keeps its URL, as before routing (no redirect). Task screens open in place from the task lists; per-task URLs are
+ * not built (decision 27 Nov 2026). BPA-126: the pages of a module the persona does not have (Time sheets, Manpower, Man-hours) and the sub-pages (Schedule, Project assignments) are
+ * wrapped in <ModuleRoute>, which shows "You don't have access to this page". The Work Packs list and detail and Projects stay readable by every persona (BPA-72, BPA-73, BPA-77: the
+ * backend limits them to the user's projects); the menu only hides the items. The guard hides pages, the backend's 403 is the real check (ADR 0004).
  */
 export function AppRoutes({ api }: { api: Api }) {
   return (
     <Routes>
       <Route element={<ProtectedRoute />}>
-        <Route element={<MainLayout />}>
+        <Route element={<MainLayout api={api} />}>
           <Route index element={<DashboardPage api={api} />} />
+          <Route path="tasks" element={<MyTasksPage api={api} />} />
           <Route path="workpacks" element={<WorkPacksPage api={api} />} />
+          <Route element={<ModuleRoute subPage="schedule" />}>
+            <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
+          </Route>
           <Route path="workpacks/:workpackNumber" element={<WorkPackDetailPage api={api} />} />
+          <Route element={<ModuleRoute module="sheets" />}>
+            <Route path="timesheets" element={<TimesheetsPage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute module="mp" />}>
+            <Route path="manpower" element={<ManpowerPage />} />
+          </Route>
+          <Route element={<ModuleRoute module="mh" />}>
+            <Route path="man-hours" element={<ManhoursPage />} />
+          </Route>
           <Route path="projects" element={<ProjectsPage api={api} />} />
-          <Route element={<ProtectedRoute groups={['ppc-team']} />}>
-            <Route path="users" element={<UsersPage api={api} />} />
+          <Route element={<ModuleRoute subPage="assignments" />}>
+            <Route path="projects/assignments" element={<UsersPage api={api} />} />
           </Route>
           <Route path="*" element={<DashboardPage api={api} />} />
         </Route>

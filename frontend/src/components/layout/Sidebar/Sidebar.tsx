@@ -1,41 +1,45 @@
-import { NavLink } from 'react-router';
-
-const PPC_TEAM = 'ppc-team';
+import { Link, useLocation } from 'react-router';
+import { Icon } from '@/components/common/Icon';
+import { currentKey, menuFor } from '@/features/navigation/navigation';
 
 /**
- * The portal's navigation (BPA-72): Home, and under it the Work Packs list, for every logged-in group. BPA-77 adds "Projects and master data", also for every group
- * (the backend limits it to the user's own projects). BPA-76 adds "Users and projects" for the PPC Team only.
- * The groups come in as a prop from MainLayout (the portal's group gating is prop-based, and a bare <Sidebar /> has no AuthProvider); this only hides the link,
- * the backend's 403 is the real check (ADR 0004). BPA-125: onNavigate lets the phone drawer close when a link is tapped (the templates' drawer buttons navigate and close).
+ * The portal's one menu (BPA-126; docs/ui-screen-map.md 11.4): Dashboard, My tasks (Tasks pending for Leadership), then the modules of the persona, in the template's order,
+ * with the template's icons; the current page is highlighted, and a sub-page keeps its parent highlighted. "My tasks" shows the number of open tasks when above 0.
+ * The groups come in as a prop from MainLayout (the portal's group gating is prop-based, and a bare <Sidebar /> has no AuthProvider); this only hides the item,
+ * the backend's 403 is the real check (ADR 0004). onNavigate lets the phone drawer close when an item is tapped (BPA-125).
  */
-export function Sidebar({ groups = [], onNavigate }: { groups?: string[]; onNavigate?: () => void }) {
+export function Sidebar({
+  groups = [],
+  onNavigate,
+  taskCount = 0,
+}: {
+  groups?: string[];
+  onNavigate?: () => void;
+  taskCount?: number;
+}) {
+  const { pathname } = useLocation();
+  const current = currentKey(pathname);
   return (
     <nav aria-label="Main" className="sidebar">
       <ul>
-        <li>
-          <NavLink to="/" end onClick={onNavigate}>
-            Home
-          </NavLink>
-          <ul>
-            <li>
-              <NavLink to="/workpacks" onClick={onNavigate}>
-                Work Packs
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/projects" onClick={onNavigate}>
-                Projects and master data
-              </NavLink>
-            </li>
-            {groups.includes(PPC_TEAM) ? (
-              <li>
-                <NavLink to="/users" onClick={onNavigate}>
-                  Users and projects
-                </NavLink>
-              </li>
-            ) : null}
-          </ul>
-        </li>
+        {menuFor(groups).map((item) => (
+          <li key={item.key}>
+            <Link
+              to={item.to}
+              className="sidebar__item"
+              aria-current={current === item.key ? 'page' : undefined}
+              onClick={onNavigate}
+            >
+              <Icon name={item.icon} strokeWidth={1.8} />
+              {item.label}
+              {item.key === 'tasks' && taskCount > 0 ? (
+                <span className="sidebar__badge" aria-label={`${taskCount} open`}>
+                  {taskCount}
+                </span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

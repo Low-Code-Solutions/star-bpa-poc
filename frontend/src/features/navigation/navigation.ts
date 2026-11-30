@@ -1,0 +1,86 @@
+import type { IconName } from '@/components/common/Icon';
+
+/**
+ * The one menu (BPA-126; docs/ui-prototype/03-Personas-all.html, `menuDef` and `NAVR`): Dashboard and My tasks for everyone, then the modules a persona has, always in the
+ * order Work Packs, Time sheets, Manpower, Man-hours, Projects. ASSUMPTION: the U-D87 per-role table is not in the repo (Q19); this is the prototype's table. Hiding an item is not
+ * security: the backend's 403 is the real check (ADR 0004, ADR 0005).
+ */
+export type ModuleKey = 'wps' | 'sheets' | 'mp' | 'mh' | 'projects';
+
+export type MenuItem = { key: string; label: string; to: string; icon: IconName };
+
+const MODULES: Record<ModuleKey, MenuItem> = {
+  wps: { key: 'wps', label: 'Work Packs', to: '/workpacks', icon: 'wp' },
+  sheets: { key: 'sheets', label: 'Time sheets', to: '/timesheets', icon: 'clock' },
+  mp: { key: 'mp', label: 'Manpower', to: '/manpower', icon: 'user' },
+  mh: { key: 'mh', label: 'Man-hours', to: '/man-hours', icon: 'chart' },
+  projects: { key: 'projects', label: 'Projects', to: '/projects', icon: 'folder' },
+};
+
+const DASHBOARD: MenuItem = { key: 'home', label: 'Dashboard', to: '/', icon: 'dash' };
+const MY_TASKS: MenuItem = { key: 'tasks', label: 'My tasks', to: '/tasks', icon: 'tasks' };
+/** The Leadership label for the tasks item (BPA-126 scenario 2); it scrolls to the Dashboard's Tasks pending section (BPA-127). */
+const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/#tasks-pending', icon: 'tasks' };
+
+/** The modules of each persona (Camunda group), after Dashboard and My tasks. The `leadership` group does not exist yet (C9, Q4). */
+const MODULES_OF: Record<string, ModuleKey[]> = {
+  'time-method-analyst': ['wps', 'mh', 'projects'],
+  'project-engineer': ['wps', 'projects'],
+  'production-planner': ['wps', 'mp', 'mh', 'projects'],
+  'production-team': ['wps', 'sheets', 'mp', 'projects'],
+  'workpack-owner': ['wps', 'mh', 'projects'],
+  supervisor: ['sheets', 'mp', 'mh', 'projects'],
+  timekeeper: ['sheets', 'mp', 'mh', 'projects'],
+  'production-supervisor': ['sheets', 'mp', 'mh', 'projects'],
+  'ppc-team': ['wps', 'sheets', 'mp', 'mh', 'projects'],
+  'project-manager': ['wps', 'mp', 'mh', 'projects'],
+  'cost-controller': ['mh', 'projects'],
+  leadership: ['wps', 'sheets', 'mp', 'mh', 'projects'],
+};
+
+/** A persona whose group is not in the table still gets Dashboard, My tasks and Projects. */
+const FALLBACK: ModuleKey[] = ['projects'];
+
+/** Sub-pages that are an action of a parent page: who may open them (the template's tools; ASSUMPTION for Schedule: production-planner only, Q-S). */
+const SUB_PAGES: Record<string, string[]> = {
+  schedule: ['production-planner'],
+  assignments: ['ppc-team'],
+};
+
+function modulesOf(groups: string[]): ModuleKey[] {
+  const known = groups.find((g) => MODULES_OF[g]);
+  return known ? MODULES_OF[known] : FALLBACK;
+}
+
+export function isLeadership(groups: string[]): boolean {
+  return groups.includes('leadership');
+}
+
+/** The menu of a session, in order. */
+export function menuFor(groups: string[]): MenuItem[] {
+  const modules = modulesOf(groups).map((m) => MODULES[m]);
+  return isLeadership(groups) ? [DASHBOARD, TASKS_PENDING, ...modules] : [DASHBOARD, MY_TASKS, ...modules];
+}
+
+/** Whether a persona has this module (the route guard of the module pages). */
+export function canOpenModule(groups: string[], module: ModuleKey): boolean {
+  return modulesOf(groups).includes(module);
+}
+
+/** Whether a persona may open this sub-page (Work Packs › Schedule, Projects › Project assignments). */
+export function canOpenSubPage(groups: string[], page: keyof typeof SUB_PAGES): boolean {
+  return groups.some((g) => SUB_PAGES[page].includes(g));
+}
+
+/** The menu item that is current for a path: a sub-page keeps its parent highlighted (the template's `PARENT` map). */
+export function currentKey(pathname: string): string {
+  if (pathname === '/tasks') {
+    return 'tasks';
+  }
+  for (const m of Object.values(MODULES)) {
+    if (pathname === m.to || pathname.startsWith(`${m.to}/`)) {
+      return m.key;
+    }
+  }
+  return pathname === '/' ? 'home' : '';
+}

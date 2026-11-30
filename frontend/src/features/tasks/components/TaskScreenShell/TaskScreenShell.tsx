@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { Button } from '@/components/common/Button';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import type { Api } from '@/services/apiClient';
+import { useTrailTail } from '@/features/navigation/TrailContext';
 import { useCompleteTask } from '../../hooks/useCompleteTask';
 import { useTask } from '../../hooks/useTask';
 import type { Task } from '../../tasks.types';
@@ -45,6 +46,7 @@ export function TaskScreenShell({
   completeLabel = 'Complete task',
   children,
 }: Props) {
+  useTrailTail(title); // BPA-126: the open task's title is the last item of the breadcrumb
   const { data: task } = useTask(api, taskKey);
   const complete = useCompleteTask(api);
   const [messages, setMessages] = useState<string[]>([]);

@@ -1014,3 +1014,93 @@ textarea {
   white-space: nowrap;
   border: 0;
 }
+
+/* --- BPA-126: the menu's count badge and gap, the breadcrumb, the page header wrap and the list table (docs/ui-screen-map.md 11; 03-Personas-all.html) --------------------------- */
+
+.sidebar a {
+  gap: 14px;
+}
+
+.sidebar__badge {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--danger-tint);
+  color: var(--danger-text);
+}
+
+.page-header__wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.breadcrumb__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.breadcrumb__sep {
+  color: var(--text-faint);
+}
+
+.breadcrumb__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: 13px;
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.breadcrumb__current {
+  font-weight: 600;
+  color: var(--text-strong);
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tbox {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.tbox thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-subtle);
+}
+
+.list-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.list-table th,
+.list-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--surface-muted);
+  font-size: 14px;
+}
+
+.list-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}

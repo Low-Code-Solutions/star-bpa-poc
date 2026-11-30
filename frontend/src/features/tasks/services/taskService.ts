@@ -26,3 +26,19 @@ export async function completeTask(api: Api, taskKey: string, variables: Record<
   }
   return { ok: false, status: response.status, detail: (error as { detail?: string } | undefined)?.detail };
 }
+
+/** The result of a page-level read of the task list: the tasks, or the status when the backend refused it (BPA-126: a 403 shows the access page). */
+export type TasksRead = { ok: true; tasks: TaskSummary[] } | { ok: false; status: number };
+
+/** GET /api/v1/tasks with its status, for the pages that must tell a refusal from an empty list. */
+export async function readTasks(api: Api): Promise<TasksRead> {
+  try {
+    const { data, response } = await api.GET('/api/v1/tasks');
+    if (!response.ok) {
+      return { ok: false, status: response.status };
+    }
+    return { ok: true, tasks: Array.isArray(data) ? data : [] };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}

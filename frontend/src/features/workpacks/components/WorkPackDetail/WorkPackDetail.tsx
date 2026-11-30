@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import { Breadcrumb } from '@/components/common/Breadcrumb';
+import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Spinner } from '@/components/common/Spinner';
@@ -22,9 +24,17 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
   const [tab, setTab] = useState<Tab>('Overview');
   const { data } = useWorkPack(api, workpackNumber);
   const { me } = useAuth();
+  // BPA-126: Dashboard › Work Packs › WP-… (from the list) or Dashboard › Work Packs › Schedule › WP-… (from the Schedule page, carried in the router state)
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  useTrail([
+    { label: 'Work Packs', to: '/workpacks' },
+    ...(from === 'schedule' ? [{ label: 'Schedule', to: '/workpacks/schedule' }] : []),
+    { label: workpackNumber },
+  ]);
 
   return (
     <section aria-label={`Work Pack ${workpackNumber}`} className="work-pack-detail">
+      <Breadcrumb />
       <h2>Work Pack {workpackNumber}</h2>
       <p>
         <Link to="/workpacks">Back to the Work Packs list</Link>

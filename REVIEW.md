@@ -819,3 +819,11 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Also found here, not by the reviewer: my first splice of the new tests landed inside an existing test (the count of tests showed it: 14, not 18); repaired before the red run.
 - Edits to existing tests: `App.test.tsx` and `Session.test.tsx` (labels "Sign in", "Logout", "Username or password is incorrect"; the persona name replaces "Logged in as" and the group list). No other existing test.
 - Not verified by the reviewer: any test or build (219 of 219 and the build passed here), Jira, the by-eye check at 1440 px and 390 px in light and dark mode (owed, a person's).
+
+### BPA-126 at e6789aa, 30 Nov 2026 (qa-reviewer)
+- Code: no logic, security or data findings (backend, contract and models untouched).
+- Important (3, all Compliance; none touched the code):
+  - `intent.md` and `spec.md` of the epic are in the plan but not in the diff: deferred until Ahsan pastes them (`claude/29`, `claude/30`); recorded in the plan.
+  - Sc.7 says "the backend returns 403"; the tests prove the route guard and a stubbed read 403 only. Result reported as 5 met, sc.7 met in the UI only, sc.2 NOT MET; Ahsan to accept in the PR; Khitaba's wording is open (D16, C19).
+  - "Files that change" did not match the diff: the plan now lists the built files, the added files and the unedited tests.
+- Nits (5), not fixed: first known group only for the menu; `/api/v1/tasks` read under two query keys; no loading or error state on the Schedule list; "My tasks" as parent when no base trail is unsourced (now an ASSUMPTION in the plan); the Sidebar rewrite removed the old BPA-76 tests (named in the plan). 2 more not listed: plan header "Story last updated" is 27 Nov (Jira 30 Nov is the status move only); the Sidebar uses `Link` with a manual `aria-current`, not `NavLink`.

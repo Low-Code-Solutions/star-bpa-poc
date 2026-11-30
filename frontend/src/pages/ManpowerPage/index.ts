@@ -1,0 +1,1 @@
+export { ManpowerPage } from './ManpowerPage';

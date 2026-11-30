@@ -239,9 +239,9 @@ describe('The shell and dark mode (templates; decision of Ahsan, 27 Nov 2026: no
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     const drawer = document.querySelector('.drawer') as HTMLElement;
 
-    await user.click(within(drawer).getByRole('link', { name: 'Work Packs' }));
+    await user.click(within(drawer).getByRole('link', { name: 'Projects' }));
 
-    expect(window.location.pathname).toBe('/workpacks');
+    expect(window.location.pathname).toBe('/projects');
     expect(document.querySelector('.drawer')).toBeNull();
   });
 
