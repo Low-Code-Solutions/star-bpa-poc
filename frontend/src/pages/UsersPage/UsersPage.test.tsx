@@ -73,7 +73,7 @@ function fakeBackend(groups: string[], initial: Record<string, string[]> = {}, p
 async function openUsers(groups: string[] = ['ppc-team'], initial: Record<string, string[]> = {}, postDelayMs = 0) {
   const backend = fakeBackend(groups, initial, postDelayMs);
   vi.stubGlobal('fetch', backend.fetchMock);
-  window.history.pushState({}, '', '/users');
+  window.history.pushState({}, '', '/projects/assignments');
   const user = userEvent.setup();
   render(<App />);
   return { ...backend, user };
@@ -168,12 +168,13 @@ describe('UsersPage', () => {
 
   // --- not scenarios (plan BPA-76) -----------------------------------------------------------------------------------------
 
-  it('ppcTeamSeesTheSidebarLinkAndThePage', async () => {
+  // BPA-126: "Users and projects" left the menu and is the "Project assignments" action of the Projects page (/projects/assignments); the page is for the PPC Team.
+  it('ppcTeamSeesTheProjectAssignmentsPage', async () => {
     await openUsers();
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(within(nav).getByRole('link', { name: 'Users and projects' })).toHaveAttribute('href', '/users');
-    expect(await screen.findByRole('heading', { name: 'Users and projects' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: 'Users and projects' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Project assignments' })).toBeInTheDocument();
   });
 
   // Resolved Q1 (Ahsan, 24 Nov 2026): the last project can be removed, and the screen says what a restart does (ADR 0005); it is a note, not a rule.

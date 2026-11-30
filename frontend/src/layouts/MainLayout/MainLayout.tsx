@@ -3,6 +3,9 @@ import { Outlet } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
+import { TrailProvider } from '@/features/navigation/TrailContext';
+import { useTasks } from '@/features/tasks/hooks/useTasks';
+import type { Api } from '@/services/apiClient';
 import { personaOf } from '@/utils/personas';
 
 /**
@@ -10,12 +13,13 @@ import { personaOf } from '@/utils/personas';
  * the top bar and the page. Dark mode is the templates' one rule: the class "dark" on the shell root (a CSS filter). It is white by default and is not remembered:
  * the state lives here, so a reload, or a logout and a new login, starts white (decision of Ahsan, 27 Nov 2026).
  */
-export function MainLayout() {
+export function MainLayout({ api }: { api: Api }) {
   const { me } = useAuth();
   const [dark, setDark] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const persona = me ? personaOf(me) : null;
   const groups = me?.groups ?? [];
+  const taskCount = useTasks(api).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list
 
   // Escape closes the phone drawer (QA review of BPA-125).
   useEffect(() => {
@@ -32,39 +36,41 @@ export function MainLayout() {
   }, [drawer]);
 
   return (
-    <div className={dark ? 'shell dark' : 'shell'}>
-      <div className="shell__side">
-        <div className="shell__logo hfont">STAR</div>
-        <Sidebar groups={groups} />
-        {persona ? (
-          <div className="shell__persona">
-            <span className="shell__avatar" aria-hidden="true">
-              {persona.initials}
-            </span>
-            <span>{persona.name}</span>
+    <TrailProvider>
+      <div className={dark ? 'shell dark' : 'shell'}>
+        <div className="shell__side">
+          <div className="shell__logo hfont">STAR</div>
+          <Sidebar groups={groups} taskCount={taskCount} />
+          {persona ? (
+            <div className="shell__persona">
+              <span className="shell__avatar" aria-hidden="true">
+                {persona.initials}
+              </span>
+              <span>{persona.name}</span>
+            </div>
+          ) : null}
+        </div>
+        <div className="shell__col">
+          <TopBar dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
+          <main className="shell__main">
+            <Outlet />
+          </main>
+        </div>
+        {drawer ? (
+          <div className="drawer">
+            <div className="drawer__panel">
+              <div className="drawer__head">
+                <span className="hfont drawer__logo">STAR</span>
+                <button type="button" className="drawer__close" onClick={() => setDrawer(false)} aria-label="Close menu">
+                  ×
+                </button>
+              </div>
+              <Sidebar groups={groups} taskCount={taskCount} onNavigate={() => setDrawer(false)} />
+            </div>
+            <button type="button" className="drawer__shade" onClick={() => setDrawer(false)} aria-label="Close menu" />
           </div>
         ) : null}
       </div>
-      <div className="shell__col">
-        <TopBar dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
-        <main className="shell__main">
-          <Outlet />
-        </main>
-      </div>
-      {drawer ? (
-        <div className="drawer">
-          <div className="drawer__panel">
-            <div className="drawer__head">
-              <span className="hfont drawer__logo">STAR</span>
-              <button type="button" className="drawer__close" onClick={() => setDrawer(false)} aria-label="Close menu">
-                ×
-              </button>
-            </div>
-            <Sidebar groups={groups} onNavigate={() => setDrawer(false)} />
-          </div>
-          <button type="button" className="drawer__shade" onClick={() => setDrawer(false)} aria-label="Close menu" />
-        </div>
-      ) : null}
-    </div>
+    </TrailProvider>
   );
 }

@@ -200,8 +200,8 @@ describe('WorkPacksPage', () => {
 
     const table = await screen.findByRole('table', { name: 'Work Packs' });
     await waitFor(() => expect(numbersShown()).toHaveLength(3));
-    // the Sidebar offers the list to every logged-in group
-    expect(screen.getByRole('link', { name: 'Work Packs' })).toBeInTheDocument();
+    // BPA-126: the menu hides Work Packs from a timekeeper (the template), but the page stays readable by every persona (BPA-72)
+    expect(screen.queryByRole('link', { name: 'Work Packs' })).not.toBeInTheDocument();
     // read only: nothing on the page offers to create, edit or delete (Log out belongs to the Header, not to the list)
     const main = within(screen.getByRole('main'));
     expect(main.queryAllByRole('button', { name: /create|edit|new|delete|start/i })).toHaveLength(0);

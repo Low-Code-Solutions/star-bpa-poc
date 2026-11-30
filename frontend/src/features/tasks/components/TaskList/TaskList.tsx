@@ -6,6 +6,7 @@ import { StartWorkPack } from '@/features/workpacks/components/StartWorkPack';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
+import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
 import { screenFor } from '../../taskScreens';
 import type { TaskSummary } from '../../tasks.types';
@@ -103,6 +104,7 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
   }
 
   const Screen = open ? screenFor(open.elementId) : undefined;
+  useTrailBack(open && Screen ? () => setOpen(null) : null); // BPA-126: the breadcrumb item before the open task closes it
   if (open && Screen) {
     return (
       <Screen key={open.key} api={api} taskKey={open.key} onDone={() => awaitSaveOutcome(open)} onClose={() => setOpen(null)} />

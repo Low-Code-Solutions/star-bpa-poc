@@ -1,11 +1,38 @@
-import { ProjectMasterData } from '@/features/projects';
+import { Link } from 'react-router';
+import { PageHeader } from '@/components/common/PageHeader';
+import { useAuth } from '@/context/AuthContext';
+import { useTrail } from '@/features/navigation/TrailContext';
+import { ProjectMasterData, useMyProjects } from '@/features/projects';
+import { canOpenSubPage } from '@/features/navigation/navigation';
 import type { Api } from '@/services/apiClient';
 
-/** BPA-77: Projects and master data, a thin page for every persona (the backend limits it to the user's own projects, ADR 0017). */
+/**
+ * BPA-77: Projects and master data for every persona (the backend limits it to the user's own projects, ADR 0017). BPA-126: the template's "Projects" header, "Projects assigned to
+ * you by the PPC Team · <n> projects", the breadcrumb, and for the PPC Team the action "Project assignments" (the old "Users and projects" menu item, U-D88).
+ */
 export function ProjectsPage({ api }: { api: Api }) {
+  const { me } = useAuth();
+  const projects = useMyProjects(api);
+  useTrail([{ label: 'Projects', to: '/projects' }]);
+  const count = projects.data ? projects.data.length : null;
+  const subtitle = [
+    'Projects assigned to you by the PPC Team',
+    count === null ? null : `${count} ${count === 1 ? 'project' : 'projects'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <>
-      <h2>Projects and master data</h2>
+      <PageHeader
+        title="Projects"
+        subtitle={subtitle}
+        icon="folder"
+        actions={
+          canOpenSubPage(me?.groups ?? [], 'assignments') ? (
+            <Link to="/projects/assignments">Project assignments</Link>
+          ) : undefined
+        }
+      />
       <ProjectMasterData api={api} />
     </>
   );

@@ -236,7 +236,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     await open('/timesheets', ['project-engineer']); // "pe.user"
 
     expect(await screen.findByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Dashboard', description: '' })).toHaveAttribute('href', '/');
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/');
     expect(menuLabels()).not.toContain('Time sheets');
   });
 
