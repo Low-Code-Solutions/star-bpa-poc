@@ -391,6 +391,6 @@ describe('BPA-127 role dashboard', () => {
     open('ppc-team');
 
     const mh = await screen.findByRole('region', { name: 'Man-hours and progress' });
-    expect(await within(within(mh).getByRole('group', { name: 'Plan (P6)' })).findByText('No plan data')).toBeInTheDocument();
+    expect(within(await within(mh).findByRole('group', { name: 'Plan (P6)' })).getByText('No plan data')).toBeInTheDocument();
   });
 });

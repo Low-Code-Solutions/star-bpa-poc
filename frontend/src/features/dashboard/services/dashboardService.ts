@@ -1,0 +1,48 @@
+import type { MockApi } from '@/services/mockApiClient';
+import { MOCK_ENABLED } from '@/services/mockApiClient';
+import type { Api } from '@/services/apiClient';
+import type { Notification } from '@/types/api';
+import type { DashboardManHours, DashboardManpower, DashboardQuery, DashboardWork } from '../dashboard.types';
+
+/** Where each read comes from: the real backend ('api') or WireMock ('mock', drawn as "Demo data"). One table, so step 2 swaps a read by changing one word. */
+export const SOURCES = { work: 'mock', manHours: 'mock', manpower: 'mock' } as const;
+
+async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
+  if (!MOCK_ENABLED) {
+    throw new Error('The demo data is switched off');
+  }
+  const { data, response } = await call();
+  if (!response.ok || !data) {
+    throw new Error(`${what} could not be read (${response.status})`);
+  }
+  return data;
+}
+
+const headers = (persona: string) => ({ 'X-Persona': persona });
+
+/** GET /api/v1/me/dashboard/work (draft): the waiting cards, the history figures and the Tasks pending rows. */
+export function getDashboardWork(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardWork> {
+  return read(() => mock.GET('/api/v1/me/dashboard/work', { params: { query }, headers: headers(persona) }), 'The work figures');
+}
+
+/** GET /api/v1/me/dashboard/man-hours (draft). */
+export function getDashboardManHours(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardManHours> {
+  return read(
+    () => mock.GET('/api/v1/me/dashboard/man-hours', { params: { query }, headers: headers(persona) }),
+    'The man-hours',
+  );
+}
+
+/** GET /api/v1/me/dashboard/manpower (draft). */
+export function getDashboardManpower(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardManpower> {
+  return read(() => mock.GET('/api/v1/me/dashboard/manpower', { params: { query }, headers: headers(persona) }), 'The manpower');
+}
+
+/** GET /api/v1/me/notifications (BPA-16, BPA-74): the user's notices; a failed call throws. */
+export async function listNotifications(api: Api): Promise<Notification[]> {
+  const { data, response } = await api.GET('/api/v1/me/notifications');
+  if (!response.ok) {
+    throw new Error(`The notifications could not be read (${response.status})`);
+  }
+  return Array.isArray(data) ? data : [];
+}

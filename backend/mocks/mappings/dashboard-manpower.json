@@ -1,0 +1,15 @@
+{
+  "name": "BPA-127 dashboard manpower",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/me/dashboard/manpower"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "dashboard-manpower.json"
+  }
+}

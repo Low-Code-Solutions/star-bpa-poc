@@ -17,6 +17,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8081',
+      // BPA-127 (decision of Ahsan, 30 Nov 2026): the dashboard figures with no endpoint yet come from WireMock (compose port 8089), demo only.
+      '/mock': { target: 'http://localhost:8089', rewrite: (path) => path.replace(/^\/mock/, '') },
     },
   },
   test: {

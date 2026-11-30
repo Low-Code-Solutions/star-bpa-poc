@@ -1,0 +1,470 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { DonutCard, type DonutRow } from '@/components/common/DonutCard';
+import { ButterflyList, PhaseBars, StackedShareBars, type PhaseBar } from '@/components/common/BarList';
+import { KpiTile } from '@/components/common/KpiTile';
+import { SectionPanel } from '@/components/common/SectionPanel';
+import { EmptyState, QueryStatus } from '@/components/common/StateView';
+import { useAuth } from '@/context/AuthContext';
+import { canOpenModule } from '@/features/navigation/navigation';
+import { useMyProjects } from '@/features/projects';
+import { useTasks } from '@/features/tasks/hooks/useTasks';
+import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
+import type { Api } from '@/services/apiClient';
+import type { TaskSummary, WorkPackListRow } from '@/types/api';
+import { showDate, showInstantDate } from '@/utils/dates';
+import { PERSONAS } from '@/utils/personas';
+import { useDashboardFilters } from '../DashboardFilters';
+import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
+import { SUMMARY_SENTENCE, personaGroup, roleName } from '../sections';
+
+const HOUR = 3_600_000;
+const num = new Intl.NumberFormat('en-US');
+const hours = (n: number) => `${num.format(Math.round(n))} h`;
+const waitOf = (t: TaskSummary) => Math.max(0, Math.floor((Date.now() - Date.parse(t.creationDate)) / HOUR));
+const STATUS_COLORS: Record<string, string> = {
+  Draft: '#b88a00',
+  Released: '#4e79c7',
+  'In Progress': '#289cc1',
+  Completed: '#2e9a5e',
+};
+const DONUT_COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e'];
+
+type Props = { api: Api };
+
+/** The Work Packs and tasks in the selected projects (the user's own scope; the backend limits both, BPA-79). */
+function useScoped(api: Api) {
+  const { projects } = useDashboardFilters();
+  const list = useWorkPackList(api, {});
+  const tasks = useTasks(api);
+  const rows: WorkPackListRow[] = (list.data ?? []).filter((r) => projects.includes(r.projectRef));
+  const known = new Map((list.data ?? []).map((r) => [r.workpackNumber, r.projectRef]));
+  const myTasks = (tasks.data ?? []).filter(
+    (t) => !t.workpackNumber || !known.has(t.workpackNumber) || projects.includes(known.get(t.workpackNumber) ?? ''),
+  );
+  return { list, tasks, rows, myTasks };
+}
+
+/** 1 Summary: the persona sentence and four tiles (BPA-127; U-D84). All four come from the backend. */
+export function SummarySection({ api }: Props) {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const group = personaGroup(me?.groups ?? []);
+  const { tasks, myTasks } = useScoped(api);
+  const projects = useMyProjects(api);
+  const notifications = useNotifications(api);
+  const waiting = myTasks.length ? Math.max(...myTasks.map(waitOf)) : 0;
+  const over = myTasks.filter((t) => waitOf(t) > 48).length;
+  return (
+    <SectionPanel id="h-sum" title="Summary" icon="tasks">
+      {group ? <p className="section-panel__sub">{SUMMARY_SENTENCE[group]}</p> : null}
+      <QueryStatus query={tasks} cards={1} />
+      <div className="kpi-grid">
+        <KpiTile
+          label="My open tasks"
+          value={tasks.data ? String(myTasks.length) : '…'}
+          sub={myTasks.length ? `Oldest waiting ${waiting} h` : 'All done'}
+          onOpen={() => navigate('/tasks')}
+        />
+        <KpiTile
+          label="Waiting over 48 h"
+          value={tasks.data ? String(over) : '…'}
+          sub={over ? 'Over 48 h' : 'None overdue'}
+          tone={over ? 'bad' : 'good'}
+          onOpen={() => navigate('/tasks')}
+        />
+        <KpiTile
+          label="My projects"
+          value={projects.data ? String(projects.data.length) : '…'}
+          sub="Assigned by the PPC Team"
+          onOpen={() => navigate('/projects')}
+        />
+        <KpiTile label="Notifications" value={notifications.data ? String(notifications.data.length) : '…'} sub="Latest first" />
+      </div>
+    </SectionPanel>
+  );
+}
+
+/** 2 Needs attention: the user's oldest tasks as cards (a card opens the task on My tasks), and the notifications. */
+export function NeedsAttentionSection({ api }: Props) {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const group = personaGroup(me?.groups ?? []);
+  const { tasks, myTasks } = useScoped(api);
+  const notifications = useNotifications(api);
+  const top = [...myTasks].sort((a, b) => Date.parse(a.creationDate) - Date.parse(b.creationDate)).slice(0, 4);
+  const empty =
+    group === 'cost-controller'
+      ? 'No workflow tasks for the Cost Controller in Epic 2; review the CBS alerts.'
+      : 'No open tasks. Well done.';
+  return (
+    <SectionPanel
+      id="h-att"
+      title="Needs attention"
+      icon="alert"
+      actions={
+        <button type="button" className="section-link" onClick={() => navigate('/tasks')}>
+          View all
+        </button>
+      }
+    >
+      <QueryStatus query={tasks} cards={1} />
+      {tasks.data && top.length === 0 ? <p className="section-panel__sub">{empty}</p> : null}
+      <div className="task-cards">
+        {top.map((t) => {
+          const wait = waitOf(t);
+          const title = `${t.name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              className="task-card"
+              onClick={() => navigate('/tasks', { state: { taskKey: t.key } })}
+            >
+              <span className="task-card__title">
+                <strong>{title}</strong>
+                {wait > 48 ? <span className="pill pill--bad">Overdue</span> : null}
+                {me && PERSONAS[group ?? '']?.department ? (
+                  <span className="pill">{PERSONAS[group ?? ''].department}</span>
+                ) : null}
+              </span>
+              <span className="task-card__meta">{`Waiting ${wait} h`}</span>
+            </button>
+          );
+        })}
+      </div>
+      {notifications.data && notifications.data.length > 0 ? (
+        <div className="notice-list">
+          <h3>Notifications</h3>
+          {notifications.data.slice(0, 4).map((n) => (
+            <div key={`${n.kind}-${n.workpackNumber}-${n.sentAt}`} className="notice-list__row">
+              <span>{n.message ?? `Drawing ${n.drawingRef ?? ''} revised for ${n.workpackNumber}`}</span>
+              <span>{showInstantDate(n.sentAt)}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </SectionPanel>
+  );
+}
+
+/** 3 Where is work waiting?: the three Work Pack statuses with the role cards of the selected one. Fed from the `work` read (WireMock until step 2). */
+export function WaitingSection() {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const groups = me?.groups ?? [];
+  const persona = personaGroup(groups) ?? '';
+  const work = useDashboardWork(persona);
+  const own = work.data?.statuses.find((s) => s.roles.some((r) => r.group === persona))?.status ?? 'Draft';
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? own;
+  const column = work.data?.statuses.find((s) => s.status === selected);
+  return (
+    <SectionPanel
+      id="h-ww"
+      title="Where is work waiting?"
+      subtitle="Pick a Work Pack status to see which role holds the work now."
+      icon="tasks"
+      demo
+    >
+      <QueryStatus query={work} />
+      {work.data ? (
+        <div className="waiting">
+          <div role="tablist" aria-label="Work Pack status" className="waiting__tabs">
+            {work.data.statuses.map((s) => (
+              <button
+                key={s.status}
+                type="button"
+                role="tab"
+                aria-selected={s.status === selected}
+                className="waiting__tab"
+                onClick={() => setPicked(s.status)}
+              >
+                <span className="waiting__dot" style={{ background: STATUS_COLORS[s.status] }} aria-hidden="true" />
+                <span>{s.status}</span>
+                <strong>{s.count}</strong>
+              </button>
+            ))}
+          </div>
+          <div className="waiting__cards">
+            {(column?.roles ?? []).map((r) => {
+              const you = r.group === persona;
+              const open = () =>
+                you
+                  ? navigate('/tasks')
+                  : canOpenModule(groups, 'wps')
+                    ? navigate('/workpacks', { state: { status: selected } })
+                    : canOpenModule(groups, 'sheets')
+                      ? navigate('/timesheets')
+                      : navigate('/tasks');
+              return (
+                <button key={r.group} type="button" className={you ? 'role-card role-card--you' : 'role-card'} onClick={open}>
+                  <span className="role-card__who">
+                    <strong>{roleName(r.group)}</strong>
+                    {you ? <span className="pill pill--you">You</span> : null}
+                  </span>
+                  <span className="role-card__task">{r.task}</span>
+                  <span className="role-card__count">
+                    <strong>{r.count}</strong>
+                    <span>{r.unit}</span>
+                  </span>
+                  <span
+                    className={
+                      r.oldestWaitHours !== undefined && r.oldestWaitHours >= 48
+                        ? 'role-card__wait role-card__wait--bad'
+                        : 'role-card__wait'
+                    }
+                  >
+                    {r.oldestWaitHours !== undefined ? `Oldest waiting ${r.oldestWaitHours} h` : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </SectionPanel>
+  );
+}
+
+/** 4 Progress to date: Completed and Average completion from the Work Pack list (backend); Gained last week and Earned vs Estimated from the `work` read (WireMock until step 2). */
+export function ProgressSection({ api }: Props) {
+  const { me } = useAuth();
+  const persona = personaGroup(me?.groups ?? []) ?? '';
+  const { list, rows } = useScoped(api);
+  const work = useDashboardWork(persona);
+  const done = rows.filter((r) => r.status === 'Completed').length;
+  const inProgress = rows.filter((r) => r.status === 'In Progress');
+  const average = inProgress.length
+    ? Math.round(inProgress.reduce((s, r) => s + (r.approvedPct ?? 0), 0) / inProgress.length)
+    : null;
+  const progress = work.data?.progress;
+  const earned = progress?.earnedHours;
+  const estimated = progress?.estimatedHours;
+  const unavailable = work.isError ? 'Could not be loaded' : undefined;
+  return (
+    <SectionPanel
+      id="h-pg"
+      title="Progress to date"
+      subtitle={`Completion of your ${rows.length} Work Packs in the selected projects.`}
+      icon="chart"
+    >
+      <QueryStatus query={list} cards={1} />
+      <div className="kpi-grid">
+        <KpiTile
+          label="Completed Work Packs"
+          dot="#2e9a5e"
+          value={`${done} of ${rows.length}`}
+          sub={rows.length ? `${Math.round((done / rows.length) * 100)}% complete` : '–'}
+        />
+        <KpiTile
+          label="Average completion"
+          dot="#289cc1"
+          value={average === null ? '–' : `${average}%`}
+          sub={`${inProgress.length} Work Packs In Progress`}
+        />
+        <KpiTile
+          label="Gained last week"
+          dot="#8e6cc9"
+          demo
+          value={progress?.gainedLastWeekPoints !== undefined ? `+${progress.gainedLastWeekPoints} pts` : '–'}
+          sub={
+            unavailable ??
+            (progress?.lastWeekEnding ? `Average per Work Pack · week ending ${showDate(progress.lastWeekEnding)}` : undefined)
+          }
+        />
+        <KpiTile
+          label="Earned vs Estimated"
+          dot="#b88a00"
+          demo
+          value={earned !== undefined && estimated ? `${Math.round((earned / estimated) * 100)}%` : '–'}
+          sub={
+            unavailable ??
+            (earned !== undefined && estimated !== undefined ? `${hours(earned)} of ${hours(estimated)}` : undefined)
+          }
+        />
+      </div>
+    </SectionPanel>
+  );
+}
+
+/** 5 Projects & Work Packs: one stacked share bar per project, from the Work Pack list (backend). A bar opens Work Packs filtered to the project. */
+export function ProjectsSection({ api }: Props) {
+  const navigate = useNavigate();
+  const { list, rows } = useScoped(api);
+  const statuses = ['Draft', 'Released', 'In Progress', 'Completed'];
+  const projects = [...new Set(rows.map((r) => r.projectRef))].sort();
+  const bars = projects.map((p) => {
+    const mine = rows.filter((r) => r.projectRef === p);
+    return {
+      name: p,
+      total: mine.length,
+      segments: statuses.map((s) => ({ label: s, count: mine.filter((r) => r.status === s).length, color: STATUS_COLORS[s] })),
+    };
+  });
+  return (
+    <SectionPanel id="h-pw" title="Projects & Work Packs" icon="folder">
+      <QueryStatus query={list} cards={1} />
+      <div className="legend">
+        {statuses.map((s) => (
+          <span key={s}>
+            <i style={{ background: STATUS_COLORS[s] }} aria-hidden="true" />
+            {s}
+          </span>
+        ))}
+      </div>
+      {list.data ? (
+        <div className="bar-card">
+          <div className="bar-card__title">Work Pack status by project</div>
+          <StackedShareBars rows={bars} onOpen={(project) => navigate('/workpacks', { state: { project } })} />
+        </div>
+      ) : null}
+    </SectionPanel>
+  );
+}
+
+/** 6 Tasks pending: the donut and the rows of the persona's department, from the `work` read (WireMock until step 2). */
+export function TasksPendingSection() {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const persona = personaGroup(me?.groups ?? []) ?? '';
+  const work = useDashboardWork(persona);
+  const department = PERSONAS[persona]?.department ?? '';
+  const rows: DonutRow[] = (work.data?.tasksPending ?? []).map((r, i) => ({
+    label: r.type,
+    value: r.unit === 'hours' ? hours(r.value) : String(r.value),
+    share: r.unit === 'count' ? r.value : 0,
+    color: DONUT_COLORS[i % DONUT_COLORS.length],
+    onOpen: () => navigate('/tasks'),
+  }));
+  const total = (work.data?.tasksPending ?? []).filter((r) => r.unit === 'count').reduce((s, r) => s + r.value, 0);
+  return (
+    <SectionPanel id="h-dp" title="Tasks pending" subtitle={`Open work in ${department}, by type.`} icon="tasks" demo>
+      <QueryStatus query={work} />
+      {work.data ? <DonutCard total={total} unit="tasks" alt={`${total} tasks pending in ${department}`} rows={rows} /> : null}
+    </SectionPanel>
+  );
+}
+
+/** 7 Man-hours and progress: Estimated, Plan (P6), Earned (locked), Actual (approved), from the `man-hours` read (WireMock until step 2). Plan has no source: "No plan data". */
+export function ManHoursSection() {
+  const { me } = useAuth();
+  const persona = personaGroup(me?.groups ?? []) ?? '';
+  const read = useDashboardManHours(persona);
+  const d = read.data;
+  const ratio = d?.earnedHours ? Math.round(((d.actualHours ?? 0) / d.earnedHours) * 100) : null;
+  return (
+    <SectionPanel
+      id="h-mh"
+      title="Man-hours and progress"
+      subtitle={`Hours on your ${d?.workpacks ?? 0} Work Packs: estimated, planned, earned and approved actual.`}
+      icon="clock"
+      demo
+    >
+      <QueryStatus query={read} cards={1} />
+      {d ? (
+        <div className="kpi-grid">
+          <KpiTile label="Estimated" dot="#d0d5dd" value={hours(d.estimatedHours)} sub={`${d.workpacks} Work Packs`} />
+          <KpiTile
+            label="Plan (P6)"
+            dot="#4e79c7"
+            value={d.planHours !== undefined ? hours(d.planHours) : 'No plan data'}
+            sub={d.planHours !== undefined ? 'Planned to date' : undefined}
+          />
+          <KpiTile
+            label="Earned (locked)"
+            dot="#289cc1"
+            value={d.earnedHours !== undefined ? hours(d.earnedHours) : '–'}
+            sub={
+              d.earnedHours !== undefined && d.estimatedHours
+                ? `${Math.round((d.earnedHours / d.estimatedHours) * 100)}% of estimated`
+                : undefined
+            }
+          />
+          <KpiTile
+            label="Actual (approved)"
+            dot="#1d2939"
+            value={d.actualHours !== undefined ? hours(d.actualHours) : '–'}
+            sub={ratio !== null ? `${ratio}% of earned` : undefined}
+            tone={ratio !== null && ratio > 105 ? 'bad' : 'good'}
+          />
+        </div>
+      ) : null}
+    </SectionPanel>
+  );
+}
+
+/** 8 Man-hours by phase: three bars per phase, from the `man-hours` read (WireMock until step 2). */
+export function PhaseSection() {
+  const { me } = useAuth();
+  const persona = personaGroup(me?.groups ?? []) ?? '';
+  const read = useDashboardManHours(persona);
+  const rows: PhaseBar[] = (read.data?.phases ?? []).map((p) => {
+    const earned = p.earnedHours ?? 0;
+    const actual = p.actualHours ?? 0;
+    const diff = Math.round(actual - earned);
+    return {
+      label: p.phase,
+      estimated: p.estimatedHours,
+      earned,
+      actual,
+      estimatedText: hours(p.estimatedHours),
+      earnedText: hours(earned),
+      actualText: hours(actual),
+      difference: diff > 0 ? `${hours(diff)} over earned` : diff < 0 ? `${hours(-diff)} under earned` : 'On earned',
+      over: diff > 0,
+    };
+  });
+  return (
+    <SectionPanel
+      id="h-ph"
+      title="Man-hours by phase"
+      subtitle="Which phase is behind or using more hours than earned."
+      icon="chart"
+      demo
+    >
+      <QueryStatus query={read} cards={1} />
+      {read.data ? <PhaseBars rows={rows} /> : null}
+    </SectionPanel>
+  );
+}
+
+/** 9 Manpower: four tiles and the butterfly list by Position (Direct Hire left, Rental right), from the `manpower` read (WireMock until step 2). */
+export function ManpowerSection() {
+  const { me } = useAuth();
+  const persona = personaGroup(me?.groups ?? []) ?? '';
+  const read = useDashboardManpower(persona);
+  const d = read.data;
+  return (
+    <SectionPanel
+      id="h-mp"
+      title="Manpower"
+      subtitle="Workers who booked hours on your Work Packs in the selected dates."
+      icon="user"
+      demo
+    >
+      <QueryStatus query={read} cards={1} />
+      {d ? (
+        <>
+          <div className="kpi-grid">
+            <KpiTile label="Workers with hours" dot="#289cc1" value={String(d.workers)} sub="On your Work Packs" />
+            <KpiTile label="Direct Hire" dot="#289cc1" value={String(d.directHire)} sub="Workers with hours" />
+            <KpiTile label="Rental" dot="#b88a00" value={String(d.rental)} sub="Workers with hours" />
+            <KpiTile
+              label="On leave"
+              dot="#d64545"
+              value={d.onLeave !== undefined ? String(d.onLeave) : '–'}
+              sub="In the selected dates"
+            />
+          </div>
+          <ButterflyList rows={(d.positions ?? []).map((p) => ({ label: p.position, left: p.directHire, right: p.rental }))} />
+        </>
+      ) : null}
+    </SectionPanel>
+  );
+}
+
+/** The single block that replaces every section when no project is selected (BPA-127 sc.3; the template's "No project selected"). */
+export function NoProjectSelected({ onSelectAll }: { onSelectAll: () => void }) {
+  return <EmptyState noProject action={{ label: 'Select all projects', onClick: onSelectAll }} />;
+}

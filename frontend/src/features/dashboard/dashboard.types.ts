@@ -1,0 +1,73 @@
+/**
+ * BPA-127: the three persona dashboard reads the plan proposes (docs plan BPA-127 section 3; OpenAPI 3.1 draft, not yet in api/openapi.yaml). Until the backend has them (step 2) they are
+ * read from WireMock through /mock (decision of Ahsan, 30 Nov 2026), so these types are written by hand from the draft; step 2 moves them into the contract and generates them.
+ * An absent property means "no value" (no nullable).
+ */
+export type RoleCard = {
+  group: string;
+  task: string;
+  count: number;
+  unit: 'Work Packs' | 'Time sheets' | 'Weeks';
+  oldestWaitHours?: number;
+};
+
+export type StatusColumn = { status: 'Draft' | 'Released' | 'In Progress'; count: number; roles: RoleCard[] };
+
+export type DashboardWork = {
+  from: string;
+  to: string;
+  statuses: StatusColumn[];
+  progress?: { gainedLastWeekPoints?: number; lastWeekEnding?: string; earnedHours?: number; estimatedHours?: number };
+  tasksPending: { type: string; value: number; unit: 'count' | 'hours' }[];
+};
+
+export type PhaseRow = { phase: string; estimatedHours: number; earnedHours?: number; actualHours?: number };
+
+export type DashboardManHours = {
+  from: string;
+  to: string;
+  workpacks: number;
+  estimatedHours: number;
+  planHours?: number;
+  earnedHours?: number;
+  actualHours?: number;
+  phases?: PhaseRow[];
+};
+
+export type PositionRow = { position: string; directHire: number; rental: number };
+
+export type DashboardManpower = {
+  from: string;
+  to: string;
+  workers: number;
+  directHire: number;
+  rental: number;
+  onLeave?: number;
+  positions?: PositionRow[];
+};
+
+export type DashboardQuery = { from?: string; to?: string; project?: string[] };
+
+type Get<T> = {
+  parameters: { query?: DashboardQuery; header?: never; path?: never; cookie?: never };
+  requestBody?: never;
+  responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': T } } };
+};
+type PathItem<T> = {
+  parameters: { query?: never; header?: never; path?: never; cookie?: never };
+  get: Get<T>;
+  put?: never;
+  post?: never;
+  delete?: never;
+  options?: never;
+  head?: never;
+  patch?: never;
+  trace?: never;
+};
+
+/** The `paths` of the mock client (openapi-fetch). */
+export interface DashboardPaths {
+  '/api/v1/me/dashboard/work': PathItem<DashboardWork>;
+  '/api/v1/me/dashboard/man-hours': PathItem<DashboardManHours>;
+  '/api/v1/me/dashboard/manpower': PathItem<DashboardManpower>;
+}
