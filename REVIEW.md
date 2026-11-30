@@ -849,3 +849,9 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Important (3): (1) the nginx `/mock` block proxied all of WireMock including its admin API: now only GET of the three dashboard paths; it is still in the compose-built image, so a production image must drop it (recorded, not separated); (2) the mock defaulted on: now off unless `VITE_DASHBOARD_MOCK=true` (dev env file, compose build argument, tests); WireMock ignores `project` (demo only); (3) `BPA127_countsFollowTheDateFilter` set the default range, so it proved little: a test now changes the range, and the PR says the counting of "4 inside, 2 outside" is step 2's backend test.
 - Plan versus diff: recorded in the plan (files not in the plan; `docs/04` and `09 S2` not amended; `OpenTasksPanel` unchanged).
 - Nits (3), not fixed: tasks of a deselected project may show when their Work Pack is not in the list; "Last 4 weeks" untested; the Notifications tile is inert with no hint.
+
+### BPA-128 at 023a189, 30 Nov 2026 (qa-reviewer)
+- Code: no wrong behaviour and no security finding; the extraction of `WaitingCards` is behaviour-neutral; the 48 h boundary (47 not red, 48 and 55 red) is tested.
+- Important: none.
+- Nits (4), 3 fixed: one status-colour map (was two); the BPA-128 row of the screen-map gap table had a third cell (merged into the gap cell); the plan dates said 1 Dec (now 30 Nov). Accepted as designed: `aria-current` on the own card (a button; support is uneven).
+- Scenarios: 4 in Jira, 4 tests; three passed before the code (guards), `BPA128_ownCard` was red. Jira's " · " between role and task is not drawn (the template's two lines): said in the Jira comment.
