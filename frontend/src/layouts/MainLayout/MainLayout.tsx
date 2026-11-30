@@ -3,6 +3,8 @@ import { Outlet } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
+import { DashboardFiltersProvider } from '@/features/dashboard/DashboardFilters';
+import { SectionFiltersProvider } from '@/features/dashboard/sectionFilters';
 import { TrailProvider } from '@/features/navigation/TrailContext';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import type { Api } from '@/services/apiClient';
@@ -53,7 +55,12 @@ export function MainLayout({ api }: { api: Api }) {
         <div className="shell__col">
           <TopBar dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
           <main className="shell__main">
-            <Outlet />
+            {/* BPA-130: the date range, the project selection and the section filters live here, so they survive moving between screens in the session (and go on a reload or a logout) */}
+            <DashboardFiltersProvider api={api}>
+              <SectionFiltersProvider>
+                <Outlet />
+              </SectionFiltersProvider>
+            </DashboardFiltersProvider>
           </main>
         </div>
         {drawer ? (

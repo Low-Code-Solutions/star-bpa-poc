@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { DonutCard, type DonutRow } from '@/components/common/DonutCard';
 import { ButterflyList, PhaseBars, StackedShareBars, type PhaseBar } from '@/components/common/BarList';
 import { KpiTile } from '@/components/common/KpiTile';
+import { SectionFilter, type FilterGroupDef } from '@/components/common/SectionFilter';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { EmptyState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
@@ -14,9 +15,11 @@ import type { Api } from '@/services/apiClient';
 import type { TaskSummary, WorkPackListRow } from '@/types/api';
 import { showDate, showInstantDate } from '@/utils/dates';
 import { PERSONAS } from '@/utils/personas';
+import type { PhaseRow } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
 import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
+import { useSectionFilter } from '../sectionFilters';
 import { STATUS_COLORS } from '../statusColors';
 import { WaitingCards } from './WaitingCards';
 
@@ -255,8 +258,12 @@ export function ProgressSection({ api }: Props) {
 /** 5 Projects & Work Packs: one stacked share bar per project, from the Work Pack list (backend). A bar opens Work Packs filtered to the project. */
 export function ProjectsSection({ api }: Props) {
   const navigate = useNavigate();
-  const { list, rows } = useScoped(api);
+  const { list, rows: allRows } = useScoped(api);
   const statuses = ['Draft', 'Released', 'In Progress', 'Completed'];
+  // BPA-130: the section filter, Work Pack status (real data: the counts come from the Work Pack list, no "Demo data"). Discipline is not offered: the list row has no discipline.
+  const filter = useSectionFilter('projects');
+  const chosen = filter.selected.status ?? [];
+  const rows = chosen.length ? allRows.filter((r) => chosen.includes(r.status)) : allRows;
   const projects = [...new Set(rows.map((r) => r.projectRef))].sort();
   const bars = projects.map((p) => {
     const mine = rows.filter((r) => r.projectRef === p);
@@ -266,8 +273,30 @@ export function ProjectsSection({ api }: Props) {
       segments: statuses.map((s) => ({ label: s, count: mine.filter((r) => r.status === s).length, color: STATUS_COLORS[s] })),
     };
   });
+  const groups: FilterGroupDef[] = [
+    {
+      key: 'status',
+      label: 'Work Pack status',
+      values: statuses.map((s) => ({ value: s, count: String(allRows.filter((r) => r.status === s).length) })),
+    },
+  ];
   return (
-    <SectionPanel id="h-pw" title="Projects & Work Packs" icon="folder">
+    <SectionPanel
+      id="h-pw"
+      title="Projects & Work Packs"
+      icon="folder"
+      actions={
+        list.data ? (
+          <SectionFilter
+            groups={groups}
+            selected={filter.selected}
+            onToggle={filter.toggle}
+            onSelectAll={filter.selectAll}
+            onClear={filter.clear}
+          />
+        ) : undefined
+      }
+    >
       <QueryStatus query={list} cards={1} />
       <div className="legend">
         {statuses.map((s) => (
@@ -277,7 +306,9 @@ export function ProjectsSection({ api }: Props) {
           </span>
         ))}
       </div>
-      {list.data ? (
+      {list.data && rows.length === 0 && filter.count > 0 ? (
+        <EmptyState action={{ label: 'Clear all filters', onClick: filter.clear }} />
+      ) : list.data ? (
         <div className="bar-card">
           <div className="bar-card__title">Work Pack status by project</div>
           <StackedShareBars rows={bars} onOpen={(project) => navigate('/workpacks', { state: { project } })} />
@@ -323,13 +354,38 @@ export function TasksPendingSection() {
   );
 }
 
-/** 7 Man-hours and progress: Estimated, Plan (P6), Earned (locked), Actual (approved), from the `man-hours` read (WireMock until step 2). Plan has no source: "No plan data". */
+/** The Phase filter shared by the two Man-hours sections (the templates' `mh` and `ph` both use it): the phases of the demo `man-hours` read with their estimated hours. */
+function usePhaseFilter(phases: PhaseRow[]) {
+  const filter = useSectionFilter('manHours');
+  const groups: FilterGroupDef[] = [
+    { key: 'phase', label: 'Phase', values: phases.map((p) => ({ value: p.phase, count: hours(p.estimatedHours) })) },
+  ];
+  const chosen = filter.selected.phase ?? [];
+  const shown = chosen.length ? phases.filter((p) => chosen.includes(p.phase)) : phases;
+  const pill = (
+    <SectionFilter
+      groups={groups}
+      selected={filter.selected}
+      onToggle={filter.toggle}
+      onSelectAll={filter.selectAll}
+      onClear={filter.clear}
+    />
+  );
+  return { filter, shown, filtered: chosen.length > 0, pill };
+}
+
+/** 7 Man-hours and progress: Estimated, Plan (P6), Earned (locked), Actual (approved), from the `man-hours` read (WireMock until step 2). Plan has no source: "No plan data". With a Phase filter the tiles sum the chosen phases. */
 export function ManHoursSection() {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardManHours(persona);
   const d = read.data;
-  const ratio = d?.earnedHours ? Math.round(((d.actualHours ?? 0) / d.earnedHours) * 100) : null;
+  const { filter, shown, filtered, pill } = usePhaseFilter(d?.phases ?? []);
+  const sum = (pick: (p: PhaseRow) => number | undefined) => shown.reduce((s, p) => s + (pick(p) ?? 0), 0);
+  const estimated = filtered ? sum((p) => p.estimatedHours) : (d?.estimatedHours ?? 0);
+  const earned = filtered ? sum((p) => p.earnedHours) : d?.earnedHours;
+  const actual = filtered ? sum((p) => p.actualHours) : d?.actualHours;
+  const ratio = earned ? Math.round(((actual ?? 0) / earned) * 100) : null;
   return (
     <SectionPanel
       id="h-mh"
@@ -337,46 +393,47 @@ export function ManHoursSection() {
       subtitle={`Hours on your ${d?.workpacks ?? 0} Work Packs: estimated, planned, earned and approved actual.`}
       icon="clock"
       demo
+      actions={d ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />
       {d ? (
         <div className="kpi-grid">
-          <KpiTile label="Estimated" dot="#d0d5dd" value={hours(d.estimatedHours)} sub={`${d.workpacks} Work Packs`} />
+          <KpiTile label="Estimated" dot="#d0d5dd" value={hours(estimated)} sub={`${d.workpacks} Work Packs`} />
           <KpiTile
             label="Plan (P6)"
             dot="#4e79c7"
-            value={d.planHours !== undefined ? hours(d.planHours) : 'No plan data'}
-            sub={d.planHours !== undefined ? 'Planned to date' : undefined}
+            value={d.planHours !== undefined && !filtered ? hours(d.planHours) : 'No plan data'}
+            sub={d.planHours !== undefined && !filtered ? 'Planned to date' : undefined}
           />
           <KpiTile
             label="Earned (locked)"
             dot="#289cc1"
-            value={d.earnedHours !== undefined ? hours(d.earnedHours) : '–'}
-            sub={
-              d.earnedHours !== undefined && d.estimatedHours
-                ? `${Math.round((d.earnedHours / d.estimatedHours) * 100)}% of estimated`
-                : undefined
-            }
+            value={earned !== undefined ? hours(earned) : '–'}
+            sub={earned !== undefined && estimated ? `${Math.round((earned / estimated) * 100)}% of estimated` : undefined}
           />
           <KpiTile
             label="Actual (approved)"
             dot="#1d2939"
-            value={d.actualHours !== undefined ? hours(d.actualHours) : '–'}
+            value={actual !== undefined ? hours(actual) : '–'}
             sub={ratio !== null ? `${ratio}% of earned` : undefined}
             tone={ratio !== null && ratio > 105 ? 'bad' : 'good'}
           />
         </div>
       ) : null}
+      {d && filter.count > 0 && shown.length === 0 ? (
+        <EmptyState action={{ label: 'Clear all filters', onClick: filter.clear }} />
+      ) : null}
     </SectionPanel>
   );
 }
 
-/** 8 Man-hours by phase: three bars per phase, from the `man-hours` read (WireMock until step 2). */
+/** 8 Man-hours by phase: three bars per phase, from the `man-hours` read (WireMock until step 2). The same Phase filter as section 7. */
 export function PhaseSection() {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardManHours(persona);
-  const rows: PhaseBar[] = (read.data?.phases ?? []).map((p) => {
+  const { filter, shown, pill } = usePhaseFilter(read.data?.phases ?? []);
+  const rows: PhaseBar[] = shown.map((p) => {
     const earned = p.earnedHours ?? 0;
     const actual = p.actualHours ?? 0;
     const diff = Math.round(actual - earned);
@@ -399,19 +456,49 @@ export function PhaseSection() {
       subtitle="Which phase is behind or using more hours than earned."
       icon="chart"
       demo
+      actions={read.data ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />
-      {read.data ? <PhaseBars rows={rows} /> : null}
+      {read.data && filter.count > 0 && shown.length === 0 ? (
+        <EmptyState action={{ label: 'Clear all filters', onClick: filter.clear }} />
+      ) : read.data ? (
+        <PhaseBars rows={rows} />
+      ) : null}
     </SectionPanel>
   );
 }
 
-/** 9 Manpower: four tiles and the butterfly list by Position (Direct Hire left, Rental right), from the `manpower` read (WireMock until step 2). */
+/** 9 Manpower: four tiles and the butterfly list by Position (Direct Hire left, Rental right), from the `manpower` read (WireMock until step 2). Filters: Position and Employee Type. */
 export function ManpowerSection() {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardManpower(persona);
   const d = read.data;
+  const filter = useSectionFilter('manpower');
+  const positions = d?.positions ?? [];
+  const chosenPositions = filter.selected.position ?? [];
+  const chosenTypes = filter.selected.type ?? [];
+  const wantsDirect = chosenTypes.length === 0 || chosenTypes.includes('Direct Hire');
+  const wantsRental = chosenTypes.length === 0 || chosenTypes.includes('Rental');
+  const shown = chosenPositions.length ? positions.filter((p) => chosenPositions.includes(p.position)) : positions;
+  const filtered = filter.count > 0;
+  const direct = filtered ? shown.reduce((s, p) => s + (wantsDirect ? p.directHire : 0), 0) : (d?.directHire ?? 0);
+  const rental = filtered ? shown.reduce((s, p) => s + (wantsRental ? p.rental : 0), 0) : (d?.rental ?? 0);
+  const groups: FilterGroupDef[] = [
+    {
+      key: 'position',
+      label: 'Position',
+      values: positions.map((p) => ({ value: p.position, count: String(p.directHire + p.rental) })),
+    },
+    {
+      key: 'type',
+      label: 'Employee Type',
+      values: [
+        { value: 'Direct Hire', count: String(d?.directHire ?? 0) },
+        { value: 'Rental', count: String(d?.rental ?? 0) },
+      ],
+    },
+  ];
   return (
     <SectionPanel
       id="h-mp"
@@ -419,22 +506,46 @@ export function ManpowerSection() {
       subtitle="Workers who booked hours on your Work Packs in the selected dates."
       icon="user"
       demo
+      actions={
+        d ? (
+          <SectionFilter
+            groups={groups}
+            selected={filter.selected}
+            onToggle={filter.toggle}
+            onSelectAll={filter.selectAll}
+            onClear={filter.clear}
+          />
+        ) : undefined
+      }
     >
       <QueryStatus query={read} cards={1} />
-      {d ? (
+      {d && filtered && direct + rental === 0 ? (
+        <EmptyState action={{ label: 'Clear all filters', onClick: filter.clear }} />
+      ) : d ? (
         <>
           <div className="kpi-grid">
-            <KpiTile label="Workers with hours" dot="#289cc1" value={String(d.workers)} sub="On your Work Packs" />
-            <KpiTile label="Direct Hire" dot="#289cc1" value={String(d.directHire)} sub="Workers with hours" />
-            <KpiTile label="Rental" dot="#b88a00" value={String(d.rental)} sub="Workers with hours" />
+            <KpiTile
+              label="Workers with hours"
+              dot="#289cc1"
+              value={String(filtered ? direct + rental : d.workers)}
+              sub="On your Work Packs"
+            />
+            <KpiTile label="Direct Hire" dot="#289cc1" value={String(direct)} sub="Workers with hours" />
+            <KpiTile label="Rental" dot="#b88a00" value={String(rental)} sub="Workers with hours" />
             <KpiTile
               label="On leave"
               dot="#d64545"
-              value={d.onLeave !== undefined ? String(d.onLeave) : '–'}
-              sub="In the selected dates"
+              value={d.onLeave !== undefined && !filtered ? String(d.onLeave) : '–'}
+              sub={filtered ? 'Not split by position' : 'In the selected dates'}
             />
           </div>
-          <ButterflyList rows={(d.positions ?? []).map((p) => ({ label: p.position, left: p.directHire, right: p.rental }))} />
+          <ButterflyList
+            rows={shown.map((p) => ({
+              label: p.position,
+              left: wantsDirect ? p.directHire : 0,
+              right: wantsRental ? p.rental : 0,
+            }))}
+          />
         </>
       ) : null}
     </SectionPanel>

@@ -303,7 +303,7 @@ describe('BPA-130 section filters', () => {
 
     await user.click(screen.getByRole('link', { name: 'Work Packs' }));
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    await user.click(screen.getByRole('link', { name: 'Dashboard' }));
+    await user.click(screen.getAllByRole('link', { name: 'Dashboard' })[0]); // the sidebar item and the breadcrumb both carry the name
 
     expect(pill(await region('Man-hours and progress'))).toHaveAccessibleName('Filter (1)');
   });

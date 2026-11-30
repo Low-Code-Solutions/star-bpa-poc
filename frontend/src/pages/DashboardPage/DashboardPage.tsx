@@ -14,7 +14,7 @@ import {
   TasksPendingSection,
   WaitingSection,
 } from '@/features/dashboard/components/DashboardSections';
-import { DashboardFiltersProvider, useDashboardFilters } from '@/features/dashboard/DashboardFilters';
+import { useDashboardFilters } from '@/features/dashboard/DashboardFilters';
 import { sectionsFor, type SectionNumber } from '@/features/dashboard/sections';
 import { useMyProjects } from '@/features/projects';
 import { TasksPage } from '@/pages/TasksPage';
@@ -27,11 +27,8 @@ import { personaOf } from '@/utils/personas';
  * the task list and the panels that were the home page stay until their own pages exist (plan BPA-127 Q7); the task list is also where "Start Work Pack request" is.
  */
 export function DashboardPage({ api }: { api: Api }) {
-  return (
-    <DashboardFiltersProvider api={api}>
-      <DashboardBody api={api} />
-    </DashboardFiltersProvider>
-  );
+  // the date range, the project selection and the section filters are provided by the layout (BPA-130), so they survive navigating away and back
+  return <DashboardBody api={api} />;
 }
 
 function DashboardBody({ api }: { api: Api }) {

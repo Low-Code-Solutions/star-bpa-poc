@@ -4,7 +4,13 @@ import { mockApiClient, type MockApi } from '@/services/mockApiClient';
 import type { Api } from '@/services/apiClient';
 import type { DashboardQuery } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
-import { getDashboardManHours, getDashboardManpower, getDashboardWork, listNotifications } from '../services/dashboardService';
+import {
+  getDashboardManHours,
+  getDashboardManpower,
+  getDashboardTimeSheets,
+  getDashboardWork,
+  listNotifications,
+} from '../services/dashboardService';
 
 /** The reads of the dashboard sections. Each is its own query, so one failure shows in its section only (BPA-127; StateView). */
 function useMockRead<T>(name: string, persona: string, read: (mock: MockApi, query: DashboardQuery) => Promise<T>) {
@@ -26,3 +32,5 @@ export const useDashboardManpower = (persona: string) =>
 export function useNotifications(api: Api) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api) });
 }
+export const useDashboardTimeSheets = (persona: string) =>
+  useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
