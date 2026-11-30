@@ -81,7 +81,11 @@ function open(group: string) {
               roles: [{ group: 'supervisor', task: 'Book daily hours', count: 1, unit: 'Work Packs' }],
             },
           ],
-          tasksPending: [{ type: 'Work Packs in progress', value: 1, unit: 'count' }],
+          tasksPending: [
+            { type: 'Work Packs in progress', value: 1, unit: 'count' },
+            { type: 'Hours with Timekeeper', value: 4, unit: 'count' },
+            { type: 'FMS rows not read (Week 46)', value: 3, unit: 'count' },
+          ],
         });
       }
       if (path.startsWith('/mock/')) {
@@ -194,5 +198,43 @@ describe('BPA-129 click a card', () => {
 
     expect(await screen.findByText('WP-000002')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove filter/ })).not.toBeInTheDocument();
+  });
+
+  // Extras (plan section 5): the Tasks pending rows and the project bars open the screen that matches what they count.
+  it('BPA129_tasksPendingRowsOpenTheScreenThatMatchesWhatTheyCount', async () => {
+    open('ppc-team');
+    const user = userEvent.setup();
+    const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
+
+    await user.click(await within(tasks).findByRole('button', { name: /Work Packs in progress/ }));
+
+    await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
+    expect(await screen.findByLabelText('Status')).toHaveValue('In Progress');
+    expect(await screen.findByRole('button', { name: 'Remove filter Work Pack status: In Progress' })).toBeInTheDocument();
+  });
+
+  it('BPA129_aTimeSheetRowOpensTimeSheetsAndAnotherRowMyTasks', async () => {
+    open('ppc-team');
+    const user = userEvent.setup();
+    const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
+    await user.click(await within(tasks).findByRole('button', { name: /Hours with Timekeeper/ }));
+    await waitFor(() => expect(window.location.pathname).toBe('/timesheets'));
+
+    cleanup();
+    open('ppc-team');
+    const again = await screen.findByRole('region', { name: 'Tasks pending' });
+    await user.click(await within(again).findByRole('button', { name: /FMS rows not read/ }));
+    await waitFor(() => expect(window.location.pathname).toBe('/tasks'));
+  });
+
+  it('BPA129_aProjectBarOpensTheListWithTheProjectChip', async () => {
+    open('ppc-team');
+    const user = userEvent.setup();
+    const projects = await screen.findByRole('region', { name: 'Projects & Work Packs' });
+
+    await user.click(await within(projects).findByRole('button', { name: 'Open Work Packs for PRJ-139' }));
+
+    expect(await screen.findByRole('button', { name: 'Remove filter Project: PRJ-139' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Project')).toHaveValue('PRJ-139');
   });
 });
