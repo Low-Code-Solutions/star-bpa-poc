@@ -94,9 +94,9 @@ const TASK = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-type Options = { workStatus?: number };
+type Options = { workStatus?: number; rows?: typeof ROWS };
 
-function fakeBackend(group: string, { workStatus = 200 }: Options = {}) {
+function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options = {}) {
   const mockCalls: { path: string; query: URLSearchParams; persona: string | null }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -122,7 +122,7 @@ function fakeBackend(group: string, { workStatus = 200 }: Options = {}) {
         const status = url.searchParams.get('status');
         return json(
           200,
-          ROWS.filter((r) => !status || r.status === status),
+          rows.filter((r) => !status || r.status === status),
         );
       }
       if (path.startsWith('/mock/api/v1/me/dashboard/')) {
@@ -392,5 +392,43 @@ describe('BPA-127 role dashboard', () => {
 
     const mh = await screen.findByRole('region', { name: 'Man-hours and progress' });
     expect(within(await within(mh).findByRole('group', { name: 'Plan (P6)' })).getByText('No plan data')).toBeInTheDocument();
+  });
+
+  // Review fixes (qa-reviewer, 30 Nov): the date filter is really changed, no read goes out for an impossible range, and a Work Pack with no locked week is not a 0 % in the average.
+  it('BPA127_aNewRangeChangesTheRequestAndTheFigure', async () => {
+    const { mockCalls } = open('timekeeper');
+    const user = userEvent.setup();
+    const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
+    expect(await within(tasks).findByRole('button', { name: /Hours with Timekeeper\s*4/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Dates/ }));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-06' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-12' } });
+
+    expect(await within(tasks).findByRole('button', { name: /Hours with Timekeeper\s*6/ })).toBeInTheDocument();
+    expect(mockCalls.some((c) => c.query.get('from') === '2026-11-06' && c.query.get('to') === '2026-11-12')).toBe(true);
+  });
+
+  it('BPA127_noReadIsSentWhenFromIsAfterTo', async () => {
+    const { mockCalls } = open('timekeeper');
+    const user = userEvent.setup();
+    await screen.findByRole('region', { name: 'Tasks pending' });
+
+    await user.click(screen.getByRole('button', { name: /Dates/ }));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-25' } });
+
+    expect(await screen.findByText('From date must not be after To date')).toBeInTheDocument();
+    expect(mockCalls.some((c) => c.query.get('from') === '2026-11-25')).toBe(false);
+  });
+
+  it('BPA127_averageCompletionIgnoresAWorkPackWithNoLockedWeek', async () => {
+    open('ppc-team', {
+      rows: [ROW('WP-000002', 'PRJ-139', 'In Progress', 40), ROW('WP-000005', 'PRJ-139', 'In Progress', null)],
+    });
+
+    const progress = await screen.findByRole('region', { name: 'Progress to date' });
+    expect(
+      await within(await within(progress).findByRole('group', { name: 'Average completion' })).findByText('40%'),
+    ).toBeInTheDocument();
   });
 });

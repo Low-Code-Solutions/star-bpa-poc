@@ -25,5 +25,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    env: { VITE_DASHBOARD_MOCK: 'true' }, // BPA-127: the dashboard tests read the WireMock figures through a fetch stub
   },
 });

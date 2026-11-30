@@ -13,7 +13,7 @@ function useMockRead<T>(name: string, persona: string, read: (mock: MockApi, que
   return useQuery({
     queryKey: ['dashboard', name, persona, from, to, projects],
     queryFn: () => read(mock, { from, to, project: projects }),
-    enabled: ready && projects.length > 0,
+    enabled: ready && projects.length > 0 && from <= to, // an impossible range sends no read (the control shows its message)
   });
 }
 

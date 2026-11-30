@@ -151,16 +151,16 @@ Guide names where known (the guide was not available; the names below come from 
 | Sidebar | `components/layout/Sidebar` (BPA-126: Dashboard, My tasks with badge, then the modules of the persona from `features/navigation/navigation.ts`) | BPA-126 (built 30 Nov) | BPA-136 |
 | PageHeader | none (an `h2` per page) | BPA-125 (proposal) | BPA-127 (date range, Export) |
 | Breadcrumb | `components/common/Breadcrumb` with `features/navigation/TrailContext` (BPA-126, built 30 Nov) | BPA-126 | BPA-131, 133 |
-| SectionPanel / SectionHeader (icon tile, sentence case) | none | BPA-127 | BPA-128, 130, 136 |
-| KPI tile | none | BPA-127 (Summary) | BPA-133, 136 |
-| DonutCard | none (no chart library) | BPA-127 (Tasks pending) | none |
-| BarListCard (stacked share, butterfly, phase rows) | none | BPA-127 | BPA-136 |
+| SectionPanel / SectionHeader (icon tile, sentence case) | `components/common/SectionPanel` (BPA-127, built 30 Nov) | BPA-127 | BPA-128, 130, 136 |
+| KPI tile | `components/common/KpiTile` (BPA-127, built 30 Nov) | BPA-127 (Summary) | BPA-133, 136 |
+| DonutCard | `components/common/DonutCard` (BPA-127, built 30 Nov; CSS conic-gradient, no chart library) | BPA-127 (Tasks pending) | none |
+| BarListCard (stacked share, butterfly, phase rows) | `components/common/BarList` (StackedShareBars, PhaseBars, ButterflyList; BPA-127, built 30 Nov) | BPA-127 | BPA-136 |
 | TrendChartCard | none | not in any persona template: Leadership (BPA-117) | none |
 | DataTable (search, sort, pager, "No rows match") | `.sign-table` used inline in four features | BPA-129 | BPA-131, 133, 136 |
 | StatusPill / severity pill | none (`lifecycle` steps only) | BPA-127 | BPA-128, 129 |
 | Section filter pill | none | BPA-130 | none |
 | FilterPanel (drawer) | none | not opened in any persona template: Leadership only | none |
-| ProjectPicker | the data hook `useMyProjects` only | BPA-127 (sc.3) | BPA-130 |
+| ProjectPicker | `features/dashboard/components/DashboardControls` (date range and project picker; BPA-127, built 30 Nov) | BPA-127 (sc.3) | BPA-130 |
 | Skeleton, empty and error states | `components/common/StateView` (LoadingState, EmptyState, ErrorState, QueryState, QueryStatus; BPA-137, built 30 Nov; `Spinner` is gone, `ErrorMessage` stays for form messages) | BPA-137 | all |
 | Book-daily-hours day view | `features/timesheets/components/DayHoursView` (a Worker row with a box per phase, − / + in 0.5 h, Day total; BPA-135, built 30 Nov, option A of C15: it sits above the unchanged week grid `BookHours`) | BPA-135 | none |
 | Work Pack print preview | `features/workpacks/components/WorkPackPrintPreview` (the PDF in an iframe, `components/common/ChecksPanel`, `pages/PrintListPage`; BPA-134, built 30 Nov; the Dashboard list `WorkPackPrints` stays) | BPA-134 | none |

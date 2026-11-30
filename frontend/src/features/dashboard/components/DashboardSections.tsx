@@ -235,9 +235,9 @@ export function ProgressSection({ api }: Props) {
   const work = useDashboardWork(persona);
   const done = rows.filter((r) => r.status === 'Completed').length;
   const inProgress = rows.filter((r) => r.status === 'In Progress');
-  const average = inProgress.length
-    ? Math.round(inProgress.reduce((s, r) => s + (r.approvedPct ?? 0), 0) / inProgress.length)
-    : null;
+  // a Work Pack with no locked week has no completion yet, so it is not counted as 0 %
+  const locked = inProgress.filter((r) => r.approvedPct !== null && r.approvedPct !== undefined);
+  const average = locked.length ? Math.round(locked.reduce((s, r) => s + (r.approvedPct ?? 0), 0) / locked.length) : null;
   const progress = work.data?.progress;
   const earned = progress?.earnedHours;
   const estimated = progress?.estimatedHours;
