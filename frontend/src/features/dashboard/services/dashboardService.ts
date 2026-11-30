@@ -2,10 +2,16 @@ import type { MockApi } from '@/services/mockApiClient';
 import { MOCK_ENABLED } from '@/services/mockApiClient';
 import type { Api } from '@/services/apiClient';
 import type { Notification } from '@/types/api';
-import type { DashboardManHours, DashboardManpower, DashboardQuery, DashboardWork } from '../dashboard.types';
+import type {
+  DashboardManHours,
+  DashboardManpower,
+  DashboardQuery,
+  DashboardTimeSheets,
+  DashboardWork,
+} from '../dashboard.types';
 
 /** Where each read comes from: the real backend ('api') or WireMock ('mock', drawn as "Demo data"). One table, so step 2 swaps a read by changing one word. */
-export const SOURCES = { work: 'mock', manHours: 'mock', manpower: 'mock' } as const;
+export const SOURCES = { work: 'mock', manHours: 'mock', manpower: 'mock', timeSheets: 'mock' } as const;
 
 async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
   if (!MOCK_ENABLED) {
@@ -45,4 +51,12 @@ export async function listNotifications(api: Api): Promise<Notification[]> {
     throw new Error(`The notifications could not be read (${response.status})`);
   }
   return Array.isArray(data) ? data : [];
+}
+
+/** GET /api/v1/me/dashboard/time-sheets (draft, demo): the time sheets of the Time sheets block with their Yard Supervisor, status and phase (BPA-130). */
+export function getDashboardTimeSheets(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardTimeSheets> {
+  return read(
+    () => mock.GET('/api/v1/me/dashboard/time-sheets', { params: { query }, headers: headers(persona) }),
+    'The time sheets',
+  );
 }

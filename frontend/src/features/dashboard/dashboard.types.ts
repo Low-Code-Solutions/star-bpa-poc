@@ -46,6 +46,20 @@ export type DashboardManpower = {
   positions?: PositionRow[];
 };
 
+/** One time sheet of the demo "Time sheets" block (BPA-130). Its Yard Supervisor has no source in the POC: demo data only. */
+export type TimeSheetRow = {
+  id: string;
+  workpackNumber: string;
+  yardSupervisor: string;
+  workDate: string;
+  hours: number;
+  status: string;
+  phase: string;
+};
+
+/** `yardSupervisors` lists every Yard Supervisor, so one with no time sheet in the dates can still be picked (count 0). */
+export type DashboardTimeSheets = { from: string; to: string; yardSupervisors: string[]; rows: TimeSheetRow[] };
+
 export type DashboardQuery = { from?: string; to?: string; project?: string[] };
 
 type Get<T> = {
@@ -70,4 +84,5 @@ export interface DashboardPaths {
   '/api/v1/me/dashboard/work': PathItem<DashboardWork>;
   '/api/v1/me/dashboard/man-hours': PathItem<DashboardManHours>;
   '/api/v1/me/dashboard/manpower': PathItem<DashboardManpower>;
+  '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
 }

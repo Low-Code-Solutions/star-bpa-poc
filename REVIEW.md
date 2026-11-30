@@ -861,3 +861,10 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Important: none.
 - Nits (5): the Tasks pending label map is a guess (ASSUMPTION; counts and lists can differ, to be commented to Khitaba, not posted); three extras were written alongside the code; three planned extras are covered by existing tests (recorded); a blank search chip (fixed); the plan header stamp (refreshed) and the approval record in the blockquote.
 - Scenarios: 5 in Jira, 5 tests; two chip tests red first, three guards. "No rows match" and "TS-7709" are proposed to Khitaba, not applied.
+
+### BPA-130 at 2d75d1c, 30 Nov 2026 (qa-reviewer)
+- Code: one bug (Man-hours drew four zero tiles beside "Clear all filters" when a Phase filter left no match); fixed, not red first (the demo data cannot produce a stale selection, so no test can show it; recorded in the plan). No security or data finding: no endpoint, no backend code, no secret; the nginx `/mock` allowlist gained exactly `time-sheets`, GET only.
+- Important (3, all fixed): the plan was not updated with the departures (now updated and Closed); focus did not move to the first group on open (red first, `movesFocusToTheFirstGroupWhenItOpens`, then fixed); the Man-hours tiles above.
+- Nits: nginx comment said "three" reads (fixed); `SOURCES` had no `timeSheets` entry (added); "Select all" in a searched group selects every value, not only the shown ones (recorded); "Plan (P6)" shows "No plan data" under a Phase filter (recorded); no test proves the filter is lost on logout (the layout unmounts; not tested, recorded).
+- Scenarios: 4 in Jira, 4 tests, red first in e6e77ff. One edit to a BPA-130 test after its red commit (a `getAllByRole` for the doubled "Dashboard" link): disclosed in the PR. "No rows match" is shown as the C18 persona text; the wording is proposed to Khitaba, not applied.
+- Not checked by the reviewer: the 390 px sheet and the templates by eye; a live run of the WireMock stub.

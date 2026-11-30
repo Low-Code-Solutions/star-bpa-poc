@@ -6,6 +6,7 @@ import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
 import { ErrorState, LoadingState } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
+import { TimeSheetsSection } from '@/features/dashboard/components/TimeSheetsSection';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
 import { screenFor } from '@/features/tasks/taskScreens';
 import { useTasksRead } from '@/features/tasks/hooks/useTasksRead';
@@ -96,6 +97,7 @@ export function TimesheetsPage({ api }: { api: Api }) {
       ) : (
         <ErrorState onRetry={() => void read.refetch()} />
       )}
+      <TimeSheetsSection />
     </>
   );
 }
