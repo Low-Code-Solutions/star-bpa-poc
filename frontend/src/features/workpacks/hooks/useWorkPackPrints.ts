@@ -8,5 +8,5 @@ import { listWorkPackPrints } from '../services/workpackService';
  */
 export function useWorkPackPrints(api: Api) {
   const query = useQuery({ queryKey: ['workpacks', 'prints'], queryFn: () => listWorkPackPrints(api) });
-  return { prints: query.data, refresh: () => query.refetch() };
+  return { prints: query.data, refresh: () => query.refetch(), query };
 }

@@ -142,7 +142,7 @@ describe('BPA-134 Work Pack print preview', () => {
     const trail = await screen.findByRole('navigation', { name: 'Breadcrumb' });
     expect(within(trail).getByText('Print Work Packs')).toBeInTheDocument();
     expect(within(trail).getByText('Work Pack print')).toHaveAttribute('aria-current', 'page');
-    await userEvent.setup().click(screen.getByRole('link', { name: 'Back' }));
+    await userEvent.setup().click(await screen.findByRole('link', { name: 'Back' }));
     expect(await screen.findByRole('table', { name: 'Print Work Packs' })).toBeInTheDocument();
   });
 
