@@ -134,6 +134,8 @@ export function DayHoursView({
   useEffect(() => {
     onBlockers(JSON.parse(blockersKey) as string[]);
   }, [blockersKey, onBlockers]);
+  // When the day view goes away its blockers go with it (the error state must not leave "Send to Timekeeper" blocked).
+  useEffect(() => () => onBlockers([]), [onBlockers]);
 
   const setBox = (t: TimesheetLines, phase: string, text: string) => {
     setEdits((e) => ({ ...e, [key(date, t.timesheetId, phase)]: text }));

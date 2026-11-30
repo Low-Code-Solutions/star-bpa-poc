@@ -838,3 +838,8 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Code: no logic, security or data findings (UI only; the backend is untouched; the matched 404 texts equal `PrintController`'s).
 - Important (2, Compliance, both known): sc.1's PDF-text Thens (sign boxes, Traceability No., signature lines, "Page 1 of 1") and sc.3 ("Cutting sheet: Not available") are NOT MET because the backend PDF does not print them; no `BPA134_noCuttingSheet` test here. The PR says "2 of 3 scenarios have a test here"; a BPA-10 template Task (about 2 points, backend) or a Jira rewording closes them.
 - Nits (5): dead first-pass CSS and a duplicate media query (fixed); hard-coded dot colours (fixed, tokens); "Assignment files" always green as in the template; a print missing from the project-limited list shows "–" and "Scheduled"; the Print list page, toolbar link and routes go beyond the three Jira scenarios (stated in the PR).
+
+### BPA-135 at 4781f9b, 30 Nov 2026 (qa-reviewer)
+- Code: one bug (fixed red first), no security or data findings (UI only; backend, contract and models untouched; BPA-50 tests unedited).
+- Important (3): (1) sc.4 NOT MET and sc.2 partly: no read returns a Worker's leave; the PR says "4 of 5 met" and a leave-read Task (backend, about 1 to 2 points) is proposed, not created; (2) bug, fixed: a failed refetch after "Save hours" unmounted the day view and lost what was typed; (3) the plan's `useWorkPackWorkers.ts` was not created and REVIEW.md and the index were not yet edited: recorded in the plan, done in this commit.
+- Nits (4), not fixed: "16 h" and "of 16 h max" in two elements; "Clear all" then "Save hours" deletes booked lines without a confirmation; the unchecked phase cast; `boxMessage` computed twice.

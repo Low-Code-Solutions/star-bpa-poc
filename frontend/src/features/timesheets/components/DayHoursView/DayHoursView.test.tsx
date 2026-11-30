@@ -33,6 +33,7 @@ type Options = {
   workPackRead?: boolean;
   refuse?: Record<string, string>; // badge to the 400 detail a save of that Worker gets
   sheetsStatus?: number;
+  failLinesAfterSave?: boolean; // the lines read answers 500 once a save has been made
 };
 
 const line = (id: string, phase: string, hours: number, status = 'Draft', workDate = '2026-11-18'): Line => ({
@@ -48,7 +49,13 @@ const line = (id: string, phase: string, hours: number, status = 'Draft', workDa
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-function fakeBackend({ lines = {}, workPackRead = true, refuse = {}, sheetsStatus = 200 }: Options = {}) {
+function fakeBackend({
+  lines = {},
+  workPackRead = true,
+  refuse = {},
+  sheetsStatus = 200,
+  failLinesAfterSave = false,
+}: Options = {}) {
   const calls: Call[] = [];
   const fetchMock = vi.fn(async (input: Request) => {
     const path = new URL(input.url).pathname;
@@ -93,6 +100,9 @@ function fakeBackend({ lines = {}, workPackRead = true, refuse = {}, sheetsStatu
       if (input.method === 'POST') {
         const detail = refuse[sheet.badge];
         return detail ? json(400, { detail }) : json(201, { ...(body as object), id: 'new', status: 'Draft' });
+      }
+      if (failLinesAfterSave && calls.some((c) => c.method === 'POST')) {
+        return json(500, { detail: 'boom' });
       }
       return json(200, {
         timesheetId: sheet.id,
@@ -226,6 +236,24 @@ describe('BookHours day view (BPA-135)', () => {
   it.todo(
     'BPA135_workerOnLeaveBoxesAreLocked: needs a read that returns the leave of each Worker for the open week (plan section 7)',
   );
+
+  // Review fix (qa-reviewer, 30 Nov): a failed refetch after "Save hours" must not unmount the day view and lose what is typed and the refusal messages.
+  it('BPA135_aFailedRefetchAfterSaveKeepsTheDayViewAndWhatIsTyped', async () => {
+    const { user } = await renderScreen({
+      refuse: { E1100: 'Worker E1100 is on leave on 18 Nov 2026' },
+      failLinesAfterSave: true,
+    });
+    await row('M. Ali');
+    await user.type(box('M. Ali', 'Cutting'), '8');
+    await user.type(box('K. Perera', 'Cutting'), '8');
+
+    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+
+    expect(await within(await row('K. Perera')).findByRole('alert')).toHaveTextContent('is on leave');
+    expect(screen.getByRole('region', { name: 'Hours by Worker and phase' })).toBeInTheDocument();
+    expect(box('K. Perera', 'Cutting')).toHaveValue('8');
+    expect(screen.queryByText('We couldn’t load your data.')).not.toBeInTheDocument();
+  });
 
   it('BPA135_boundary', async () => {
     const { user } = await renderScreen();

@@ -18,7 +18,9 @@ export function useBookHoursBoard(api: Api, workpackNumber: string) {
   const lines = useQueries({
     queries: ids.map((id) => ({ queryKey: ['timesheet-lines', id], queryFn: () => getTimesheetLines(api, id) })),
   });
-  const isError = sheets.isError || lines.some((q) => q.isError);
+  // The last good data stays while a refetch fails (React Query keeps it): the error state shows only for a read that never had data, so a failed refresh after a save does not
+  // take the day view away with what is typed in it (qa-reviewer, 30 Nov).
+  const isError = (sheets.isError && !sheets.data) || lines.some((q) => q.isError && !q.data);
   const board: TimesheetLines[] = isError
     ? []
     : lines.flatMap((q) => (q.data ? [q.data] : [])).sort((a, b) => a.employeeRef.localeCompare(b.employeeRef));
