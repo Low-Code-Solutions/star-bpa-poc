@@ -11,6 +11,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-125](BPA-124-portal-ui-and-navigation/plans/BPA-125.md) | Any persona can sign in and sign out | Closed (27 Nov 2026) |
 | [BPA-126](BPA-124-portal-ui-and-navigation/plans/BPA-126.md) | Any persona can navigate with one menu and breadcrumbs | Approved (Ahsan, 30 Nov 2026: approved with changes, then "start BPA-126 implementation") |
 | [BPA-127](BPA-124-portal-ui-and-navigation/plans/BPA-127.md) | A persona can see a dashboard in the agreed order for their role | Closed (30 Nov 2026) |
+| [BPA-128](BPA-124-portal-ui-and-navigation/plans/BPA-128.md) | A persona can see where work is waiting | Closed (30 Nov 2026) |
 | [BPA-134](BPA-124-portal-ui-and-navigation/plans/BPA-134.md) | Time & Method Analyst can preview a Work Pack print before downloading | Closed (30 Nov 2026) |
 | [BPA-135](BPA-124-portal-ui-and-navigation/plans/BPA-135.md) | Supervisor can enter daily hours on Worker rows | Closed (30 Nov 2026) |
 | [BPA-137](BPA-124-portal-ui-and-navigation/plans/BPA-137.md) | Any user sees clear loading, no-data and error states | Closed (30 Nov 2026) |

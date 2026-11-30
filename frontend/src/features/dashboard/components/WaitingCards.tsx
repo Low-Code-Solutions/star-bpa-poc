@@ -1,8 +1,6 @@
 import { roleName } from '../sections';
+import { STATUS_COLORS } from '../statusColors';
 import type { RoleCard, StatusColumn } from '../dashboard.types';
-
-/** The status colours of the template (Draft, Released, In Progress). */
-const STATUS_COLORS: Record<string, string> = { Draft: '#b88a00', Released: '#4e79c7', 'In Progress': '#289cc1' };
 
 /** From 48 h a wait is overdue (BPA-74; the template's rule): "Oldest waiting <n> h" turns red. */
 export const OVERDUE_HOURS = 48;

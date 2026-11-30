@@ -17,18 +17,13 @@ import { PERSONAS } from '@/utils/personas';
 import { useDashboardFilters } from '../DashboardFilters';
 import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
+import { STATUS_COLORS } from '../statusColors';
 import { WaitingCards } from './WaitingCards';
 
 const HOUR = 3_600_000;
 const num = new Intl.NumberFormat('en-US');
 const hours = (n: number) => `${num.format(Math.round(n))} h`;
 const waitOf = (t: TaskSummary) => Math.max(0, Math.floor((Date.now() - Date.parse(t.creationDate)) / HOUR));
-const STATUS_COLORS: Record<string, string> = {
-  Draft: '#b88a00',
-  Released: '#4e79c7',
-  'In Progress': '#289cc1',
-  Completed: '#2e9a5e',
-};
 const DONUT_COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e'];
 
 type Props = { api: Api };
