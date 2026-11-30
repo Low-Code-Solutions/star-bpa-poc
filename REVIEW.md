@@ -855,3 +855,9 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Important: none.
 - Nits (4), 3 fixed: one status-colour map (was two); the BPA-128 row of the screen-map gap table had a third cell (merged into the gap cell); the plan dates said 1 Dec (now 30 Nov). Accepted as designed: `aria-current` on the own card (a button; support is uneven).
 - Scenarios: 4 in Jira, 4 tests; three passed before the code (guards), `BPA128_ownCard` was red. Jira's " · " between role and task is not drawn (the template's two lines): said in the Jira comment.
+
+### BPA-129 at 9779cde, 30 Nov 2026 (qa-reviewer)
+- Code: one minor bug fixed red first (a blank search drew an empty chip); no security or data finding (no endpoint, backend or secret change).
+- Important: none.
+- Nits (5): the Tasks pending label map is a guess (ASSUMPTION; counts and lists can differ, to be commented to Khitaba, not posted); three extras were written alongside the code; three planned extras are covered by existing tests (recorded); a blank search chip (fixed); the plan header stamp (refreshed) and the approval record in the blockquote.
+- Scenarios: 5 in Jira, 5 tests; two chip tests red first, three guards. "No rows match" and "TS-7709" are proposed to Khitaba, not applied.

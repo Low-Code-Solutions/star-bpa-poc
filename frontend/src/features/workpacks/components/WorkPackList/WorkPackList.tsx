@@ -36,10 +36,10 @@ export function WorkPackList({ api }: { api: Api }) {
   const all = useWorkPackList(api, {});
   const rows = useWorkPackList(api, filter);
   const projects = [...new Set((all.data ?? []).map((r) => r.projectRef))].sort();
-  const hasFilter = Object.values(filter).some(Boolean);
+  const hasFilter = Object.values(filter).some((v) => v?.trim());
   // BPA-129: one chip per active filter, as the templates draw them ("Work Pack status: Draft"); removing a chip clears that filter
   const chips: FilterChip[] = (Object.keys(LABELS) as (keyof WorkPackFilter)[])
-    .filter((k) => filter[k])
+    .filter((k) => filter[k]?.trim()) // a search of only spaces is no filter
     .map((k) => ({ key: k, label: `${LABELS[k]}: ${filter[k]}` }));
   const removeChip = (key: string) => setFilter((f) => ({ ...f, [key]: undefined }));
   const change = (patch: WorkPackFilter) => setFilter((f) => ({ ...f, ...patch }));

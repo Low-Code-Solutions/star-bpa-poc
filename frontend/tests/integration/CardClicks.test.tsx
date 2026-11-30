@@ -237,4 +237,17 @@ describe('BPA-129 click a card', () => {
     expect(await screen.findByRole('button', { name: 'Remove filter Project: PRJ-139' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Project')).toHaveValue('PRJ-139');
   });
+
+  // Review fix (qa-reviewer, 30 Nov): a search of only spaces is no filter, so it draws no chip.
+  it('BPA129_aBlankSearchDrawsNoChip', async () => {
+    open('ppc-team');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Work Packs' }));
+    const search = await screen.findByLabelText('Work Pack number');
+
+    await user.type(search, '   ');
+
+    expect(screen.queryByRole('button', { name: /Remove filter Search/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
+  });
 });
