@@ -41,7 +41,7 @@ docker compose up -d        # first run builds bpa-app and the portal; add --bui
 | Camunda (Operate, Tasklist, Admin, REST API) | http://localhost:8080 | log in as `demo` / `demo` |
 | BPA app (API and job workers) | http://localhost:8081 | health at `/actuator/health` |
 | Connectors | http://localhost:8086 | |
-| WireMock | http://localhost:8089 | mock partner systems |
+| WireMock | http://localhost:8089 | mock partner systems; since BPA-127 also the demo figures of the persona dashboard, read by the portal through `/mock` (see ADR 0004, amended 30 Nov 2026) |
 | Mailpit | http://localhost:8025 | mock SMTP inbox (backend sends to port 1025); drawing-revision emails arrive here |
 | PostgreSQL | localhost:5432 | user and passwords in `.env` |
 | pgAdmin (optional) | http://localhost:5050 | browse the POC database; not started by default: `docker compose --profile tools up -d pgadmin`. The server is pre-registered; it asks once for `POSTGRES_PASSWORD` (default `postgres`), databases `bpa` (schema `bpa`) and `camunda` |

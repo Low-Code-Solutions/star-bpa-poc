@@ -11,6 +11,7 @@ import '@fontsource/nunito-sans/500.css';
 import '@fontsource/nunito-sans/600.css';
 import '@fontsource/nunito-sans/700.css';
 import '@/styles/global.css';
+import '@/styles/dashboard.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

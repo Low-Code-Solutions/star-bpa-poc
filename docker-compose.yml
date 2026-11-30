@@ -163,6 +163,9 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        # BPA-127 (demo stack): the portal reads the dashboard demo figures from WireMock; set VITE_DASHBOARD_MOCK=false for a build without them
+        VITE_DASHBOARD_MOCK: ${VITE_DASHBOARD_MOCK:-true}
     ports:
       - "3000:80"
     depends_on:

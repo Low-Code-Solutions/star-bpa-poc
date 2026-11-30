@@ -1,0 +1,25 @@
+{
+  "from": "2026-11-13",
+  "to": "2026-11-19",
+  "workers": 18,
+  "directHire": 12,
+  "rental": 6,
+  "onLeave": 2,
+  "positions": [
+    {
+      "position": "Welder",
+      "directHire": 6,
+      "rental": 3
+    },
+    {
+      "position": "Fitter",
+      "directHire": 4,
+      "rental": 2
+    },
+    {
+      "position": "Rigger",
+      "directHire": 2,
+      "rental": 1
+    }
+  ]
+}

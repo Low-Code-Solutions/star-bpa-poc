@@ -843,3 +843,9 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Code: one bug (fixed red first), no security or data findings (UI only; backend, contract and models untouched; BPA-50 tests unedited).
 - Important (3): (1) sc.4 NOT MET and sc.2 partly: no read returns a Worker's leave; the PR says "4 of 5 met" and a leave-read Task (backend, about 1 to 2 points) is proposed, not created; (2) bug, fixed: a failed refetch after "Save hours" unmounted the day view and lost what was typed; (3) the plan's `useWorkPackWorkers.ts` was not created and REVIEW.md and the index were not yet edited: recorded in the plan, done in this commit.
 - Nits (4), not fixed: "16 h" and "of 16 h max" in two elements; "Clear all" then "Save hours" deletes booked lines without a confirmation; the unchecked phase cast; `boxMessage` computed twice.
+
+### BPA-127 at 6ad0b32, 30 Nov 2026 (qa-reviewer)
+- Code: two bugs fixed (an impossible range still sent reads; Average completion counted Work Packs with no locked week as 0 %).
+- Important (3): (1) the nginx `/mock` block proxied all of WireMock including its admin API: now only GET of the three dashboard paths; it is still in the compose-built image, so a production image must drop it (recorded, not separated); (2) the mock defaulted on: now off unless `VITE_DASHBOARD_MOCK=true` (dev env file, compose build argument, tests); WireMock ignores `project` (demo only); (3) `BPA127_countsFollowTheDateFilter` set the default range, so it proved little: a test now changes the range, and the PR says the counting of "4 inside, 2 outside" is step 2's backend test.
+- Plan versus diff: recorded in the plan (files not in the plan; `docs/04` and `09 S2` not amended; `OpenTasksPanel` unchanged).
+- Nits (3), not fixed: tasks of a deselected project may show when their Work Pack is not in the list; "Last 4 weeks" untested; the Notifications tile is inert with no hint.

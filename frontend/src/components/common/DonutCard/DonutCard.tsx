@@ -1,0 +1,45 @@
+export type DonutRow = { label: string; value: string; share: number; color: string; onOpen?: () => void };
+
+/**
+ * The donut and its rows (BPA-127, "Tasks pending"): a conic-gradient ring with the total and its unit in the middle, and one row per type with a colour dot, its label and its value.
+ * `share` is the part of the ring (0 when the row is not a count, for example hours). The ring has a text alternative; each row is a button when it opens a screen.
+ */
+export function DonutCard({ total, unit, alt, rows }: { total: number; unit: string; alt: string; rows: DonutRow[] }) {
+  const sum = rows.reduce((s, r) => s + r.share, 0);
+  let at = 0;
+  const stops = rows
+    .filter((r) => r.share > 0)
+    .map((r) => {
+      const from = (at / sum) * 100;
+      at += r.share;
+      return `${r.color} ${from}% ${(at / sum) * 100}%`;
+    });
+  const ring = sum > 0 ? `conic-gradient(${stops.join(', ')})` : 'conic-gradient(var(--border) 0 100%)';
+  return (
+    <div className="donut-card">
+      <div role="img" aria-label={alt} className="donut" style={{ background: ring }}>
+        <div className="donut__hole">
+          <strong>{total}</strong>
+          <span>{unit}</span>
+        </div>
+      </div>
+      <div className="donut-card__rows">
+        {rows.map((r) =>
+          r.onOpen ? (
+            <button key={r.label} type="button" className="donut-row" onClick={r.onOpen}>
+              <span className="donut-row__dot" style={{ background: r.color }} aria-hidden="true" />
+              <span className="donut-row__label">{r.label}</span>
+              <strong>{r.value}</strong>
+            </button>
+          ) : (
+            <div key={r.label} className="donut-row">
+              <span className="donut-row__dot" style={{ background: r.color }} aria-hidden="true" />
+              <span className="donut-row__label">{r.label}</span>
+              <strong>{r.value}</strong>
+            </div>
+          ),
+        )}
+      </div>
+    </div>
+  );
+}

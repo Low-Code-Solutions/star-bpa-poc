@@ -19,7 +19,9 @@ screen, use the `new-task-screen` skill.
 - **All API calls go through `src/services/apiClient.ts`** (openapi-fetch) with the types generated into
   `src/services/schema.d.ts` by `npm run gen:api` from `api/openapi.yaml` (S21). Never edit `schema.d.ts`. No axios, no
   fetch calls of your own, no store (ADR 0017).
-- **React calls only the backend, never Camunda** (09 S2, ADR 0004).
+- **React calls only the backend, never Camunda** (09 S2, ADR 0004). One demo exception (BPA-127, decided by Ahsan, 30 Nov 2026; ADR 0004
+  amendment): the dashboard figures with no endpoint yet are read from WireMock through `/mock` with `src/services/mockApiClient.ts`,
+  only when `VITE_DASHBOARD_MOCK=true`, and each such widget shows "Demo data". Nothing else may use that client.
 - **Task screens are built on `TaskScreenShell`** (`src/features/tasks/components/TaskScreenShell`) and registered in
   `src/features/tasks/taskScreens.ts` by BPMN element ID. The shell loads the task, shows `validationMessages`, completes it
   and shows the contract's error text; the screen supplies its fields, `check()` and `variables()`.

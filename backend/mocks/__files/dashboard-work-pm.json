@@ -1,0 +1,103 @@
+{
+  "from": "2026-11-13",
+  "to": "2026-11-19",
+  "statuses": [
+    {
+      "status": "Draft",
+      "count": 3,
+      "roles": [
+        {
+          "group": "time-method-analyst",
+          "task": "Confirm Work Pack",
+          "count": 2,
+          "unit": "Work Packs",
+          "oldestWaitHours": 20
+        },
+        {
+          "group": "project-engineer",
+          "task": "Sign off Work Pack release",
+          "count": 1,
+          "unit": "Work Packs",
+          "oldestWaitHours": 8
+        }
+      ]
+    },
+    {
+      "status": "Released",
+      "count": 3,
+      "roles": [
+        {
+          "group": "production-planner",
+          "task": "Schedule Work Pack",
+          "count": 1,
+          "unit": "Work Packs",
+          "oldestWaitHours": 30
+        },
+        {
+          "group": "production-team",
+          "task": "Submit Worker assignment",
+          "count": 2,
+          "unit": "Work Packs",
+          "oldestWaitHours": 12
+        }
+      ]
+    },
+    {
+      "status": "In Progress",
+      "count": 6,
+      "roles": [
+        {
+          "group": "supervisor",
+          "task": "Book daily hours",
+          "count": 6,
+          "unit": "Work Packs"
+        },
+        {
+          "group": "timekeeper",
+          "task": "Validate hours",
+          "count": 6,
+          "unit": "Time sheets",
+          "oldestWaitHours": 55
+        },
+        {
+          "group": "production-supervisor",
+          "task": "Approve hours",
+          "count": 2,
+          "unit": "Time sheets",
+          "oldestWaitHours": 30
+        },
+        {
+          "group": "ppc-team",
+          "task": "Final approval of hours",
+          "count": 3,
+          "unit": "Time sheets",
+          "oldestWaitHours": 14
+        },
+        {
+          "group": "project-manager",
+          "task": "Approve the week’s progress",
+          "count": 1,
+          "unit": "Weeks"
+        }
+      ]
+    }
+  ],
+  "progress": {
+    "gainedLastWeekPoints": 12,
+    "lastWeekEnding": "2026-11-12",
+    "earnedHours": 1200,
+    "estimatedHours": 3000
+  },
+  "tasksPending": [
+    {
+      "type": "Weeks waiting for approval",
+      "value": 2,
+      "unit": "count"
+    },
+    {
+      "type": "Retractions waiting",
+      "value": 1,
+      "unit": "count"
+    }
+  ]
+}

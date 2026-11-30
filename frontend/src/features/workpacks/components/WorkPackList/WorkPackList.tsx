@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { EmptyState, QueryState } from '@/components/common/StateView';
 import { Field } from '@/components/common/Field';
 import type { Api } from '@/services/apiClient';
@@ -20,7 +20,9 @@ const two = (value?: number | null) => (value == null ? EMPTY : Number(value).to
  */
 export function WorkPackList({ api }: { api: Api }) {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<WorkPackFilter>({});
+  // BPA-127: the Dashboard opens this list with a status or a project already chosen (router state)
+  const from = useLocation().state as { status?: string; project?: string } | null;
+  const [filter, setFilter] = useState<WorkPackFilter>({ status: from?.status, project: from?.project });
   const all = useWorkPackList(api, {});
   const rows = useWorkPackList(api, filter);
   const projects = [...new Set((all.data ?? []).map((r) => r.projectRef))].sort();
