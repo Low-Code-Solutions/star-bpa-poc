@@ -3,9 +3,12 @@ import type { CompleteResult, Task, TaskSummary } from '../tasks.types';
 
 // The backend task API (09 S14, ADR 0004; BPA-26). React never calls Camunda.
 
-/** GET /api/v1/tasks: the session user's open tasks; anything but a list reads as none. */
+/** GET /api/v1/tasks: the session user's open tasks. A failed call throws, so the query is in error and the page shows the error state, never an empty list (BPA-137). */
 export async function listTasks(api: Api): Promise<TaskSummary[]> {
-  const { data } = await api.GET('/api/v1/tasks');
+  const { data, response } = await api.GET('/api/v1/tasks');
+  if (!response.ok) {
+    throw new Error(`The task list could not be read (${response.status})`);
+  }
   return Array.isArray(data) ? data : [];
 }
 

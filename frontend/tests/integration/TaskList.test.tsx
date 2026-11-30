@@ -209,7 +209,7 @@ describe('TaskList', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<TaskList api={apiClient()} groups={['supervisor']} />);
 
-    expect(await screen.findByText('No open tasks')).toBeInTheDocument();
+    expect(await screen.findByText('No data for this selection')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([r]) => new URL((r as Request).url).pathname)).not.toContain('/api/v1/me/projects');
   });

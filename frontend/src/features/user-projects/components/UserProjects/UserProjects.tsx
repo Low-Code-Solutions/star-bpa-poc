@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Field } from '@/components/common/Field';
-import { Spinner } from '@/components/common/Spinner';
+import { QueryStatus } from '@/components/common/StateView';
 import type { Api } from '@/services/apiClient';
 import { useProjects } from '../../hooks/useProjects';
 import { useUserProjects } from '../../hooks/useUserProjects';
@@ -68,8 +68,7 @@ export function UserProjects({ api }: { api: Api }) {
 
   return (
     <section aria-label="Users and projects" className="user-projects">
-      {users.data === undefined ? <Spinner /> : null}
-      {users.data === null ? <ErrorMessage text="The users could not be loaded" /> : null}
+      <QueryStatus query={users} isFailed={(d) => d === null} cards={1} />
       {users.data ? (
         <form className="filters" onSubmit={(e) => e.preventDefault()}>
           <Field label="User">
@@ -88,8 +87,7 @@ export function UserProjects({ api }: { api: Api }) {
       {username ? (
         <>
           <ErrorMessage text={problem} />
-          {mine.data === undefined ? <Spinner /> : null}
-          {mine.data === null ? <ErrorMessage text="The projects of the user could not be loaded" /> : null}
+          <QueryStatus query={mine} isFailed={(d) => d === null} cards={1} />
           {mine.data ? (
             <>
               <table className="sign-table" aria-label={`Projects of ${username}`}>
@@ -119,8 +117,7 @@ export function UserProjects({ api }: { api: Api }) {
                   for this user in personas.yaml again, if it has any (ADR 0005).
                 </p>
               ) : null}
-              {projects.data === undefined ? <Spinner /> : null}
-              {projects.data === null ? <ErrorMessage text="The projects could not be loaded" /> : null}
+              <QueryStatus query={projects} isFailed={(d) => d === null} cards={1} />
               {projects.data ? (
                 <form className="filters" onSubmit={(e) => e.preventDefault()}>
                   <Field label="Project">

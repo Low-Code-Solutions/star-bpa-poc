@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { EmptyState, QueryState } from '@/components/common/StateView';
 import { Field } from '@/components/common/Field';
-import { Spinner } from '@/components/common/Spinner';
 import type { Api } from '@/services/apiClient';
 import { showDate } from '@/utils/dates';
 import { useWorkPackList } from '../../hooks/useWorkPackList';
@@ -25,6 +24,7 @@ export function WorkPackList({ api }: { api: Api }) {
   const all = useWorkPackList(api, {});
   const rows = useWorkPackList(api, filter);
   const projects = [...new Set((all.data ?? []).map((r) => r.projectRef))].sort();
+  const hasFilter = Object.values(filter).some(Boolean);
   const change = (patch: WorkPackFilter) => setFilter((f) => ({ ...f, ...patch }));
 
   return (
@@ -57,57 +57,67 @@ export function WorkPackList({ api }: { api: Api }) {
           <input type="search" value={filter.search ?? ''} onChange={(e) => change({ search: e.target.value })} />
         </Field>
       </form>
-      {rows.data === undefined ? <Spinner /> : null}
-      {rows.data === null ? <ErrorMessage text="The Work Packs could not be loaded" /> : null}
-      {rows.data && rows.data.length === 0 ? <p>{filter.search?.trim() ? 'Work Pack not found' : 'No Work Packs'}</p> : null}
-      {rows.data && rows.data.length > 0 ? (
-        <table className="sign-table" aria-label="Work Packs">
-          <thead>
-            <tr>
-              <th>Work Pack</th>
-              <th>Activity</th>
-              <th>Drawing</th>
-              <th>Department</th>
-              <th>Status</th>
-              <th>Assignment state</th>
-              <th>Planned start</th>
-              <th>Planned end</th>
-              <th>Approved %</th>
-              <th>Earned MH (activity)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.data.map((r) => (
-              <tr key={r.workpackNumber} className="clickable" onClick={() => navigate(`/workpacks/${r.workpackNumber}`)}>
-                <td>
-                  <Link to={`/workpacks/${r.workpackNumber}`} onClick={(e) => e.stopPropagation()}>
-                    {r.workpackNumber}
-                  </Link>
-                </td>
-                <td>{r.activityRef}</td>
-                <td>{r.drawingRef}</td>
-                <td>{r.departmentRef}</td>
-                <td>{r.status}</td>
-                <td>{r.assignmentState ?? EMPTY}</td>
-                <td>{r.plannedStartDate ? showDate(r.plannedStartDate) : EMPTY}</td>
-                <td>{r.plannedEndDate ? showDate(r.plannedEndDate) : EMPTY}</td>
-                <td title={r.approvedWeekEnding ? `Latest Locked week: ${showDate(r.approvedWeekEnding)}` : undefined}>
-                  {two(r.approvedPct)}
-                </td>
-                <td
-                  title={
-                    r.approvedWeekEnding
-                      ? `Activity ${r.activityRef}, latest Locked week: ${showDate(r.approvedWeekEnding)}`
-                      : undefined
-                  }
-                >
-                  {two(r.earnedManhours)}
-                </td>
+      <QueryState
+        query={rows}
+        isFailed={(d) => d === null}
+        isEmpty={(d) => d !== null && d.length === 0}
+        empty={
+          filter.search?.trim() ? (
+            <p>Work Pack not found</p>
+          ) : (
+            <EmptyState action={hasFilter ? { label: 'Clear all filters', onClick: () => setFilter({}) } : undefined} />
+          )
+        }
+      >
+        {(data) => (
+          <table className="sign-table" aria-label="Work Packs">
+            <thead>
+              <tr>
+                <th>Work Pack</th>
+                <th>Activity</th>
+                <th>Drawing</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Assignment state</th>
+                <th>Planned start</th>
+                <th>Planned end</th>
+                <th>Approved %</th>
+                <th>Earned MH (activity)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+            </thead>
+            <tbody>
+              {(data ?? []).map((r) => (
+                <tr key={r.workpackNumber} className="clickable" onClick={() => navigate(`/workpacks/${r.workpackNumber}`)}>
+                  <td>
+                    <Link to={`/workpacks/${r.workpackNumber}`} onClick={(e) => e.stopPropagation()}>
+                      {r.workpackNumber}
+                    </Link>
+                  </td>
+                  <td>{r.activityRef}</td>
+                  <td>{r.drawingRef}</td>
+                  <td>{r.departmentRef}</td>
+                  <td>{r.status}</td>
+                  <td>{r.assignmentState ?? EMPTY}</td>
+                  <td>{r.plannedStartDate ? showDate(r.plannedStartDate) : EMPTY}</td>
+                  <td>{r.plannedEndDate ? showDate(r.plannedEndDate) : EMPTY}</td>
+                  <td title={r.approvedWeekEnding ? `Latest Locked week: ${showDate(r.approvedWeekEnding)}` : undefined}>
+                    {two(r.approvedPct)}
+                  </td>
+                  <td
+                    title={
+                      r.approvedWeekEnding
+                        ? `Activity ${r.activityRef}, latest Locked week: ${showDate(r.approvedWeekEnding)}`
+                        : undefined
+                    }
+                  >
+                    {two(r.earnedManhours)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </QueryState>
     </section>
   );
 }

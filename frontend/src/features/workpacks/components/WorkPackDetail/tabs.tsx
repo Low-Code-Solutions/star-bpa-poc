@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { QueryStatus } from '@/components/common/StateView';
 import { reopenWeek } from '@/features/progress/services/progressService';
 import type { Api } from '@/services/apiClient';
 import type { WorkPackDetail } from '@/types/api';
@@ -262,11 +263,8 @@ export function ProgressTab({
 /** The History tab (BPA-73): the audit log of the Work Pack and its records, and the drawing notices, newest first, a page at a time ("Show more" reads, it changes nothing). */
 export function HistoryTab({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
   const history = useWorkPackHistory(api, workpackNumber, true);
-  if (history.isPending) {
-    return <p>Loading the history</p>;
-  }
-  if (history.isError) {
-    return <p role="alert">The history could not be loaded</p>;
+  if (history.isPending || history.isError) {
+    return <QueryStatus query={history} cards={1} />; // BPA-137: the loading and error states
   }
   const items = history.data.pages.flatMap((p) => p.items);
   if (items.length === 0) {

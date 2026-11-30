@@ -161,7 +161,7 @@ Guide names where known (the guide was not available; the names below come from 
 | Section filter pill | none | BPA-130 | none |
 | FilterPanel (drawer) | none | not opened in any persona template: Leadership only | none |
 | ProjectPicker | the data hook `useMyProjects` only | BPA-127 (sc.3) | BPA-130 |
-| Skeleton, empty and error states | `Spinner` ("Loading…"), `ErrorMessage` | **BPA-137 (the standard)**; BPA-125 uses `ErrorMessage` until then (proposal) | all |
+| Skeleton, empty and error states | `components/common/StateView` (LoadingState, EmptyState, ErrorState, QueryState, QueryStatus; BPA-137, built 30 Nov; `Spinner` is gone, `ErrorMessage` stays for form messages) | BPA-137 | all |
 | Book-daily-hours grid | `features/timesheets/BookHours` (a Worker × phase × day grid of the open week) | BPA-135 (extends; Q10) | none |
 | Work Pack print preview | `features/workpacks/WorkPackPrints` (a list and the PDF in a frame) | BPA-134 | none |
 
@@ -239,7 +239,7 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 |---|---|
 | Tokens, AppShell, TopBar, PageHeader | BPA-125 |
 | Sidebar, Breadcrumb | BPA-126 |
-| Skeleton, empty and error states | BPA-137 (BPA-125 and 126 use `ErrorMessage` and `Spinner` until then) |
+| Skeleton, empty and error states | BPA-137 (built 30 Nov: `components/common/StateView`) |
 | SectionPanel, KPI tile, StatusPill, ProjectPicker, DonutCard, BarListCard | BPA-127 |
 | DataTable | BPA-129 |
 | Section filter pill | BPA-130 |

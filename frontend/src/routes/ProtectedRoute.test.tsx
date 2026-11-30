@@ -43,7 +43,7 @@ describe('ProtectedRoute', () => {
   it('hides the screen from a user in none of its groups, and shows it to a user in one', async () => {
     vi.stubGlobal('fetch', backendWith({ username: 'time-method-analyst', groups: ['time-method-analyst'] }));
     renderGuarded(['project-engineer']);
-    await vi.waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.queryByText('Loading the latest approved data…')).not.toBeInTheDocument());
     expect(screen.queryByText('Sign off release screen')).not.toBeInTheDocument();
     cleanup();
 

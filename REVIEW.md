@@ -827,3 +827,9 @@ Newest last. One entry per review; the full report goes in the PR description.
   - Sc.7 says "the backend returns 403"; the tests prove the route guard and a stubbed read 403 only. Result reported as 5 met, sc.7 met in the UI only, sc.2 NOT MET; Ahsan to accept in the PR; Khitaba's wording is open (D16, C19).
   - "Files that change" did not match the diff: the plan now lists the built files, the added files and the unedited tests.
 - Nits (5), not fixed: first known group only for the menu; `/api/v1/tasks` read under two query keys; no loading or error state on the Schedule list; "My tasks" as parent when no base trail is unsourced (now an ASSUMPTION in the plan); the Sidebar rewrite removed the old BPA-76 tests (named in the plan). 2 more not listed: plan header "Story last updated" is 27 Nov (Jira 30 Nov is the status move only); the Sidebar uses `Link` with a manual `aria-current`, not `NavLink`.
+
+### BPA-137 at 346cf5f, 30 Nov 2026 (qa-reviewer)
+- Code: no security or data findings (UI only; backend, contract, models untouched).
+- Important (2, Compliance): (1) scenario 2 says "with Clear all filters"; the button shows only where a page has filters (D17), so Dashboard and My tasks show none: reading recorded in the plan, to be accepted in the PR, Jira wording proposed; (2) `Icon.tsx` missing from the plan's file table: added to the plan.
+- Bug (fixed red first): Time sheets kept the old error on screen while "Try again" was pending; now the skeleton shows.
+- Nits (4), not fixed: Schedule ignores a failed tasks read; a failed poll can flash the error state; `docs/adr/0017-frontend-architecture.md` still lists `Spinner` (ADR, Ahsan's yes needed); redundant `(data ?? [])` in `WorkPackList`. Fixed: stale line 242 of the screen map.

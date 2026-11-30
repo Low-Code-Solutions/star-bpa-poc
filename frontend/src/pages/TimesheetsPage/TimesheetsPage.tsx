@@ -4,6 +4,7 @@ import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ErrorState, LoadingState } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
 import { screenFor } from '@/features/tasks/taskScreens';
@@ -83,12 +84,18 @@ export function TimesheetsPage({ api }: { api: Api }) {
         }
         icon="clock"
       />
-      <ListTable
-        label="Time sheets"
-        columns={['Time sheet', 'Work Pack', 'Yard Supervisor', 'Work date', 'Hours', 'Status']}
-        rows={rows}
-        empty={NOTHING}
-      />
+      {read.data === undefined || (!read.data.ok && read.isFetching) ? (
+        <LoadingState />
+      ) : read.data.ok ? (
+        <ListTable
+          label="Time sheets"
+          columns={['Time sheet', 'Work Pack', 'Yard Supervisor', 'Work date', 'Hours', 'Status']}
+          rows={rows}
+          empty={NOTHING}
+        />
+      ) : (
+        <ErrorState onRetry={() => void read.refetch()} />
+      )}
     </>
   );
 }

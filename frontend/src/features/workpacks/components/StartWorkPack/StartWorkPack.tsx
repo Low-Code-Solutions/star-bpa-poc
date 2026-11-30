@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/common/Button';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Field } from '@/components/common/Field';
-import { Spinner } from '@/components/common/Spinner';
+import { QueryStatus } from '@/components/common/StateView';
 import { useMyProjects } from '@/features/projects';
 import type { Api } from '@/services/apiClient';
 
@@ -15,11 +14,8 @@ export function StartWorkPack({ api, onStart }: { api: Api; onStart: (projectRef
   const projects = useMyProjects(api);
   const [picked, setPicked] = useState('');
 
-  if (projects.data === undefined) {
-    return <Spinner />;
-  }
-  if (projects.data === null) {
-    return <ErrorMessage text="The projects could not be loaded" />;
+  if (projects.isError || !projects.data) {
+    return <QueryStatus query={projects} isFailed={(d) => d === null} cards={1} />; // loading, or the error state (BPA-137)
   }
   if (projects.data.length === 0) {
     return <p>No projects assigned. Ask the PPC Team.</p>;
