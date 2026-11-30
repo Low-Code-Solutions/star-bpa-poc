@@ -148,9 +148,9 @@ Guide names where known (the guide was not available; the names below come from 
 | Design tokens (CSS custom properties in `global.css`) | exist, Barlow and the BPA-23 palette | BPA-125 (proposal for Faraz); the values are in section 10 (decision 27 Nov) | all |
 | AppShell | `layouts/MainLayout` (a header grid, no shell) | BPA-125 (proposal) | BPA-126, 127 |
 | TopBar | `components/layout/Header` (title, user, group list, "Log out") | BPA-125 (proposal): replaces Header; "Logout" | search and bell (gaps) |
-| Sidebar | `components/layout/Sidebar` (Home › Work Packs, Projects and master data, Users and projects) | BPA-126: U-D87 order, role items, highlight | BPA-136 |
+| Sidebar | `components/layout/Sidebar` (BPA-126: Dashboard, My tasks with badge, then the modules of the persona from `features/navigation/navigation.ts`) | BPA-126 (built 30 Nov) | BPA-136 |
 | PageHeader | none (an `h2` per page) | BPA-125 (proposal) | BPA-127 (date range, Export) |
-| Breadcrumb | none | BPA-126 (proposal: BPA-125 does not need it) | BPA-131, 133 |
+| Breadcrumb | `components/common/Breadcrumb` with `features/navigation/TrailContext` (BPA-126, built 30 Nov) | BPA-126 | BPA-131, 133 |
 | SectionPanel / SectionHeader (icon tile, sentence case) | none | BPA-127 | BPA-128, 130, 136 |
 | KPI tile | none | BPA-127 (Summary) | BPA-133, 136 |
 | DonutCard | none (no chart library) | BPA-127 (Tasks pending) | none |
@@ -198,7 +198,7 @@ The U-D87 per-role table is not available, so eight rows are **not verifiable**.
 2. The Gherkin usernames (`tk.user` …) are not the eleven personas (C8).
 3. "Supervisor" in the persona files and "Yard Supervisor" for the same role in Leadership and U-D56 (C13).
 4. "Drawing revised" is a task for PE and WO in the prototype; in the repo it is a notification (C14).
-5. The repo's menu has "Users and projects" (ppc-team only) and "Projects and master data"; the new menu has "Projects", with "Project assignments" as an action for the PPC Team (U-D88).
+5. BPA-126 (built 30 Nov): the menu is the U-D87 table in `navigation.ts`; "Users and projects" is gone, "Project assignments" is an action of Projects for the PPC Team (`/projects/assignments`). Time sheets, Manpower and Man-hours (and the two sub-pages) are guarded by `ModuleRoute`; Work Packs and Projects stay open to every persona (BPA-72, 73, 77); the backend 403 is the real check. The Leadership menu is tested with a stubbed group only (sc.2 NOT MET, 6 of 7).
 6. The prototype's PM menu has no Time sheets; BPA-136 says only that `pe.user` lacks Manpower and Man-hours: consistent, not stated for the PM.
 
 ## 6. Data: the endpoint each screen uses
@@ -388,7 +388,7 @@ These are required by the Jira stories and the ADRs; every other difference is a
 7. **Dark mode (decided: yes, 27 Nov) has no Jira story and none will be written (decision of Ahsan, 27 Nov).** It is built in BPA-125's top bar (section 12). **The top-bar search is left out for now** (Q22 closed by Ahsan, 27 Nov: "leave" it, read as left out; no story builds the search): a visible difference from the template, until a story builds it.
 8. **The "Notifications" bell is left out too** (BPA-132 is parked and nothing opens: a dead button is worse than none; added 27 Nov while building BPA-125).
 9. **"Logout" stays visible on a phone.** The template hides the top-bar Logout at 640 px or less and its drawer has none, so a phone user could not sign out; BPA-125 scenario 5 needs it.
-10. **The sidebar's items are today's** (Home, Work Packs, Projects and master data, Users and projects), restyled as the template's menu item (11.4); BPA-126 replaces them with the U-D87 menu. The template's menu search is not built. The logo "STAR" and the persona (initials and name) are in the sidebar column, as in the template, not in the top bar.
+10. **Sidebar (updated by BPA-126, 30 Nov):** the menu is now the U-D87 menu per persona (see Menus above); the template menu search is not built. The logo "STAR" and the persona are in the sidebar column, as in the template.
 11. **The Dashboard sub-title** is built as the template writes it, "<Role> · <Department> · <n> assigned projects" (n from `GET /api/v1/me/projects`; omitted while that is not answered), including the template's plural "1 assigned projects".
 The rest of section 11.2 is built as written.
 
