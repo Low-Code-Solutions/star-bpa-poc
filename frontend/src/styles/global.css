@@ -1418,3 +1418,304 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Book daily hours, the day view (BPA-135; docs/ui-prototype/03-Personas-all.html "Hours by Worker and phase", U-D95) -------------- */
+
+.day-hours {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface-subtle);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.day-hours__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.day-hours__tile {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-hours__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.day-hours__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.day-hours__date {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.day-hours__pill {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: var(--primary-tint-2);
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-hours__save {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-hours__save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.day-hours__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.day-hours__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.day-hours__stat strong {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.day-hours__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.day-hours__cancelled {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.crew-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(auto-fit, minmax(150px, 1fr)) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--surface-muted);
+}
+
+.crew-row--over {
+  background: var(--danger-tint);
+}
+
+.crew-row__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.crew-row__ini {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.crew-row__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.crew-row__name small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.crew-row__phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.crew-row__phase-label {
+  display: none;
+}
+
+.crew-row__stepper {
+  display: flex;
+  align-items: center;
+}
+
+.crew-row__stepper button {
+  width: 32px;
+  height: 40px;
+  border: 1px solid var(--border-input);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.crew-row__stepper button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.crew-row__box {
+  width: 52px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-strong);
+  background: var(--surface);
+  appearance: textfield;
+}
+
+.crew-row__box--bad {
+  border-color: var(--danger);
+}
+
+.crew-row__box:disabled {
+  background: var(--surface-muted);
+}
+
+.crew-row__total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.crew-row__sum {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.crew-row--over .crew-row__sum {
+  color: var(--danger-text);
+}
+
+.crew-row__max {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.crew-row--over .crew-row__max {
+  font-weight: 600;
+  color: var(--danger-text);
+}
+
+.crew-row__status,
+.crew-row__message,
+.crew-row__alert {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+
+.crew-row__status {
+  color: var(--warning-text);
+  font-weight: 600;
+}
+
+.crew-row__message,
+.crew-row__alert {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .day-hours__tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .crew-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .crew-row__who {
+    grid-column: 1 / -1;
+  }
+
+  .crew-row__phase-label {
+    display: block;
+  }
+
+  .crew-row__total {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+  }
+}
