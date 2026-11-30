@@ -39,6 +39,15 @@ describe('SectionFilter', () => {
     expect(pill).toHaveFocus();
   });
 
+  it('movesFocusToTheFirstGroupWhenItOpens', async () => {
+    setup();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+
+    expect(within(screen.getByRole('group', { name: 'Big group' })).getByRole('button', { name: /Big group/ })).toHaveFocus();
+  });
+
   it('offersASearchBoxOnlyForMoreThanEightValuesAndNarrowsThem', async () => {
     setup();
     const user = userEvent.setup();

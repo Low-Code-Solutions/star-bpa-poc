@@ -54,6 +54,13 @@ export function SectionFilter({
     return () => document.removeEventListener('mousedown', outside);
   }, [open]);
 
+  // On opening, focus moves to the first group header (plan section 6).
+  useEffect(() => {
+    if (open) {
+      root.current?.querySelector<HTMLElement>('.sf__group-head')?.focus();
+    }
+  }, [open]);
+
   const close = () => {
     setOpen(false);
     pill.current?.focus();

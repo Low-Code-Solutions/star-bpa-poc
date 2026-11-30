@@ -396,7 +396,7 @@ export function ManHoursSection() {
       actions={d ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />
-      {d ? (
+      {d && !(filter.count > 0 && shown.length === 0) ? (
         <div className="kpi-grid">
           <KpiTile label="Estimated" dot="#d0d5dd" value={hours(estimated)} sub={`${d.workpacks} Work Packs`} />
           <KpiTile

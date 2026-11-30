@@ -11,7 +11,7 @@ import type {
 } from '../dashboard.types';
 
 /** Where each read comes from: the real backend ('api') or WireMock ('mock', drawn as "Demo data"). One table, so step 2 swaps a read by changing one word. */
-export const SOURCES = { work: 'mock', manHours: 'mock', manpower: 'mock' } as const;
+export const SOURCES = { work: 'mock', manHours: 'mock', manpower: 'mock', timeSheets: 'mock' } as const;
 
 async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
   if (!MOCK_ENABLED) {
