@@ -16,7 +16,8 @@ import { showDate, showInstantDate } from '@/utils/dates';
 import { PERSONAS } from '@/utils/personas';
 import { useDashboardFilters } from '../DashboardFilters';
 import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
-import { SUMMARY_SENTENCE, personaGroup, roleName } from '../sections';
+import { SUMMARY_SENTENCE, personaGroup } from '../sections';
+import { WaitingCards } from './WaitingCards';
 
 const HOUR = 3_600_000;
 const num = new Intl.NumberFormat('en-US');
@@ -158,7 +159,6 @@ export function WaitingSection() {
   const own = work.data?.statuses.find((s) => s.roles.some((r) => r.group === persona))?.status ?? 'Draft';
   const [picked, setPicked] = useState<string | null>(null);
   const selected = picked ?? own;
-  const column = work.data?.statuses.find((s) => s.status === selected);
   return (
     <SectionPanel
       id="h-ww"
@@ -169,59 +169,21 @@ export function WaitingSection() {
     >
       <QueryStatus query={work} />
       {work.data ? (
-        <div className="waiting">
-          <div role="tablist" aria-label="Work Pack status" className="waiting__tabs">
-            {work.data.statuses.map((s) => (
-              <button
-                key={s.status}
-                type="button"
-                role="tab"
-                aria-selected={s.status === selected}
-                className="waiting__tab"
-                onClick={() => setPicked(s.status)}
-              >
-                <span className="waiting__dot" style={{ background: STATUS_COLORS[s.status] }} aria-hidden="true" />
-                <span>{s.status}</span>
-                <strong>{s.count}</strong>
-              </button>
-            ))}
-          </div>
-          <div className="waiting__cards">
-            {(column?.roles ?? []).map((r) => {
-              const you = r.group === persona;
-              const open = () =>
-                you
-                  ? navigate('/tasks')
-                  : canOpenModule(groups, 'wps')
-                    ? navigate('/workpacks', { state: { status: selected } })
-                    : canOpenModule(groups, 'sheets')
-                      ? navigate('/timesheets')
-                      : navigate('/tasks');
-              return (
-                <button key={r.group} type="button" className={you ? 'role-card role-card--you' : 'role-card'} onClick={open}>
-                  <span className="role-card__who">
-                    <strong>{roleName(r.group)}</strong>
-                    {you ? <span className="pill pill--you">You</span> : null}
-                  </span>
-                  <span className="role-card__task">{r.task}</span>
-                  <span className="role-card__count">
-                    <strong>{r.count}</strong>
-                    <span>{r.unit}</span>
-                  </span>
-                  <span
-                    className={
-                      r.oldestWaitHours !== undefined && r.oldestWaitHours >= 48
-                        ? 'role-card__wait role-card__wait--bad'
-                        : 'role-card__wait'
-                    }
-                  >
-                    {r.oldestWaitHours !== undefined ? `Oldest waiting ${r.oldestWaitHours} h` : ''}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <WaitingCards
+          statuses={work.data.statuses}
+          selected={selected}
+          persona={persona}
+          onSelect={setPicked}
+          onOpen={(r, status) =>
+            r.group === persona
+              ? navigate('/tasks')
+              : canOpenModule(groups, 'wps')
+                ? navigate('/workpacks', { state: { status } })
+                : canOpenModule(groups, 'sheets')
+                  ? navigate('/timesheets')
+                  : navigate('/tasks')
+          }
+        />
       ) : null}
     </SectionPanel>
   );

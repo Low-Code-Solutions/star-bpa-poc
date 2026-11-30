@@ -112,7 +112,7 @@ Confirm Work Pack, Create Work Pack, Sign off Work Pack release, Schedule Work P
 | BPA-129 sc.5 the Work Packs list with the filter chip "Draft" and "No rows match" | the persona app (03) has filter chips too (:899-901, "Work Pack status: Draft"); its list empty text is "Nothing matches your search or filters. Clear filters or widen the date range." ("No rows match" is Leadership 02 only): the story wording differs (C18) |
 | BPA-131 sc.5 "No POC activity · only In Progress projects have live data" | **in the Leadership template (02 :1527)**; not in the persona files |
 | BPA-127 sc.2 "Hours with Timekeeper 4" counts by work date | the template shows the card; the rule is only in a one-line note |
-| BPA-128 sc.2 the own card "You" selected by default under "In Progress" | the template marks "You" but has no default-selection rule |
+| BPA-128 sc.2 the own card "You" selected by default under "In Progress" | the template marks "You" but has no default-selection rule | **Built (BPA-128, 1 Dec): the status that holds the user card is selected on load, the card has "You", a blue border and `aria-current`: built by us, ASSUMPTION; the cards are `features/dashboard/components/WaitingCards`.**
 | BPA-126 sc.5 parent highlighted on Work Packs › Schedule | the template does it with its `PARENT` map (`sched` and `assignments` under Work Packs, `weeks` and `access` under Projects); the Gherkin describes it, the template does not draw it differently |
 
 ## 3. Labels and their source
