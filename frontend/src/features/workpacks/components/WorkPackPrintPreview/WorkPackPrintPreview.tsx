@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { ChecksPanel } from '@/components/common/ChecksPanel';
+import { Icon } from '@/components/common/Icon';
 import { PageHeader } from '@/components/common/PageHeader';
 import { QueryStatus } from '@/components/common/StateView';
 import { useTrail } from '@/features/navigation/TrailContext';
@@ -68,35 +69,43 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
       <QueryStatus query={query} isFailed={isFailure} />
       {result && !isFailure(result) && isNotFound(result) ? <p>{NOT_FOUND}</p> : null}
       {result && !isFailure(result) && !isNotFound(result) ? (
-        <div className="print-preview">
-          <section aria-label="Print preview" className="print-preview__main">
-            <div className="print-preview__frame">
-              {url ? (
-                <iframe title={`Workpack print ${workpackNumber}`} src={url} className="print-preview__pdf" />
-              ) : (
-                <p className="print-preview__none">No print yet</p>
-              )}
-            </div>
-            <div className="print-preview__actions">
-              <button type="button" className="print-preview__download" disabled={!scheduled} onClick={download}>
-                Download PDF
-              </button>
-              <Link to="/workpacks/print" className="print-preview__back">
-                Back
-              </Link>
-            </div>
-          </section>
-          <ChecksPanel
-            checks={[
-              {
-                label: 'Scheduled',
-                ok: scheduled,
-                detail: scheduled ? 'Print available' : 'No print before the Work Pack is scheduled',
-              },
-              { label: 'Assignment files', ok: true, detail: 'Open for this Work Pack once the print is stored' },
-            ]}
-          />
-        </div>
+        <>
+          <div className="print-preview">
+            <section aria-label="Print preview" className="print-preview__section">
+              <h2 className="print-preview__title">
+                <span className="print-preview__tile" aria-hidden="true">
+                  <Icon name="wp" size={20} strokeWidth={1.8} />
+                </span>
+                Print preview
+              </h2>
+              <div className="print-preview__frame">
+                {url ? (
+                  <iframe title={`Workpack print ${workpackNumber}`} src={url} className="print-preview__pdf" />
+                ) : (
+                  <p className="print-preview__none">No print yet</p>
+                )}
+              </div>
+            </section>
+            <ChecksPanel
+              checks={[
+                {
+                  label: 'Scheduled',
+                  ok: scheduled,
+                  detail: scheduled ? 'Print available' : 'No print before the Work Pack is scheduled',
+                },
+                { label: 'Assignment files', ok: true, detail: 'Open for this Work Pack once the print is stored' },
+              ]}
+            />
+          </div>
+          <div className="print-preview__actions">
+            <button type="button" className="print-preview__download" disabled={!scheduled} onClick={download}>
+              Download PDF
+            </button>
+            <Link to="/workpacks/print" className="print-preview__back">
+              Back
+            </Link>
+          </div>
+        </>
       ) : null}
     </>
   );

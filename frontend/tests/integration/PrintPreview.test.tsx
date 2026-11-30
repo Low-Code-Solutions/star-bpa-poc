@@ -110,6 +110,19 @@ describe('BPA-134 Work Pack print preview', () => {
     expect(screen.queryByTitle(/Workpack print/)).not.toBeInTheDocument();
   });
 
+  // The template's form layout (03-Personas-all.html: grid 1.7fr / 1fr, the block with its "Print preview" heading, the actions bar under both columns).
+  it('BPA134_layoutFollowsTheTemplateFormScreen', async () => {
+    fakeBackend(['time-method-analyst']);
+    open('/workpacks/print/WP-001201');
+
+    const section = await screen.findByRole('region', { name: 'Print preview' });
+    expect(within(section).getByRole('heading', { level: 2, name: 'Print preview' })).toBeInTheDocument();
+    expect(within(section).getByTitle('Workpack print WP-001201')).toBeInTheDocument();
+    // The actions bar sits under the two columns, not inside the preview block.
+    expect(within(section).queryByRole('button', { name: 'Download PDF' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Back' })).toBeInTheDocument();
+  });
   // Extras (plan section 3).
   it('BPA134_printWorkPacksIsAnActionOfTheWorkPacksPageForTheTimeAndMethodAnalystOnly', async () => {
     fakeBackend(['time-method-analyst']);
