@@ -833,3 +833,8 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Important (2, Compliance): (1) scenario 2 says "with Clear all filters"; the button shows only where a page has filters (D17), so Dashboard and My tasks show none: reading recorded in the plan, to be accepted in the PR, Jira wording proposed; (2) `Icon.tsx` missing from the plan's file table: added to the plan.
 - Bug (fixed red first): Time sheets kept the old error on screen while "Try again" was pending; now the skeleton shows.
 - Nits (4), not fixed: Schedule ignores a failed tasks read; a failed poll can flash the error state; `docs/adr/0017-frontend-architecture.md` still lists `Spinner` (ADR, Ahsan's yes needed); redundant `(data ?? [])` in `WorkPackList`. Fixed: stale line 242 of the screen map.
+
+### BPA-134 at 255be65, 30 Nov 2026 (qa-reviewer)
+- Code: no logic, security or data findings (UI only; the backend is untouched; the matched 404 texts equal `PrintController`'s).
+- Important (2, Compliance, both known): sc.1's PDF-text Thens (sign boxes, Traceability No., signature lines, "Page 1 of 1") and sc.3 ("Cutting sheet: Not available") are NOT MET because the backend PDF does not print them; no `BPA134_noCuttingSheet` test here. The PR says "2 of 3 scenarios have a test here"; a BPA-10 template Task (about 2 points, backend) or a Jira rewording closes them.
+- Nits (5): dead first-pass CSS and a duplicate media query (fixed); hard-coded dot colours (fixed, tokens); "Assignment files" always green as in the template; a print missing from the project-limited list shows "–" and "Scheduled"; the Print list page, toolbar link and routes go beyond the three Jira scenarios (stated in the PR).

@@ -1213,15 +1213,9 @@ textarea {
 
 .print-preview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: 1.7fr 1fr;
   gap: 16px;
   align-items: start;
-}
-
-.print-preview__main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .print-preview__frame {
@@ -1247,43 +1241,6 @@ textarea {
   padding: 48px 24px;
   font-size: 14px;
   color: var(--text-muted);
-}
-
-.print-preview__actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.print-preview__download {
-  height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--primary-dark);
-  color: #ffffff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.print-preview__download:disabled {
-  background: var(--surface-muted);
-  color: var(--text-faint);
-  cursor: not-allowed;
-}
-
-.print-preview__back {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--border-input);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
 }
 
 .checks {
@@ -1355,11 +1312,11 @@ textarea {
 }
 
 .checks__dot--ok {
-  background: #2e9a5e;
+  background: var(--success);
 }
 
 .checks__dot--fail {
-  background: #d64545;
+  background: var(--danger);
 }
 
 .checks__text {
@@ -1385,17 +1342,7 @@ textarea {
   color: var(--text-muted);
 }
 
-@media (max-width: 640px) {
-  .print-preview {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* BPA-134, aligned with the template's form screen (03-Personas-all.html: grid 1.7fr / 1fr, grey block with its heading, the actions bar under both columns) */
-.print-preview {
-  grid-template-columns: 1.7fr 1fr;
-}
-
 .print-preview__section {
   display: flex;
   flex-direction: column;
