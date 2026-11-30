@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Field } from '@/components/common/Field';
+import { ErrorState, LoadingState } from '@/components/common/StateView';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
 import type { Task, TaskScreenProps } from '@/features/tasks/tasks.types';
 import type { DigitalTimesheetLine, NewDigitalTimesheetLine, TimesheetLines } from '@/types/api';
@@ -10,6 +11,7 @@ import { daysFrom, showDate } from '@/utils/dates';
 import { useBookHoursBoard } from '../../hooks/useBookHoursBoard';
 import { lineMessages } from '../../lineMessages';
 import { addLine, changeLine, deleteLine, type SaveResult } from '../../services/timesheetService';
+import { DayHoursView } from '../DayHoursView';
 import { TimesheetFileUpload } from '../TimesheetFileUpload';
 
 type Selection = { timesheetId: string; phase: string; date: string };
@@ -27,7 +29,8 @@ const EDITABLE = ['Draft', 'Returned'];
  */
 export function BookHours({ api, taskKey, onDone, onClose }: TaskScreenProps) {
   const [workpackNumber, setWorkpackNumber] = useState('');
-  const board = useBookHoursBoard(api, workpackNumber);
+  const { board, isPending, isError, refetch } = useBookHoursBoard(api, workpackNumber);
+  const [blockers, setBlockers] = useState<string[]>([]); // BPA-135: what the day view says blocks "Send to Timekeeper" (display-only; the backend checks again)
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Selection | null>(null);
   const [hours, setHours] = useState('');
@@ -115,7 +118,7 @@ export function BookHours({ api, taskKey, onDone, onClose }: TaskScreenProps) {
       title="Book daily hours"
       onDone={onDone}
       onLoaded={loaded}
-      check={() => []}
+      check={() => blockers}
       variables={() => ({})}
       completeLabel="Send to Timekeeper"
     >
@@ -124,7 +127,12 @@ export function BookHours({ api, taskKey, onDone, onClose }: TaskScreenProps) {
         Workpack number
         <input value={workpackNumber} readOnly />
       </label>
-      {board.length === 0 ? (
+      {isError ? <ErrorState onRetry={refetch} /> : null}
+      {isPending ? <LoadingState /> : null}
+      {board.length > 0 ? (
+        <DayHoursView api={api} workpackNumber={workpackNumber} board={board} onBlockers={setBlockers} />
+      ) : null}
+      {isError || isPending ? null : board.length === 0 ? (
         <p>No time sheets for this Work Pack</p>
       ) : (
         <table className="sign-table" aria-label="Hours by Worker, phase and day">

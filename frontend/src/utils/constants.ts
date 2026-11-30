@@ -33,3 +33,9 @@ export const USER_TASKS = {
   // BPA-66
   approveWeeklyProgress: 'UserTask_ApproveWeeklyProgress',
 } as const;
+
+/**
+ * BPA-135: the daily hours limit the Book hours day view draws ("of 16 h max", "Over 16 h"). ASSUMPTION: no endpoint returns the backend's app.daily-hours-limit, so React keeps its
+ * own copy; it is display-only, the backend checks the limit on every save and at send (ADR 0006) and its refusal is shown next to the row.
+ */
+export const DAILY_HOURS_LIMIT = 16;

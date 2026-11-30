@@ -162,7 +162,7 @@ Guide names where known (the guide was not available; the names below come from 
 | FilterPanel (drawer) | none | not opened in any persona template: Leadership only | none |
 | ProjectPicker | the data hook `useMyProjects` only | BPA-127 (sc.3) | BPA-130 |
 | Skeleton, empty and error states | `components/common/StateView` (LoadingState, EmptyState, ErrorState, QueryState, QueryStatus; BPA-137, built 30 Nov; `Spinner` is gone, `ErrorMessage` stays for form messages) | BPA-137 | all |
-| Book-daily-hours grid | `features/timesheets/BookHours` (a Worker × phase × day grid of the open week) | BPA-135 (extends; Q10) | none |
+| Book-daily-hours day view | `features/timesheets/components/DayHoursView` (a Worker row with a box per phase, − / + in 0.5 h, Day total; BPA-135, built 30 Nov, option A of C15: it sits above the unchanged week grid `BookHours`) | BPA-135 | none |
 | Work Pack print preview | `features/workpacks/components/WorkPackPrintPreview` (the PDF in an iframe, `components/common/ChecksPanel`, `pages/PrintListPage`; BPA-134, built 30 Nov; the Dashboard list `WorkPackPrints` stays) | BPA-134 | none |
 
 Proposals for Faraz: tokens, AppShell, TopBar, PageHeader and the state components are owned by BPA-125 and BPA-137 as above; the spec §7 order (125 → 126 + 137 → …) puts them first.
@@ -269,7 +269,7 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 | C12 | Sign-in texts | the repo (BPA-43: "Log in", "Log out", "Wrong username or password") against BPA-125 | Jira wins; the existing tests change |
 | C13 | The prototype's own drift | "Supervisor" and "Yard Supervisor"; `ppc.user` in texts and `pc.user` as the login; "Digital Time sheets", "My Work Packs" and "Assignments" defined but not shown | Q8 |
 | C14 | Drawing revised | a task in the prototype against a notification in BPA-16 | Q9 |
-| C15 | Book hours | BPA-135 (one date, one box per Worker and phase) against BPA-50's week grid | Q10 |
+| C15 | Book hours | BPA-135 (one date, one box per Worker and phase) against BPA-50's week grid | Q10 (decided 30 Nov: option A, beside the week grid, Faraz) |
 | C16 | Print preview | BPA-134 (an A4 preview) against ADR 0004 and 0012 (the browser's PDF viewer) | Q11 |
 | C17 | Delivery order | the brief's spec §7 against the missing spec.md | Q12 |
 | C18 | Empty-state wording (alignment check, 30 Nov) | the persona templates' list text "Nothing matches your search or filters. Clear filters or widen the date range." (03 :341) and "No data for this selection" (91 :1001) against the stories' "No rows match" (BPA-129 sc.5, BPA-130 sc.4) and "No rows" (BPA-132 sc.4), which exist only in the Leadership template (02 :1569, :1544) | persona screens use the persona text; wording changes proposed to Khitaba as Jira comments, not applied |
