@@ -63,6 +63,14 @@ and a server-side validation workaround (07 G2). The Work Pack print also has to
   it gets the same 400). A worker that records a decision uses it as its re-run key (release_signoff.task_key, D65): a job carries
   only its own key. The task API also re-checks the rules that affect validity before it completes a task (BPA-9: Sign off release
   needs a decision, and a decline needs a reason), so a refused completion leaves the task open (400).
+- Amended 30 Nov 2026 (BPA-127; decided by Ahsan, Build Lead): **an exception to "React calls only the backend", for demo builds
+  only.** The persona dashboard figures that no backend endpoint serves yet are read by the portal from WireMock, through the
+  same-origin path `/mock` (a Vite proxy and an nginx location that reach WireMock as `/api/...`; the mappings are in
+  `backend/mocks/`). Every widget fed that way shows "Demo data". WireMock has no login and no project scope, so it holds synthetic
+  data only, and a production nginx must not have the `/mock` location (`VITE_DASHBOARD_MOCK=false` also stops the portal reading it).
+  The exception ends read by read: when the backend serves a figure (the proposed `GET /api/v1/me/dashboard/*`, not yet approved
+  by the PO), the mapping is deleted and the label goes. React still never calls Camunda, and every other call still goes through
+  the backend. Plan: `intent/BPA-124-portal-ui-and-navigation/plans/BPA-127.md`.
 
 ## Sources
 
