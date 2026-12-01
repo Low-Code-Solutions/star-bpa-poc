@@ -111,6 +111,123 @@ export type DashboardWorker = {
   timeSheets: WorkerTimeSheetRow[];
 };
 
+/** One row of the Leadership Project list (BPA-131; 02-Leadership-dashboard.html, the Project list). WireMock demo data: no project read exists (C20). `health` has no rule and no source: the stub carries the text. */
+export type ProjectListRow = {
+  projectRef: string;
+  name: string;
+  stage: string;
+  health: string;
+  facilityType: string;
+  crpoNo: string;
+  live: boolean;
+  workpacks: number;
+  estimatedHours: number;
+  earnedPct: number;
+  deltaHours: number;
+  actualHours: number;
+};
+export type DashboardProjects = { rows: ProjectListRow[] };
+
+/** The sections of a project on one page (BPA-131); every field is the template's column. */
+export type ProjectTotals = {
+  estimatedHours: number;
+  workpacks: number;
+  earnedHours: number;
+  earnedPct: number;
+  week: number;
+  planHours: number;
+  deltaHours: number;
+  actualHours: number;
+  actualWeek: number;
+};
+export type DashboardProject = {
+  projectRef: string;
+  name: string;
+  stage: string;
+  health: string;
+  facilityType: string;
+  crpoNo: string;
+  live: boolean;
+  totals?: ProjectTotals;
+  facilities?: {
+    facility: string;
+    name: string;
+    activities: number;
+    workpacks: number;
+    estimatedHours: number;
+    earnedPct: number;
+  }[];
+  activities?: {
+    activity: string;
+    discipline: string;
+    facility: string;
+    wbs: string;
+    cbs: string;
+    workpacks: number;
+    estimatedHours: number;
+    earnedPct: number;
+    planPct: number;
+    deltaHours: number;
+  }[];
+  workpacks?: {
+    workpackNumber: string;
+    activity: string;
+    status: string;
+    estimatedHours: number;
+    earnedHours: number;
+    actualHours: number;
+    workers: number;
+    dateToComplete: string;
+  }[];
+  hoursByWeek?: {
+    week: string;
+    draft: number;
+    withTimekeeper: number;
+    withProductionSupervisor: number;
+    withPpcTeam: number;
+    returned: number;
+    approved: number;
+  }[];
+  workers?: {
+    badgeNo: string;
+    name: string;
+    position: string;
+    employeeType: string;
+    department: string;
+    yardSupervisor: string;
+    workpackPhase: string;
+    hours: number;
+  }[];
+  materials?: {
+    workpackNumber: string;
+    status: string;
+    materials: string;
+    traceabilityNo: string;
+    drawing: string;
+    drawingStatus: string;
+    revisionNotice: string;
+  }[];
+  weeklyProgress?: {
+    week: string;
+    cutOff: string;
+    earnedPct: number;
+    planPct: number;
+    earnedCumulative: number;
+    actualInWeek: number;
+    status: string;
+  }[];
+  cbs?: {
+    cbs: string;
+    activity: string;
+    budgetHours: number;
+    earnedHours: number;
+    actualHours: number;
+    forecastHours: number;
+    varianceHours: number;
+  }[];
+  history?: { week: string; event: string }[];
+};
+
 export type DashboardQuery = { from?: string; to?: string; project?: string[] };
 
 type Get<T> = {
@@ -122,6 +239,11 @@ type GetWorker = {
   parameters: { query: { badgeNo: string }; header?: never; path?: never; cookie?: never };
   requestBody?: never;
   responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': DashboardWorker } } };
+};
+type GetProject = {
+  parameters: { query: { projectRef: string }; header?: never; path?: never; cookie?: never };
+  requestBody?: never;
+  responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': DashboardProject } } };
 };
 type PathItem<T> = {
   parameters: { query?: never; header?: never; path?: never; cookie?: never };
@@ -144,4 +266,6 @@ export interface DashboardPaths {
   '/api/v1/me/dashboard/work-pack-hours': PathItem<DashboardWorkPackHours>;
   '/api/v1/me/dashboard/workers': PathItem<DashboardWorkers>;
   '/api/v1/me/dashboard/worker': Omit<PathItem<DashboardWorker>, 'get'> & { get: GetWorker };
+  '/api/v1/me/dashboard/projects': PathItem<DashboardProjects>;
+  '/api/v1/me/dashboard/project': Omit<PathItem<DashboardProject>, 'get'> & { get: GetProject };
 }

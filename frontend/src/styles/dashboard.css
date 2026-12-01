@@ -939,3 +939,39 @@ button.donut-row {
 .worker-detail section[aria-labelledby='wd-sheets'] .list-table :is(th, td):nth-child(5) {
   text-align: right;
 }
+
+/* BPA-131: the section menu under "Projects" (the template's indented sub-items) and the anchors it scrolls to. */
+.sidebar__sub {
+  list-style: none;
+  margin: 2px 0 6px;
+  padding: 0 0 0 28px;
+}
+
+.sidebar__subitem {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sidebar__subitem:hover {
+  background: var(--primary-tint-2);
+}
+
+.sidebar__subitem[aria-current='true'] {
+  color: var(--primary-dark);
+  font-weight: 700;
+  background: var(--primary-tint-2);
+}
+
+.project-detail .section-panel__title {
+  scroll-margin-top: 16px;
+}

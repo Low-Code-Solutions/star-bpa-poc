@@ -1,0 +1,1241 @@
+{
+  "mappings": [
+    {
+      "name": "BPA-131 dashboard project PRJ-139",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/v1/me/dashboard/project",
+        "queryParameters": {
+          "projectRef": {
+            "equalTo": "PRJ-139"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "projectRef": "PRJ-139",
+          "name": "Project PRJ-139",
+          "stage": "In Progress",
+          "health": "Slightly behind",
+          "facilityType": "Module",
+          "crpoNo": "CRPO-139",
+          "live": true,
+          "totals": {
+            "estimatedHours": 3997,
+            "workpacks": 22,
+            "earnedHours": 1599,
+            "earnedPct": 40,
+            "week": 46,
+            "planHours": 1631,
+            "deltaHours": -32,
+            "actualHours": 1590,
+            "actualWeek": 47
+          },
+          "facilities": [
+            {
+              "facility": "FAC-139-1",
+              "name": "Facility 139-1",
+              "activities": 2,
+              "workpacks": 7,
+              "estimatedHours": 1332,
+              "earnedPct": 40
+            },
+            {
+              "facility": "FAC-139-2",
+              "name": "Facility 139-2",
+              "activities": 2,
+              "workpacks": 7,
+              "estimatedHours": 1332,
+              "earnedPct": 40
+            },
+            {
+              "facility": "FAC-139-3",
+              "name": "Facility 139-3",
+              "activities": 2,
+              "workpacks": 7,
+              "estimatedHours": 1332,
+              "earnedPct": 40
+            }
+          ],
+          "activities": [
+            {
+              "activity": "ACT-1",
+              "discipline": "Piping",
+              "facility": "FAC-139-1",
+              "wbs": "WBS-139-1",
+              "cbs": "CBS-1",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 39,
+              "planPct": 41,
+              "deltaHours": -1
+            },
+            {
+              "activity": "ACT-2",
+              "discipline": "Structural",
+              "facility": "FAC-139-2",
+              "wbs": "WBS-139-2",
+              "cbs": "CBS-2",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 40,
+              "planPct": 41,
+              "deltaHours": -2
+            },
+            {
+              "activity": "ACT-3",
+              "discipline": "Mechanical",
+              "facility": "FAC-139-3",
+              "wbs": "WBS-139-3",
+              "cbs": "CBS-3",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 41,
+              "planPct": 41,
+              "deltaHours": -3
+            },
+            {
+              "activity": "ACT-4",
+              "discipline": "Piping",
+              "facility": "FAC-139-1",
+              "wbs": "WBS-139-4",
+              "cbs": "CBS-4",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 39,
+              "planPct": 41,
+              "deltaHours": -1
+            },
+            {
+              "activity": "ACT-5",
+              "discipline": "Structural",
+              "facility": "FAC-139-2",
+              "wbs": "WBS-139-5",
+              "cbs": "CBS-5",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 40,
+              "planPct": 41,
+              "deltaHours": -2
+            },
+            {
+              "activity": "ACT-6",
+              "discipline": "Mechanical",
+              "facility": "FAC-139-3",
+              "wbs": "WBS-139-6",
+              "cbs": "CBS-6",
+              "workpacks": 4,
+              "estimatedHours": 666,
+              "earnedPct": 41,
+              "planPct": 41,
+              "deltaHours": -3
+            }
+          ],
+          "workpacks": [
+            {
+              "workpackNumber": "WP-000101",
+              "activity": "ACT-1",
+              "status": "In Progress",
+              "estimatedHours": 100,
+              "earnedHours": 40,
+              "actualHours": 34,
+              "workers": 2,
+              "dateToComplete": "2026-12-10"
+            },
+            {
+              "workpackNumber": "WP-000102",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 137,
+              "earnedHours": 55,
+              "actualHours": 52,
+              "workers": 3,
+              "dateToComplete": "2026-12-11"
+            },
+            {
+              "workpackNumber": "WP-000103",
+              "activity": "ACT-3",
+              "status": "Released",
+              "estimatedHours": 174,
+              "earnedHours": 70,
+              "actualHours": 70,
+              "workers": 4,
+              "dateToComplete": "2026-12-12"
+            },
+            {
+              "workpackNumber": "WP-000104",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 211,
+              "earnedHours": 84,
+              "actualHours": 87,
+              "workers": 2,
+              "dateToComplete": "2026-12-13"
+            },
+            {
+              "workpackNumber": "WP-000105",
+              "activity": "ACT-5",
+              "status": "In Progress",
+              "estimatedHours": 248,
+              "earnedHours": 99,
+              "actualHours": 105,
+              "workers": 3,
+              "dateToComplete": "2026-12-14"
+            },
+            {
+              "workpackNumber": "WP-000106",
+              "activity": "ACT-6",
+              "status": "In Progress",
+              "estimatedHours": 135,
+              "earnedHours": 54,
+              "actualHours": 48,
+              "workers": 4,
+              "dateToComplete": "2026-12-15"
+            },
+            {
+              "workpackNumber": "WP-000107",
+              "activity": "ACT-1",
+              "status": "Released",
+              "estimatedHours": 172,
+              "earnedHours": 69,
+              "actualHours": 66,
+              "workers": 2,
+              "dateToComplete": "2026-12-16"
+            },
+            {
+              "workpackNumber": "WP-000108",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 209,
+              "earnedHours": 84,
+              "actualHours": 84,
+              "workers": 3,
+              "dateToComplete": "2026-12-17"
+            },
+            {
+              "workpackNumber": "WP-000109",
+              "activity": "ACT-3",
+              "status": "In Progress",
+              "estimatedHours": 246,
+              "earnedHours": 98,
+              "actualHours": 101,
+              "workers": 4,
+              "dateToComplete": "2026-12-18"
+            },
+            {
+              "workpackNumber": "WP-000110",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 133,
+              "earnedHours": 53,
+              "actualHours": 59,
+              "workers": 2,
+              "dateToComplete": "2026-12-19"
+            },
+            {
+              "workpackNumber": "WP-000111",
+              "activity": "ACT-5",
+              "status": "Released",
+              "estimatedHours": 170,
+              "earnedHours": 68,
+              "actualHours": 62,
+              "workers": 3,
+              "dateToComplete": "2026-12-20"
+            },
+            {
+              "workpackNumber": "WP-000112",
+              "activity": "ACT-6",
+              "status": "In Progress",
+              "estimatedHours": 207,
+              "earnedHours": 83,
+              "actualHours": 80,
+              "workers": 4,
+              "dateToComplete": "2026-12-21"
+            },
+            {
+              "workpackNumber": "WP-000113",
+              "activity": "ACT-1",
+              "status": "In Progress",
+              "estimatedHours": 244,
+              "earnedHours": 98,
+              "actualHours": 98,
+              "workers": 2,
+              "dateToComplete": "2026-12-22"
+            },
+            {
+              "workpackNumber": "WP-000114",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 131,
+              "earnedHours": 52,
+              "actualHours": 55,
+              "workers": 3,
+              "dateToComplete": "2026-12-23"
+            },
+            {
+              "workpackNumber": "WP-000115",
+              "activity": "ACT-3",
+              "status": "Released",
+              "estimatedHours": 168,
+              "earnedHours": 67,
+              "actualHours": 73,
+              "workers": 4,
+              "dateToComplete": "2026-12-24"
+            },
+            {
+              "workpackNumber": "WP-000116",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 205,
+              "earnedHours": 82,
+              "actualHours": 76,
+              "workers": 2,
+              "dateToComplete": "2026-12-25"
+            },
+            {
+              "workpackNumber": "WP-000117",
+              "activity": "ACT-5",
+              "status": "In Progress",
+              "estimatedHours": 242,
+              "earnedHours": 97,
+              "actualHours": 94,
+              "workers": 3,
+              "dateToComplete": "2026-12-26"
+            },
+            {
+              "workpackNumber": "WP-000118",
+              "activity": "ACT-6",
+              "status": "In Progress",
+              "estimatedHours": 129,
+              "earnedHours": 52,
+              "actualHours": 52,
+              "workers": 4,
+              "dateToComplete": "2026-12-27"
+            },
+            {
+              "workpackNumber": "WP-000119",
+              "activity": "ACT-1",
+              "status": "Released",
+              "estimatedHours": 166,
+              "earnedHours": 66,
+              "actualHours": 69,
+              "workers": 2,
+              "dateToComplete": "2026-12-10"
+            },
+            {
+              "workpackNumber": "WP-000120",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 203,
+              "earnedHours": 81,
+              "actualHours": 87,
+              "workers": 3,
+              "dateToComplete": "2026-12-11"
+            },
+            {
+              "workpackNumber": "WP-000121",
+              "activity": "ACT-3",
+              "status": "In Progress",
+              "estimatedHours": 240,
+              "earnedHours": 96,
+              "actualHours": 90,
+              "workers": 4,
+              "dateToComplete": "2026-12-12"
+            },
+            {
+              "workpackNumber": "WP-000122",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 127,
+              "earnedHours": 51,
+              "actualHours": 48,
+              "workers": 2,
+              "dateToComplete": "2026-12-13"
+            }
+          ],
+          "hoursByWeek": [
+            {
+              "week": "Week 44",
+              "draft": 0,
+              "withTimekeeper": 24,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 0,
+              "approved": 160
+            },
+            {
+              "week": "Week 45",
+              "draft": 0,
+              "withTimekeeper": 20,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 4,
+              "approved": 180
+            },
+            {
+              "week": "Week 46",
+              "draft": 0,
+              "withTimekeeper": 16,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 0,
+              "approved": 200
+            },
+            {
+              "week": "Week 47",
+              "draft": 16,
+              "withTimekeeper": 12,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 4,
+              "approved": 220
+            }
+          ],
+          "workers": [
+            {
+              "badgeNo": "E3001",
+              "name": "Worker E3001",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Finishing",
+              "hours": 24
+            },
+            {
+              "badgeNo": "E3002",
+              "name": "Worker E3002",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Engineering",
+              "hours": 32
+            },
+            {
+              "badgeNo": "E3003",
+              "name": "Worker E3003",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Cutting",
+              "hours": 40
+            },
+            {
+              "badgeNo": "E3004",
+              "name": "Worker E3004",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Welding",
+              "hours": 48
+            },
+            {
+              "badgeNo": "E3005",
+              "name": "Worker E3005",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Welding",
+              "hours": 16
+            },
+            {
+              "badgeNo": "E3006",
+              "name": "Worker E3006",
+              "position": "Welder",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Finishing",
+              "hours": 24
+            },
+            {
+              "badgeNo": "E3007",
+              "name": "Worker E3007",
+              "position": "Welder",
+              "employeeType": "Rental",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Engineering",
+              "hours": 32
+            },
+            {
+              "badgeNo": "E3008",
+              "name": "Worker E3008",
+              "position": "Welder",
+              "employeeType": "Rental",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000101 · Cutting",
+              "hours": 40
+            }
+          ],
+          "materials": [
+            {
+              "workpackNumber": "WP-000101",
+              "status": "In Progress",
+              "materials": "Pipe",
+              "traceabilityNo": "TRC-139-1",
+              "drawing": "DWG-139-1",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000102",
+              "status": "In Progress",
+              "materials": "Plate",
+              "traceabilityNo": "TRC-139-2",
+              "drawing": "DWG-139-2",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000103",
+              "status": "Released",
+              "materials": "Fittings",
+              "traceabilityNo": "TRC-139-3",
+              "drawing": "DWG-139-3",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000104",
+              "status": "In Progress",
+              "materials": "Beams",
+              "traceabilityNo": "TRC-139-4",
+              "drawing": "DWG-139-4",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000105",
+              "status": "In Progress",
+              "materials": "Pipe",
+              "traceabilityNo": "TRC-139-5",
+              "drawing": "DWG-139-5",
+              "drawingStatus": "Superseded",
+              "revisionNotice": "Revision notice sent"
+            },
+            {
+              "workpackNumber": "WP-000106",
+              "status": "In Progress",
+              "materials": "Plate",
+              "traceabilityNo": "TRC-139-6",
+              "drawing": "DWG-139-6",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000107",
+              "status": "Released",
+              "materials": "Fittings",
+              "traceabilityNo": "TRC-139-7",
+              "drawing": "DWG-139-7",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000108",
+              "status": "In Progress",
+              "materials": "Beams",
+              "traceabilityNo": "TRC-139-8",
+              "drawing": "DWG-139-8",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            }
+          ],
+          "weeklyProgress": [
+            {
+              "week": "Week 44",
+              "cutOff": "2026-11-05",
+              "earnedPct": 28,
+              "planPct": 29,
+              "earnedCumulative": 959,
+              "actualInWeek": 180,
+              "status": "Locked"
+            },
+            {
+              "week": "Week 45",
+              "cutOff": "2026-11-12",
+              "earnedPct": 34,
+              "planPct": 35,
+              "earnedCumulative": 1279,
+              "actualInWeek": 190,
+              "status": "Locked"
+            },
+            {
+              "week": "Week 46",
+              "cutOff": "2026-11-19",
+              "earnedPct": 40,
+              "planPct": 41,
+              "earnedCumulative": 1599,
+              "actualInWeek": 200,
+              "status": "Locked"
+            }
+          ],
+          "cbs": [
+            {
+              "cbs": "CBS-1",
+              "activity": "ACT-1",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-2",
+              "activity": "ACT-2",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-3",
+              "activity": "ACT-3",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-4",
+              "activity": "ACT-4",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-5",
+              "activity": "ACT-5",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-6",
+              "activity": "ACT-6",
+              "budgetHours": 666,
+              "earnedHours": 267,
+              "actualHours": 265,
+              "forecastHours": 670,
+              "varianceHours": 4
+            }
+          ],
+          "history": [
+            {
+              "week": "Week 44",
+              "event": "Week 44 progress approved"
+            },
+            {
+              "week": "Week 44",
+              "event": "Week 44 locked"
+            },
+            {
+              "week": "Week 45",
+              "event": "Week 45 progress approved"
+            },
+            {
+              "week": "Week 45",
+              "event": "Week 45 locked"
+            },
+            {
+              "week": "Week 46",
+              "event": "Week 46 progress approved"
+            },
+            {
+              "week": "Week 46",
+              "event": "Week 46 locked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "BPA-131 dashboard project PRJ-140",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/v1/me/dashboard/project",
+        "queryParameters": {
+          "projectRef": {
+            "equalTo": "PRJ-140"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "projectRef": "PRJ-140",
+          "name": "Project PRJ-140",
+          "stage": "In Progress",
+          "health": "Slightly behind",
+          "facilityType": "Skid",
+          "crpoNo": "CRPO-140",
+          "live": true,
+          "totals": {
+            "estimatedHours": 1765,
+            "workpacks": 10,
+            "earnedHours": 706,
+            "earnedPct": 40,
+            "week": 46,
+            "planHours": 720,
+            "deltaHours": -14,
+            "actualHours": 706,
+            "actualWeek": 47
+          },
+          "facilities": [
+            {
+              "facility": "FAC-140-1",
+              "name": "Facility 140-1",
+              "activities": 2,
+              "workpacks": 3,
+              "estimatedHours": 588,
+              "earnedPct": 40
+            },
+            {
+              "facility": "FAC-140-2",
+              "name": "Facility 140-2",
+              "activities": 2,
+              "workpacks": 3,
+              "estimatedHours": 588,
+              "earnedPct": 40
+            },
+            {
+              "facility": "FAC-140-3",
+              "name": "Facility 140-3",
+              "activities": 2,
+              "workpacks": 3,
+              "estimatedHours": 588,
+              "earnedPct": 40
+            }
+          ],
+          "activities": [
+            {
+              "activity": "ACT-1",
+              "discipline": "Piping",
+              "facility": "FAC-140-1",
+              "wbs": "WBS-140-1",
+              "cbs": "CBS-1",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 39,
+              "planPct": 41,
+              "deltaHours": -1
+            },
+            {
+              "activity": "ACT-2",
+              "discipline": "Structural",
+              "facility": "FAC-140-2",
+              "wbs": "WBS-140-2",
+              "cbs": "CBS-2",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 40,
+              "planPct": 41,
+              "deltaHours": -2
+            },
+            {
+              "activity": "ACT-3",
+              "discipline": "Mechanical",
+              "facility": "FAC-140-3",
+              "wbs": "WBS-140-3",
+              "cbs": "CBS-3",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 41,
+              "planPct": 41,
+              "deltaHours": -3
+            },
+            {
+              "activity": "ACT-4",
+              "discipline": "Piping",
+              "facility": "FAC-140-1",
+              "wbs": "WBS-140-4",
+              "cbs": "CBS-4",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 39,
+              "planPct": 41,
+              "deltaHours": -1
+            },
+            {
+              "activity": "ACT-5",
+              "discipline": "Structural",
+              "facility": "FAC-140-2",
+              "wbs": "WBS-140-5",
+              "cbs": "CBS-5",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 40,
+              "planPct": 41,
+              "deltaHours": -2
+            },
+            {
+              "activity": "ACT-6",
+              "discipline": "Mechanical",
+              "facility": "FAC-140-3",
+              "wbs": "WBS-140-6",
+              "cbs": "CBS-6",
+              "workpacks": 2,
+              "estimatedHours": 294,
+              "earnedPct": 41,
+              "planPct": 41,
+              "deltaHours": -3
+            }
+          ],
+          "workpacks": [
+            {
+              "workpackNumber": "WP-000201",
+              "activity": "ACT-1",
+              "status": "In Progress",
+              "estimatedHours": 100,
+              "earnedHours": 40,
+              "actualHours": 34,
+              "workers": 2,
+              "dateToComplete": "2026-12-10"
+            },
+            {
+              "workpackNumber": "WP-000202",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 137,
+              "earnedHours": 55,
+              "actualHours": 52,
+              "workers": 3,
+              "dateToComplete": "2026-12-11"
+            },
+            {
+              "workpackNumber": "WP-000203",
+              "activity": "ACT-3",
+              "status": "Released",
+              "estimatedHours": 174,
+              "earnedHours": 70,
+              "actualHours": 70,
+              "workers": 4,
+              "dateToComplete": "2026-12-12"
+            },
+            {
+              "workpackNumber": "WP-000204",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 211,
+              "earnedHours": 84,
+              "actualHours": 87,
+              "workers": 2,
+              "dateToComplete": "2026-12-13"
+            },
+            {
+              "workpackNumber": "WP-000205",
+              "activity": "ACT-5",
+              "status": "In Progress",
+              "estimatedHours": 248,
+              "earnedHours": 99,
+              "actualHours": 105,
+              "workers": 3,
+              "dateToComplete": "2026-12-14"
+            },
+            {
+              "workpackNumber": "WP-000206",
+              "activity": "ACT-6",
+              "status": "In Progress",
+              "estimatedHours": 135,
+              "earnedHours": 54,
+              "actualHours": 48,
+              "workers": 4,
+              "dateToComplete": "2026-12-15"
+            },
+            {
+              "workpackNumber": "WP-000207",
+              "activity": "ACT-1",
+              "status": "Released",
+              "estimatedHours": 172,
+              "earnedHours": 69,
+              "actualHours": 66,
+              "workers": 2,
+              "dateToComplete": "2026-12-16"
+            },
+            {
+              "workpackNumber": "WP-000208",
+              "activity": "ACT-2",
+              "status": "In Progress",
+              "estimatedHours": 209,
+              "earnedHours": 84,
+              "actualHours": 84,
+              "workers": 3,
+              "dateToComplete": "2026-12-17"
+            },
+            {
+              "workpackNumber": "WP-000209",
+              "activity": "ACT-3",
+              "status": "In Progress",
+              "estimatedHours": 246,
+              "earnedHours": 98,
+              "actualHours": 101,
+              "workers": 4,
+              "dateToComplete": "2026-12-18"
+            },
+            {
+              "workpackNumber": "WP-000210",
+              "activity": "ACT-4",
+              "status": "In Progress",
+              "estimatedHours": 133,
+              "earnedHours": 53,
+              "actualHours": 59,
+              "workers": 2,
+              "dateToComplete": "2026-12-19"
+            }
+          ],
+          "hoursByWeek": [
+            {
+              "week": "Week 44",
+              "draft": 0,
+              "withTimekeeper": 24,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 0,
+              "approved": 160
+            },
+            {
+              "week": "Week 45",
+              "draft": 0,
+              "withTimekeeper": 20,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 4,
+              "approved": 180
+            },
+            {
+              "week": "Week 46",
+              "draft": 0,
+              "withTimekeeper": 16,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 0,
+              "approved": 200
+            },
+            {
+              "week": "Week 47",
+              "draft": 16,
+              "withTimekeeper": 12,
+              "withProductionSupervisor": 12,
+              "withPpcTeam": 8,
+              "returned": 4,
+              "approved": 220
+            }
+          ],
+          "workers": [
+            {
+              "badgeNo": "E3009",
+              "name": "Worker E3009",
+              "position": "Welder",
+              "employeeType": "Rental",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Welding",
+              "hours": 48
+            },
+            {
+              "badgeNo": "E3010",
+              "name": "Worker E3010",
+              "position": "Fitter",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Welding",
+              "hours": 16
+            },
+            {
+              "badgeNo": "E3011",
+              "name": "Worker E3011",
+              "position": "Fitter",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Finishing",
+              "hours": 24
+            },
+            {
+              "badgeNo": "E3012",
+              "name": "Worker E3012",
+              "position": "Fitter",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Engineering",
+              "hours": 32
+            },
+            {
+              "badgeNo": "E3013",
+              "name": "Worker E3013",
+              "position": "Fitter",
+              "employeeType": "Direct Hire",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Cutting",
+              "hours": 40
+            },
+            {
+              "badgeNo": "E3014",
+              "name": "Worker E3014",
+              "position": "Fitter",
+              "employeeType": "Rental",
+              "department": "Fabrication",
+              "yardSupervisor": "Yard A",
+              "workpackPhase": "WP-000201 · Welding",
+              "hours": 48
+            }
+          ],
+          "materials": [
+            {
+              "workpackNumber": "WP-000201",
+              "status": "In Progress",
+              "materials": "Pipe",
+              "traceabilityNo": "TRC-140-1",
+              "drawing": "DWG-140-1",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000202",
+              "status": "In Progress",
+              "materials": "Plate",
+              "traceabilityNo": "TRC-140-2",
+              "drawing": "DWG-140-2",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000203",
+              "status": "Released",
+              "materials": "Fittings",
+              "traceabilityNo": "TRC-140-3",
+              "drawing": "DWG-140-3",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000204",
+              "status": "In Progress",
+              "materials": "Beams",
+              "traceabilityNo": "TRC-140-4",
+              "drawing": "DWG-140-4",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000205",
+              "status": "In Progress",
+              "materials": "Pipe",
+              "traceabilityNo": "TRC-140-5",
+              "drawing": "DWG-140-5",
+              "drawingStatus": "Superseded",
+              "revisionNotice": "Revision notice sent"
+            },
+            {
+              "workpackNumber": "WP-000206",
+              "status": "In Progress",
+              "materials": "Plate",
+              "traceabilityNo": "TRC-140-6",
+              "drawing": "DWG-140-6",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000207",
+              "status": "Released",
+              "materials": "Fittings",
+              "traceabilityNo": "TRC-140-7",
+              "drawing": "DWG-140-7",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            },
+            {
+              "workpackNumber": "WP-000208",
+              "status": "In Progress",
+              "materials": "Beams",
+              "traceabilityNo": "TRC-140-8",
+              "drawing": "DWG-140-8",
+              "drawingStatus": "Approved",
+              "revisionNotice": "None"
+            }
+          ],
+          "weeklyProgress": [
+            {
+              "week": "Week 44",
+              "cutOff": "2026-11-05",
+              "earnedPct": 28,
+              "planPct": 29,
+              "earnedCumulative": 424,
+              "actualInWeek": 180,
+              "status": "Locked"
+            },
+            {
+              "week": "Week 45",
+              "cutOff": "2026-11-12",
+              "earnedPct": 34,
+              "planPct": 35,
+              "earnedCumulative": 565,
+              "actualInWeek": 190,
+              "status": "Locked"
+            },
+            {
+              "week": "Week 46",
+              "cutOff": "2026-11-19",
+              "earnedPct": 40,
+              "planPct": 41,
+              "earnedCumulative": 706,
+              "actualInWeek": 200,
+              "status": "Locked"
+            }
+          ],
+          "cbs": [
+            {
+              "cbs": "CBS-1",
+              "activity": "ACT-1",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-2",
+              "activity": "ACT-2",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-3",
+              "activity": "ACT-3",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-4",
+              "activity": "ACT-4",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-5",
+              "activity": "ACT-5",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            },
+            {
+              "cbs": "CBS-6",
+              "activity": "ACT-6",
+              "budgetHours": 294,
+              "earnedHours": 118,
+              "actualHours": 118,
+              "forecastHours": 298,
+              "varianceHours": 4
+            }
+          ],
+          "history": [
+            {
+              "week": "Week 44",
+              "event": "Week 44 progress approved"
+            },
+            {
+              "week": "Week 44",
+              "event": "Week 44 locked"
+            },
+            {
+              "week": "Week 45",
+              "event": "Week 45 progress approved"
+            },
+            {
+              "week": "Week 45",
+              "event": "Week 45 locked"
+            },
+            {
+              "week": "Week 46",
+              "event": "Week 46 progress approved"
+            },
+            {
+              "week": "Week 46",
+              "event": "Week 46 locked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "BPA-131 dashboard project PRJ-142",
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/v1/me/dashboard/project",
+        "queryParameters": {
+          "projectRef": {
+            "equalTo": "PRJ-142"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "projectRef": "PRJ-142",
+          "name": "Project PRJ-142",
+          "stage": "Planned",
+          "health": "Not started",
+          "facilityType": "Skid",
+          "crpoNo": "CRPO-142",
+          "live": false
+        }
+      }
+    },
+    {
+      "name": "BPA-131 dashboard project not found",
+      "priority": 10,
+      "request": {
+        "method": "GET",
+        "urlPath": "/api/v1/me/dashboard/project"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "message": "Project not found"
+        }
+      }
+    }
+  ]
+}

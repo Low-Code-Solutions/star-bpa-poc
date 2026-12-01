@@ -24,8 +24,8 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
   const { me } = useAuth();
   const read = useDashboardWorker(personaGroup(me?.groups ?? []) ?? '', badgeNo);
   const worker = read.data ?? undefined;
-  const from = (useLocation().state as { from?: TrailItem } | null)?.from;
-  useTrail([from ?? { label: 'Manpower', to: '/manpower' }, { label: worker?.name ?? badgeNo }]);
+  const from = (useLocation().state as { from?: TrailItem | TrailItem[] } | null)?.from; // BPA-131: a list, e.g. Projects › a project
+  useTrail([...(from ? [from].flat() : [{ label: 'Manpower', to: '/manpower' }]), { label: worker?.name ?? badgeNo }]);
 
   const approved = worker?.hours.reduce((sum, h) => sum + h.approvedHours, 0) ?? 0;
   const inApproval = worker?.hours.reduce((sum, h) => sum + h.inApprovalHours, 0) ?? 0;

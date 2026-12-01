@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { Icon } from '@/components/common/Icon';
 import { currentKey, menuFor } from '@/features/navigation/navigation';
+import { useSectionMenuState } from '@/features/navigation/SectionMenu';
 
 /**
  * The portal's one menu (BPA-126; docs/ui-screen-map.md 11.4): Dashboard, My tasks (Tasks pending for Leadership), then the modules of the persona, in the template's order,
@@ -19,6 +20,7 @@ export function Sidebar({
 }) {
   const { pathname } = useLocation();
   const current = currentKey(pathname);
+  const sections = useSectionMenuState(); // BPA-131: the items of a page with sections, drawn under "Projects"
   return (
     <nav aria-label="Main" className="sidebar">
       <ul>
@@ -38,6 +40,25 @@ export function Sidebar({
                 </span>
               ) : null}
             </Link>
+            {item.key === 'projects' && sections.items ? (
+              <ul className="sidebar__sub" aria-label="Sections">
+                {sections.items.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      className="sidebar__subitem"
+                      aria-current={sections.active === s.id ? 'true' : undefined}
+                      onClick={() => {
+                        sections.select(s.id);
+                        onNavigate?.();
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </li>
         ))}
       </ul>

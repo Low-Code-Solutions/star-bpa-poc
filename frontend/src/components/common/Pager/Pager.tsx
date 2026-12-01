@@ -1,12 +1,22 @@
 /** The pager of the list screens (docs/ui-prototype/03-Personas-all.html: "x-y of n", ten rows a page; BPA-136). Drawn only when the list has more than one page. */
 export const PAGE_SIZE = 10;
 
-export function Pager({ page, total, onChange }: { page: number; total: number; onChange: (page: number) => void }) {
-  if (total <= PAGE_SIZE) {
+export function Pager({
+  page,
+  total,
+  pageSize = PAGE_SIZE,
+  onChange,
+}: {
+  page: number;
+  total: number;
+  pageSize?: number; // BPA-131: the project page pages 8 rows a section
+  onChange: (page: number) => void;
+}) {
+  if (total <= pageSize) {
     return null;
   }
-  const first = page * PAGE_SIZE + 1;
-  const last = Math.min(total, (page + 1) * PAGE_SIZE);
+  const first = page * pageSize + 1;
+  const last = Math.min(total, (page + 1) * pageSize);
   return (
     <div className="pager">
       <span>{`${first}-${last} of ${total}`}</span>

@@ -8,6 +8,8 @@ import {
   getDashboardManHours,
   getDashboardManpower,
   getDashboardTimeSheets,
+  getDashboardProject,
+  getDashboardProjects,
   getDashboardWork,
   getDashboardWorker,
   getDashboardWorkPackHours,
@@ -49,5 +51,21 @@ export function useDashboardWorker(persona: string, badgeNo: string) {
     queryKey: ['dashboard', 'worker', persona, badgeNo],
     queryFn: () => getDashboardWorker(mock, persona, badgeNo),
     enabled: badgeNo !== '',
+  });
+}
+
+/** The Leadership Project list (BPA-131). Its own query: not narrowed by the dashboard filters. */
+export function useDashboardProjects(persona: string) {
+  const mock = useMemo(() => mockApiClient(), []);
+  return useQuery({ queryKey: ['dashboard', 'projects', persona], queryFn: () => getDashboardProjects(mock, persona) });
+}
+
+/** One project on one page (BPA-131). Keyed by the project reference only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */
+export function useDashboardProject(persona: string, projectRef: string) {
+  const mock = useMemo(() => mockApiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', 'project', persona, projectRef],
+    queryFn: () => getDashboardProject(mock, persona, projectRef),
+    enabled: projectRef !== '',
   });
 }
