@@ -16,6 +16,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-130](BPA-124-portal-ui-and-navigation/plans/BPA-130.md) | A persona can filter each section, including by Yard Supervisor | Closed (30 Nov 2026) |
 | [BPA-134](BPA-124-portal-ui-and-navigation/plans/BPA-134.md) | Time & Method Analyst can preview a Work Pack print before downloading | Closed (30 Nov 2026) |
 | [BPA-135](BPA-124-portal-ui-and-navigation/plans/BPA-135.md) | Supervisor can enter daily hours on Worker rows | Closed (30 Nov 2026) |
+| [BPA-136](BPA-124-portal-ui-and-navigation/plans/BPA-136.md) | A persona can see Manpower and Man-hours like the dashboard | Closed (1 Dec 2026) |
 | [BPA-137](BPA-124-portal-ui-and-navigation/plans/BPA-137.md) | Any user sees clear loading, no-data and error states | Closed (30 Nov 2026) |
 
 ## BPA-17-claude-setup

@@ -33,6 +33,7 @@ export function WorkPackHoursTable() {
   });
   return (
     <PagedList
+      tone="hours"
       region="Work Pack hours"
       tableLabel="Man-hours"
       columns={['Work Pack', 'Project', 'Phases', 'Estimated', 'Earned', 'Actual', 'Difference']}

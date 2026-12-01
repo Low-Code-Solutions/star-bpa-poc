@@ -16,6 +16,7 @@ export type PagedItem = ListRow & { text: string };
  */
 export function PagedList({
   region,
+  tone,
   tableLabel,
   columns,
   searchLabel,
@@ -23,6 +24,7 @@ export function PagedList({
   items,
 }: {
   region: string;
+  tone: 'hours' | 'workers';
   tableLabel: string;
   columns: string[];
   searchLabel: string;
@@ -30,12 +32,13 @@ export function PagedList({
   items: PagedItem[] | undefined;
 }) {
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const [requested, setPage] = useState(0);
   const term = search.trim().toLowerCase();
   const matching = (items ?? []).filter((i) => !term || i.text.toLowerCase().includes(term));
+  const page = Math.min(requested, Math.max(0, Math.ceil(matching.length / PAGE_SIZE) - 1)); // the rows can shrink under a later read
   const shown = matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
-    <section aria-label={region} className="paged-list">
+    <section aria-label={region} className={`paged-list paged-list--${tone}`}>
       <div className="paged-list__bar">
         <input
           type="search"

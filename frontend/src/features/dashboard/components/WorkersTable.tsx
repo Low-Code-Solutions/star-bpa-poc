@@ -32,6 +32,7 @@ export function WorkersTable() {
   }));
   return (
     <PagedList
+      tone="workers"
       region="Workers"
       tableLabel="Manpower"
       columns={['Badge No.', 'Worker', 'Position', 'Type', 'Work Packs', 'Hours', 'Leave']}

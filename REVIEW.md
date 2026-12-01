@@ -868,3 +868,10 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Nits: nginx comment said "three" reads (fixed); `SOURCES` had no `timeSheets` entry (added); "Select all" in a searched group selects every value, not only the shown ones (recorded); "Plan (P6)" shows "No plan data" under a Phase filter (recorded); no test proves the filter is lost on logout (the layout unmounts; not tested, recorded).
 - Scenarios: 4 in Jira, 4 tests, red first in e6e77ff. One edit to a BPA-130 test after its red commit (a `getAllByRole` for the doubled "Dashboard" link): disclosed in the PR. "No rows match" is shown as the C18 persona text; the wording is proposed to Khitaba, not applied.
 - Not checked by the reviewer: the 390 px sheet and the templates by eye; a live run of the WireMock stub.
+
+### BPA-136 at 0ad3158, 1 Dec 2026 (qa-reviewer)
+- Code: one latent bug fixed red first (the page index was not clamped when the rows shrink: an empty page and "11-8 of 8"; `PagedList.test.tsx`). No security or data finding: no backend, no contract; nginx `/mock` regex anchored with `limit_except GET`, `/__admin` unreachable.
+- Important (1, fixed): the plan was not updated for the departures and "plan unaffected" in 0ad3158 was false (Pager, PagedList, CSS, per-table alignment); plan updated and Closed.
+- Nits: Type column was right-aligned on Manpower (fixed, per-table alignment); pager is a plain `div` with no live region and focus drops on the last page (recorded); with all projects deselected the table block shows nothing (recorded, as the sections); the subtitle count is the total, not the searched count (per plan).
+- Scenarios: 3 in Jira, 3 tests plus a guard-marked scenario 3; nine extras. Demo data checked against the sections: 6 Work Packs add up to 3000/1200/1290; 18 Workers are 12 Direct Hire and 6 Rental (Welder 6/3, Fitter 4/2, Rigger 2/1), 2 on leave.
+- Not checked by the reviewer: the 390 px layout and the templates by eye.
