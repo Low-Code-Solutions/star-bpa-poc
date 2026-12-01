@@ -8,6 +8,7 @@ import type {
   DashboardQuery,
   DashboardTimeSheets,
   DashboardWork,
+  DashboardWorker,
   DashboardWorkPackHours,
   DashboardWorkers,
 } from '../dashboard.types';
@@ -20,6 +21,7 @@ export const SOURCES = {
   timeSheets: 'mock',
   workPackHours: 'mock',
   workers: 'mock',
+  worker: 'mock',
 } as const;
 
 async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
@@ -85,4 +87,22 @@ export function getDashboardWorkPackHours(
 /** GET /api/v1/me/dashboard/workers (draft, demo): the Workers of the Manpower table, each with the number of Work Packs (BPA-136). */
 export function getDashboardWorkers(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardWorkers> {
   return read(() => mock.GET('/api/v1/me/dashboard/workers', { params: { query }, headers: headers(persona) }), 'The workers');
+}
+
+/** GET /api/v1/me/dashboard/worker?badgeNo= (draft, demo): one Worker's detail (BPA-133). The read takes the badge number only: a detail ignores the dates, the projects and the section filters (U-D92). A 404 is "Worker not found". */
+export async function getDashboardWorker(mock: MockApi, persona: string, badgeNo: string): Promise<DashboardWorker | null> {
+  if (!MOCK_ENABLED) {
+    throw new Error('The demo data is switched off');
+  }
+  const { data, response } = await mock.GET('/api/v1/me/dashboard/worker', {
+    params: { query: { badgeNo } },
+    headers: headers(persona),
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok || !data) {
+    throw new Error(`The worker could not be read (${response.status})`);
+  }
+  return data;
 }

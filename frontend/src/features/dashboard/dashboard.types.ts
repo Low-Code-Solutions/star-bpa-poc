@@ -83,12 +83,45 @@ export type WorkerRow = {
 };
 export type DashboardWorkers = { from: string; to: string; rows: WorkerRow[] };
 
+/** One line of "Hours by Work Pack and phase" on the Worker detail (BPA-133): approved hours and the hours still in approval (plan section 4). */
+export type WorkerHoursRow = {
+  workpackNumber: string;
+  projectRef: string;
+  phase: string;
+  approvedHours: number;
+  inApprovalHours: number;
+};
+export type WorkerTimeSheetRow = {
+  id: string;
+  workDate: string;
+  workpackNumber: string;
+  phase: string;
+  hours: number;
+  status: string;
+};
+/** The Worker detail (BPA-133): myPeople fields (read-only copy), leave today and the Worker's hours and time sheet lines. WireMock demo data: no endpoint reads a Worker (C20). */
+export type DashboardWorker = {
+  badgeNo: string;
+  name: string;
+  position: string;
+  employeeType: string;
+  department: string;
+  onLeave: boolean;
+  hours: WorkerHoursRow[];
+  timeSheets: WorkerTimeSheetRow[];
+};
+
 export type DashboardQuery = { from?: string; to?: string; project?: string[] };
 
 type Get<T> = {
   parameters: { query?: DashboardQuery; header?: never; path?: never; cookie?: never };
   requestBody?: never;
   responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': T } } };
+};
+type GetWorker = {
+  parameters: { query: { badgeNo: string }; header?: never; path?: never; cookie?: never };
+  requestBody?: never;
+  responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': DashboardWorker } } };
 };
 type PathItem<T> = {
   parameters: { query?: never; header?: never; path?: never; cookie?: never };
@@ -110,4 +143,5 @@ export interface DashboardPaths {
   '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
   '/api/v1/me/dashboard/work-pack-hours': PathItem<DashboardWorkPackHours>;
   '/api/v1/me/dashboard/workers': PathItem<DashboardWorkers>;
+  '/api/v1/me/dashboard/worker': Omit<PathItem<DashboardWorker>, 'get'> & { get: GetWorker };
 }

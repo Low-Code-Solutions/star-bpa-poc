@@ -21,15 +21,38 @@ const WORKER = {
   timeSheets: [
     { id: 'TS-0001', workDate: '2026-11-17', workpackNumber: 'WP-000002', phase: 'Cutting', hours: 8, status: 'Approved' },
     { id: 'TS-0002', workDate: '2026-11-18', workpackNumber: 'WP-000002', phase: 'Welding', hours: 8, status: 'Approved' },
-    { id: 'TS-0003', workDate: '2026-11-19', workpackNumber: 'WP-000003', phase: 'Finishing', hours: 12, status: 'With Timekeeper' },
+    {
+      id: 'TS-0003',
+      workDate: '2026-11-19',
+      workpackNumber: 'WP-000003',
+      phase: 'Finishing',
+      hours: 12,
+      status: 'With Timekeeper',
+    },
   ],
 };
 const LEAVE_WORKER = { ...WORKER, badgeNo: 'E10406', name: 'Worker E10406', onLeave: true };
 const EMPTY_WORKER = { ...WORKER, hours: [], timeSheets: [] };
 
 const WORKERS_LIST = [
-  { badgeNo: 'E10402', name: 'Worker E10402', position: 'Welder', employeeType: 'Direct Hire', workpackCount: 2, hours: 60, onLeave: false },
-  { badgeNo: 'E10406', name: 'Worker E10406', position: 'Fitter', employeeType: 'Rental', workpackCount: 1, hours: 8, onLeave: true },
+  {
+    badgeNo: 'E10402',
+    name: 'Worker E10402',
+    position: 'Welder',
+    employeeType: 'Direct Hire',
+    workpackCount: 2,
+    hours: 60,
+    onLeave: false,
+  },
+  {
+    badgeNo: 'E10406',
+    name: 'Worker E10406',
+    position: 'Fitter',
+    employeeType: 'Rental',
+    workpackCount: 1,
+    hours: 8,
+    onLeave: true,
+  },
 ];
 
 const json = (status: number, body: unknown) =>
@@ -164,7 +187,9 @@ describe('BPA-133 Worker detail', () => {
       expect(within(block).getByText(value)).toBeInTheDocument();
     }
     expect(within(block).queryByText('Yard Supervisor')).not.toBeInTheDocument(); // no source (plan Q4)
-    expect(within(await screen.findByRole('region', { name: 'Hours by Work Pack and phase' })).getByText('Demo data')).toBeInTheDocument();
+    expect(
+      within(await screen.findByRole('region', { name: 'Hours by Work Pack and phase' })).getByText('Demo data'),
+    ).toBeInTheDocument();
     expect(within(await screen.findByRole('region', { name: 'Time sheets' })).getByText('Demo data')).toBeInTheDocument();
   });
 

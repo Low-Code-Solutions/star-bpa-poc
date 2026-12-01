@@ -905,3 +905,36 @@ button.donut-row {
   opacity: 0.5;
   cursor: default;
 }
+
+/* BPA-133: the row action "View" of a list, the Worker detail's facts (read-only key/value pairs) and its two tables. */
+.row-action {
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.row-action:hover {
+  text-decoration: underline;
+}
+
+.worker-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.worker-facts dt {
+  color: var(--text-muted);
+}
+
+.worker-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.worker-detail .list-table td:nth-child(n + 4):nth-child(-n + 5) {
+  text-align: right;
+}

@@ -9,6 +9,7 @@ import {
   getDashboardManpower,
   getDashboardTimeSheets,
   getDashboardWork,
+  getDashboardWorker,
   getDashboardWorkPackHours,
   getDashboardWorkers,
   listNotifications,
@@ -40,3 +41,13 @@ export const useDashboardWorkPackHours = (persona: string) =>
   useMockRead('work-pack-hours', persona, (m, q) => getDashboardWorkPackHours(m, persona, q));
 export const useDashboardWorkers = (persona: string) =>
   useMockRead('workers', persona, (m, q) => getDashboardWorkers(m, persona, q));
+
+/** The Worker detail read (BPA-133). Its own query, keyed by the badge number only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */
+export function useDashboardWorker(persona: string, badgeNo: string) {
+  const mock = useMemo(() => mockApiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', 'worker', persona, badgeNo],
+    queryFn: () => getDashboardWorker(mock, persona, badgeNo),
+    enabled: badgeNo !== '',
+  });
+}

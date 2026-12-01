@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-export type ListRow = { key: string; cells: ReactNode[] };
+/** `action` is the row's action (the template's "View"), drawn in the last column; a row with none leaves it empty. */
+export type ListRow = { key: string; cells: ReactNode[]; action?: ReactNode };
 
 /**
  * The list table of the templates (docs/ui-screen-map.md 11; the `.tbox` box with a sticky header on #F9FAFB). BPA-126: the module pages (Time sheets, Schedule, Manpower,
@@ -31,6 +32,7 @@ export function ListTable({ label, columns, rows, empty }: { label: string; colu
                 {row.cells.map((cell, i) => (
                   <td key={i}>{cell}</td>
                 ))}
+                <td>{row.action}</td>
               </tr>
             ))
           )}
