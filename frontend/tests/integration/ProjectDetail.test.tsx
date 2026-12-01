@@ -302,7 +302,9 @@ describe('BPA-131 Leadership project on one page', () => {
     for (const u of projectReads) {
       expect([...u.searchParams.keys()]).toEqual(['projectRef']); // no dates, no projects, no filter
     }
-    expect(within(screen.getByRole('group', { name: 'Estimated' })).getByText('4000 h')).toBeInTheDocument(); // the stub's totals
+    // The page shows the stub's totals as they come: the proof that they are not narrowed is the read above (the reference is its only parameter). The story's Discipline filter does not exist
+    // in the portal (BPA-130 built none), so the filters set here are the project picker's.
+    expect(within(screen.getByRole('group', { name: 'Estimated' })).getByText('4000 h')).toBeInTheDocument();
     await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Dashboard' }));
     expect((await screen.findByRole('button', { name: /^Projects:/ })).textContent).toBe(before); // the filter is still set
   });
@@ -320,6 +322,15 @@ describe('BPA-131 Leadership project on one page', () => {
     expect((scrollSpy.mock.contexts as Element[]).some((el) => el.id === 'pd-weekly-progress')).toBe(true);
     expect(menu.getByRole('button', { name: 'Weekly Progress' })).toHaveAttribute('aria-current', 'true');
 
+    // a report while the click's smooth scroll is running (inside the 700 ms lock) does not move the highlight
+    const inside = observers.find((o) => o.targets.some((t) => t.id === 'pd-top')) as (typeof observers)[number];
+    act(() => {
+      inside.callback(
+        [{ target: document.getElementById('pd-top') as Element, isIntersecting: true } as IntersectionObserverEntry],
+        inside as unknown as IntersectionObserver,
+      );
+    });
+    expect(menu.getByRole('button', { name: 'Weekly Progress' })).toHaveAttribute('aria-current', 'true');
     // the user scrolls back to the top: the observer reports the first section (jsdom cannot scroll, so the observer is driven by hand)
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 5000 }); // past the lock that ignores the observer while a smooth scroll runs
     const target = (id: string) => document.getElementById(id) as Element;

@@ -4,6 +4,7 @@ import { SectionPanel } from '@/components/common/SectionPanel';
 import { QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
 import { useDashboardProjects } from '../hooks/useDashboardReads';
+import { personaGroup } from '../sections';
 
 /**
  * The Leadership Project list (BPA-131 scenario 1 opens a project "from the Project list"; docs/ui-prototype/02-Leadership-dashboard.html, the Project list): Project, Stage, Health,
@@ -13,7 +14,7 @@ import { useDashboardProjects } from '../hooks/useDashboardReads';
  */
 export function LeadershipProjectList() {
   const { me } = useAuth();
-  const read = useDashboardProjects(me?.groups[0] ?? '');
+  const read = useDashboardProjects(personaGroup(me?.groups ?? []) ?? me?.groups[0] ?? '');
   return (
     <SectionPanel id="project-list" title="Project list" icon="folder" demo>
       <QueryStatus query={read} cards={1} />

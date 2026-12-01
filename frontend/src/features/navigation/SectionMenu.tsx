@@ -39,7 +39,8 @@ export function SectionMenuProvider({ children }: { children: ReactNode }) {
   const select = useCallback((id: string) => {
     lockUntil.current = Date.now() + LOCK_MS;
     setActive(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches; // no smooth scrolling for a user who asked for less motion
+    document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }, []);
   const reportScroll = useCallback((id: string) => {
     if (Date.now() >= lockUntil.current) {

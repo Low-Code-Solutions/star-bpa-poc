@@ -41,8 +41,8 @@
               "facility": "FAC-139-1",
               "name": "Facility 139-1",
               "activities": 2,
-              "workpacks": 7,
-              "estimatedHours": 1332,
+              "workpacks": 8,
+              "estimatedHours": 1333,
               "earnedPct": 40
             },
             {
@@ -70,7 +70,7 @@
               "wbs": "WBS-139-1",
               "cbs": "CBS-1",
               "workpacks": 4,
-              "estimatedHours": 666,
+              "estimatedHours": 667,
               "earnedPct": 39,
               "planPct": 41,
               "deltaHours": -1
@@ -117,7 +117,7 @@
               "facility": "FAC-139-2",
               "wbs": "WBS-139-5",
               "cbs": "CBS-5",
-              "workpacks": 4,
+              "workpacks": 3,
               "estimatedHours": 666,
               "earnedPct": 40,
               "planPct": 41,
@@ -129,7 +129,7 @@
               "facility": "FAC-139-3",
               "wbs": "WBS-139-6",
               "cbs": "CBS-6",
-              "workpacks": 4,
+              "workpacks": 3,
               "estimatedHours": 666,
               "earnedPct": 41,
               "planPct": 41,
@@ -585,10 +585,10 @@
             {
               "cbs": "CBS-1",
               "activity": "ACT-1",
-              "budgetHours": 666,
+              "budgetHours": 667,
               "earnedHours": 267,
               "actualHours": 265,
-              "forecastHours": 670,
+              "forecastHours": 671,
               "varianceHours": 4
             },
             {
@@ -613,7 +613,7 @@
               "cbs": "CBS-4",
               "activity": "ACT-4",
               "budgetHours": 666,
-              "earnedHours": 267,
+              "earnedHours": 266,
               "actualHours": 265,
               "forecastHours": 670,
               "varianceHours": 4
@@ -622,7 +622,7 @@
               "cbs": "CBS-5",
               "activity": "ACT-5",
               "budgetHours": 666,
-              "earnedHours": 267,
+              "earnedHours": 266,
               "actualHours": 265,
               "forecastHours": 670,
               "varianceHours": 4
@@ -631,7 +631,7 @@
               "cbs": "CBS-6",
               "activity": "ACT-6",
               "budgetHours": 666,
-              "earnedHours": 267,
+              "earnedHours": 266,
               "actualHours": 265,
               "forecastHours": 670,
               "varianceHours": 4
@@ -707,8 +707,8 @@
               "facility": "FAC-140-1",
               "name": "Facility 140-1",
               "activities": 2,
-              "workpacks": 3,
-              "estimatedHours": 588,
+              "workpacks": 4,
+              "estimatedHours": 589,
               "earnedPct": 40
             },
             {
@@ -736,7 +736,7 @@
               "wbs": "WBS-140-1",
               "cbs": "CBS-1",
               "workpacks": 2,
-              "estimatedHours": 294,
+              "estimatedHours": 295,
               "earnedPct": 39,
               "planPct": 41,
               "deltaHours": -1
@@ -783,7 +783,7 @@
               "facility": "FAC-140-2",
               "wbs": "WBS-140-5",
               "cbs": "CBS-5",
-              "workpacks": 2,
+              "workpacks": 1,
               "estimatedHours": 294,
               "earnedPct": 40,
               "planPct": 41,
@@ -795,7 +795,7 @@
               "facility": "FAC-140-3",
               "wbs": "WBS-140-6",
               "cbs": "CBS-6",
-              "workpacks": 2,
+              "workpacks": 1,
               "estimatedHours": 294,
               "earnedPct": 41,
               "planPct": 41,
@@ -1111,10 +1111,10 @@
             {
               "cbs": "CBS-1",
               "activity": "ACT-1",
-              "budgetHours": 294,
+              "budgetHours": 295,
               "earnedHours": 118,
               "actualHours": 118,
-              "forecastHours": 298,
+              "forecastHours": 299,
               "varianceHours": 4
             },
             {
@@ -1148,8 +1148,8 @@
               "cbs": "CBS-5",
               "activity": "ACT-5",
               "budgetHours": 294,
-              "earnedHours": 118,
-              "actualHours": 118,
+              "earnedHours": 117,
+              "actualHours": 117,
               "forecastHours": 298,
               "varianceHours": 4
             },
@@ -1157,8 +1157,8 @@
               "cbs": "CBS-6",
               "activity": "ACT-6",
               "budgetHours": 294,
-              "earnedHours": 118,
-              "actualHours": 118,
+              "earnedHours": 117,
+              "actualHours": 117,
               "forecastHours": 298,
               "varianceHours": 4
             }
