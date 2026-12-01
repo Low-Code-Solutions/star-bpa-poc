@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.lcs.star.bpa.api.TestBrowser;
+import com.lcs.star.bpa.config.PersonaSync;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
@@ -137,7 +138,7 @@ class LeadershipPersonaApiTest {
 
     @Test
     void BPA122_otherGroupsAreRefusedTheDashboard() {
-        for (String group : List.of("supervisor", "ppc-team", "project-manager", "cost-controller", "production-planner")) {
+        for (String group : PersonaSync.GROUPS.stream().filter(g -> !g.equals(LEADERSHIP)).toList()) { // each other group (QA review)
             TestBrowser other = flow.loggedInAs(group);
             HttpResponse<String> response = other.get("/api/v1/dashboard/manhours?weekEnding=2026-11-19");
             assertThat(response.statusCode()).as(group + " on the dashboard: " + response.body()).isEqualTo(403);
