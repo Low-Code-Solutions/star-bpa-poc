@@ -10,6 +10,7 @@ import { ProjectsPage } from '@/pages/ProjectsPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
+import { WorkerDetailPage } from '@/pages/WorkerDetailPage';
 import { WorkPackDetailPage } from '@/pages/WorkPackDetailPage';
 import { WorkPacksPage } from '@/pages/WorkPacksPage';
 import type { Api } from '@/services/apiClient';
@@ -43,6 +44,7 @@ export function AppRoutes({ api }: { api: Api }) {
           </Route>
           <Route element={<ModuleRoute module="mp" />}>
             <Route path="manpower" element={<ManpowerPage />} />
+            <Route path="manpower/:badgeNo" element={<WorkerDetailPage />} />
           </Route>
           <Route element={<ModuleRoute module="mh" />}>
             <Route path="man-hours" element={<ManhoursPage />} />

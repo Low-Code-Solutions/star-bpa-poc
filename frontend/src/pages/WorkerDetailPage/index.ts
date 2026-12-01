@@ -1,0 +1,1 @@
+export { WorkerDetailPage } from './WorkerDetailPage';

@@ -14,6 +14,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-128](BPA-124-portal-ui-and-navigation/plans/BPA-128.md) | A persona can see where work is waiting | Closed (30 Nov 2026) |
 | [BPA-129](BPA-124-portal-ui-and-navigation/plans/BPA-129.md) | Any user can open the next screen by clicking a card | Closed (30 Nov 2026) |
 | [BPA-130](BPA-124-portal-ui-and-navigation/plans/BPA-130.md) | A persona can filter each section, including by Yard Supervisor | Closed (30 Nov 2026) |
+| [BPA-133](BPA-124-portal-ui-and-navigation/plans/BPA-133.md) | Any user can open a Worker's detail | Closed (1 Dec 2026) |
 | [BPA-134](BPA-124-portal-ui-and-navigation/plans/BPA-134.md) | Time & Method Analyst can preview a Work Pack print before downloading | Closed (30 Nov 2026) |
 | [BPA-135](BPA-124-portal-ui-and-navigation/plans/BPA-135.md) | Supervisor can enter daily hours on Worker rows | Closed (30 Nov 2026) |
 | [BPA-136](BPA-124-portal-ui-and-navigation/plans/BPA-136.md) | A persona can see Manpower and Man-hours like the dashboard | Closed (1 Dec 2026) |
