@@ -1,25 +1,35 @@
-import { ListTable } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
+import { useAuth } from '@/context/AuthContext';
+import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
+import { ManHoursSection, PhaseSection } from '@/features/dashboard/components/DashboardSections';
+import { WorkPackHoursTable } from '@/features/dashboard/components/WorkPackHoursTable';
+import { useDashboardWorkPackHours } from '@/features/dashboard/hooks/useDashboardReads';
+import { personaGroup } from '@/features/dashboard/sections';
 import { useTrail } from '@/features/navigation/TrailContext';
 
-/** The template's empty text of a list (03-Personas-all.html :341). */
-const NOTHING = 'Nothing matches your search or filters. Clear filters or widen the date range.';
-
 /**
- * Man-hours (BPA-126): the template's header and columns. No endpoint gives man-hours per Work Pack yet (only per activity: GET /api/v1/progress-periods/{w}/earned-manhours;
- * docs/ui-screen-map.md C20), so the list is empty until BPA-136 gives the page its sections and rows; BPA-137 replaces the empty text.
+ * Man-hours (BPA-126 header and columns; BPA-136, U-D100: the page opens like the Dashboard): the sections "Man-hours and progress" and "Man-hours by phase" first, then the Work Pack table
+ * (docs/ui-prototype/03-Personas-all.html, the Man-hours list). The sections are the Dashboard's own components; the table is WireMock demo data (no read per Work Pack exists, C20). The route
+ * guard hides the page from a persona without the item; the backend's 403 is the real check and has no read to guard yet.
  */
 export function ManhoursPage() {
   useTrail([{ label: 'Man-hours', to: '/man-hours' }]);
+  const { me } = useAuth();
+  const count = useDashboardWorkPackHours(personaGroup(me?.groups ?? []) ?? '').data?.rows.length;
+  const base = 'Estimated, earned and approved actual hours per Work Pack';
   return (
     <>
-      <PageHeader title="Man-hours" subtitle="Estimated, earned and approved actual hours per Work Pack" icon="chart" />
-      <ListTable
-        label="Man-hours"
-        columns={['Work Pack', 'Project', 'Phases', 'Estimated', 'Earned', 'Actual', 'Difference']}
-        rows={[]}
-        empty={NOTHING}
+      <PageHeader
+        title="Man-hours"
+        subtitle={count === undefined ? base : `${base} · ${count} ${count === 1 ? 'Work Pack' : 'Work Packs'}`}
+        icon="chart"
+        actions={<DashboardControls />}
       />
+      <div className="dashboard-sections">
+        <ManHoursSection />
+        <PhaseSection />
+      </div>
+      <WorkPackHoursTable />
     </>
   );
 }

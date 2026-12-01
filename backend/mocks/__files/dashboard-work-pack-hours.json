@@ -1,0 +1,66 @@
+{
+  "from": "2026-11-13",
+  "to": "2026-11-19",
+  "rows": [
+    {
+      "workpackNumber": "WP-000002",
+      "projectRef": "PRJ-139",
+      "phases": [
+        "Engineering"
+      ],
+      "estimatedHours": 300,
+      "earnedHours": 180,
+      "actualHours": 170
+    },
+    {
+      "workpackNumber": "WP-000003",
+      "projectRef": "PRJ-139",
+      "phases": [
+        "Cutting"
+      ],
+      "estimatedHours": 800,
+      "earnedHours": 400,
+      "actualHours": 420
+    },
+    {
+      "workpackNumber": "WP-000004",
+      "projectRef": "PRJ-139",
+      "phases": [
+        "Welding"
+      ],
+      "estimatedHours": 600,
+      "earnedHours": 240,
+      "actualHours": 270
+    },
+    {
+      "workpackNumber": "WP-000005",
+      "projectRef": "PRJ-140",
+      "phases": [
+        "Welding"
+      ],
+      "estimatedHours": 600,
+      "earnedHours": 240,
+      "actualHours": 270
+    },
+    {
+      "workpackNumber": "WP-000006",
+      "projectRef": "PRJ-140",
+      "phases": [
+        "Finishing"
+      ],
+      "estimatedHours": 400,
+      "earnedHours": 80,
+      "actualHours": 90
+    },
+    {
+      "workpackNumber": "WP-000007",
+      "projectRef": "PRJ-140",
+      "phases": [
+        "Finishing"
+      ],
+      "estimatedHours": 300,
+      "earnedHours": 60,
+      "actualHours": 70
+    }
+  ]
+}

@@ -1,25 +1,34 @@
-import { ListTable } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
+import { useAuth } from '@/context/AuthContext';
+import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
+import { ManpowerSection } from '@/features/dashboard/components/DashboardSections';
+import { WorkersTable } from '@/features/dashboard/components/WorkersTable';
+import { useDashboardWorkers } from '@/features/dashboard/hooks/useDashboardReads';
+import { personaGroup } from '@/features/dashboard/sections';
 import { useTrail } from '@/features/navigation/TrailContext';
 
-/** The template's empty text of a list (03-Personas-all.html :341). */
-const NOTHING = 'Nothing matches your search or filters. Clear filters or widen the date range.';
-
 /**
- * Manpower (BPA-126): the template's header and columns. No endpoint lists Workers across Work Packs yet (docs/ui-screen-map.md C20), so the list is empty until the dashboard and Worker
- * stories (BPA-127, BPA-133, BPA-136) give it data; BPA-137 replaces the empty text. The group guard of the route hides the page; the backend's 403 is the real check.
+ * Manpower (BPA-126 header and columns; BPA-136, U-D100: the page opens like the Dashboard): the "Manpower" section (Direct Hire and Rental by position) first, then the Workers table
+ * (docs/ui-prototype/03-Personas-all.html, the Manpower list), each row with its number of Work Packs. The section is the Dashboard's own component; Workers are myPeople data with no read
+ * (C20), so the table is WireMock demo data. The route guard hides the page; the backend's 403 is the real check and has no read to guard yet.
  */
 export function ManpowerPage() {
   useTrail([{ label: 'Manpower', to: '/manpower' }]);
+  const { me } = useAuth();
+  const count = useDashboardWorkers(personaGroup(me?.groups ?? []) ?? '').data?.rows.length;
+  const base = 'Workers who booked hours on your Work Packs in the selected dates';
   return (
     <>
-      <PageHeader title="Manpower" subtitle="Workers who booked hours on your Work Packs in the selected dates" icon="user" />
-      <ListTable
-        label="Manpower"
-        columns={['Badge No.', 'Worker', 'Position', 'Type', 'Work Packs', 'Hours', 'Leave']}
-        rows={[]}
-        empty={NOTHING}
+      <PageHeader
+        title="Manpower"
+        subtitle={count === undefined ? base : `${base} · ${count} ${count === 1 ? 'Worker' : 'Workers'}`}
+        icon="user"
+        actions={<DashboardControls />}
       />
+      <div className="dashboard-sections">
+        <ManpowerSection />
+      </div>
+      <WorkersTable />
     </>
   );
 }

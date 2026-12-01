@@ -60,6 +60,29 @@ export type TimeSheetRow = {
 /** `yardSupervisors` lists every Yard Supervisor, so one with no time sheet in the dates can still be picked (count 0). */
 export type DashboardTimeSheets = { from: string; to: string; yardSupervisors: string[]; rows: TimeSheetRow[] };
 
+/** One Work Pack of the Man-hours table (BPA-136). No read gives man-hours per Work Pack (C20): demo data only. */
+export type WorkPackHoursRow = {
+  workpackNumber: string;
+  projectRef: string;
+  phases: string[];
+  estimatedHours: number;
+  earnedHours: number;
+  actualHours: number;
+};
+export type DashboardWorkPackHours = { from: string; to: string; rows: WorkPackHoursRow[] };
+
+/** One Worker of the Manpower table (BPA-136). Workers are myPeople data and no read exists: demo data only. The row carries the number of Work Packs, never their list. */
+export type WorkerRow = {
+  badgeNo: string;
+  name: string;
+  position: string;
+  employeeType: string;
+  workpackCount: number;
+  hours: number;
+  onLeave: boolean;
+};
+export type DashboardWorkers = { from: string; to: string; rows: WorkerRow[] };
+
 export type DashboardQuery = { from?: string; to?: string; project?: string[] };
 
 type Get<T> = {
@@ -85,4 +108,6 @@ export interface DashboardPaths {
   '/api/v1/me/dashboard/man-hours': PathItem<DashboardManHours>;
   '/api/v1/me/dashboard/manpower': PathItem<DashboardManpower>;
   '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
+  '/api/v1/me/dashboard/work-pack-hours': PathItem<DashboardWorkPackHours>;
+  '/api/v1/me/dashboard/workers': PathItem<DashboardWorkers>;
 }
