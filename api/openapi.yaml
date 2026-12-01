@@ -72,6 +72,8 @@ tags:
     description: Portal users and the projects the PPC Team assigns to them (BPA-76; ADR 0005, data model 13.7)
   - name: project-master-data
     description: The projects of the logged-in user and the master data of each, by project (BPA-77; data model 3.7, docs/03)
+  - name: dashboard
+    description: The dashboard reads, calculated from the POC database, scoped to the user's projects (BPA-138, slices BPA-139 to BPA-144; replaces the WireMock demo reads of BPA-127)
 paths:
   /api/v1/auth/login:
     post:
@@ -1781,6 +1783,9 @@ paths:
         the end of its Epic 1 instance, not from this call. Group ppc-team (ASSUMPTION in the story). "Already running" means
         WorkPackAssigned was published once for this Work Pack (the `published_message` record), not that an instance is still active:
         the publication call does not say whether a start event received it. Source: BPA-49.
+
+        **No portal screen, by design (BPA-138, 2 Dec 2026).** The portal has no button or page for this call and none is planned. It is a catch-up for Work Packs that never received
+        the message; in the demo the Build Lead calls it from Swagger as ppc-team to start Book hours for a seeded Work Pack (`assignment_state` Assigned, no process).
       x-assumption: true
       x-assumption-note: group ppc-team (BPA-49 states it as an ASSUMPTION); the 201 body, the 400 and the 503 are not stated by the story
       requestBody:
@@ -2073,6 +2078,401 @@ paths:
                   value: { status: 404, title: Not Found, detail: User not found }
                 notAssigned:
                   value: { status: 404, title: Not Found, detail: PRJ-140 is not assigned to project-engineer }
+  /api/v1/me/dashboard/work:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardWork
+      summary: Work Packs by status and who holds the work, progress to date and tasks pending
+      description: |
+        BPA-138 (slice BPA-140; replaces the demo read of BPA-127). Groups: time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager (the persona dashboards; `leadership` is refused).
+        **Status columns:** count of `workpack` by status (Draft, Released, In Progress) in the user's projects. **Role cards** (count, oldest wait): the hours submissions open at
+        each stage (`hours_submission.stage`: Timekeeper, ProductionSupervisor, Ppc), the assignment file awaited (`workpack.assignment_state`), the Released Work Packs with no schedule,
+        the progress weeks open (`progress_period.status`); the waiting states follow the BPMN candidate groups (G9). **Cards no table holds** (Confirm Work Pack, Sign off release,
+        completion %, retraction, FMS hand-off, Book hours) are **absent until the Camunda task-count spike of BPA-140**; a card that is absent is not drawn with a count.
+        **Progress:** gained last week = average over In Progress Work Packs of (`workpack_progress.approved_pct` − `previous_pct`) of the last Locked week; earned = Σ
+        `activity_progress.earned_manhours` (last Locked week); estimated = Σ `workpack_phase.manhours`. **Tasks pending:** the same counts grouped by the persona's department.
+        An absent property means no value (OpenAPI 3.1, no nullable).
+      x-assumption: true
+      x-assumption-note: the shape, the groups and the waiting rules are ASSUMPTIONs of the plan (BPA-138); sources are in docs/data-model.md
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The work figures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardWork'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/man-hours:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardManHours
+      summary: Estimated, plan, earned and approved actual man-hours, and by phase
+      description: |
+        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller.
+        **Estimated** = Σ `workpack_phase.manhours` of Work Packs Released, In Progress or Completed in the user's projects. **Earned** = Σ `activity_progress.earned_manhours` of the last
+        Locked week (the EarnedManhoursService figure; never recomputed here). **Actual** = Σ `digital_timesheet_line.hours` with status Approved and `work_date` in the range.
+        **Plan** = Σ `activity_plan_week.planned_hours` up to the range's end (new table, SOR P6 via D365 PMS, ASSUMPTION; no linear spread). **By phase:** estimated by
+        `workpack_phase.phase`, actual by the line's phase. **No earned per phase** (no source; the portal does not draw an Earned bar), and no invented share split.
+      x-assumption: true
+      x-assumption-note: the shape and the plan source are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The man-hours
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardManHours'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/manpower:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardManpower
+      summary: Workers with hours, Direct Hire and Rental, on leave, by Position
+      description: |
+        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager.
+        **Workers** = distinct `worker` with a non-Rejected `digital_timesheet_line` in the range (ASSUMPTION, BPA-127). **Direct Hire / Rental** = `worker.agency_flag` false / true (ASSUMPTION C11;
+        `employee_type` replaces it when BPA-123 lands). **On leave** = distinct such Workers with `worker_leave.leave_from <= to` and `leave_to >= from` (myPeople, ASSUMPTION).
+        **Positions** by `worker.role` (the trade; the data-model sentence that says `designation` is corrected; Khitaba to confirm).
+      x-assumption: true
+      x-assumption-note: the shape, the Position column and the agency rule are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The manpower figures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardManpower'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/time-sheets:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardTimeSheets
+      summary: The time sheet lines of the range with their stage and Yard Supervisor
+      description: |
+        BPA-138 (slice BPA-142). Groups: production-team, supervisor, timekeeper, production-supervisor, ppc-team. One row per `digital_timesheet_line` in the range: Work Pack, work date,
+        hours, phase, status (Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved; the stage comes from the line's `hours_submission.stage`).
+        **Yard Supervisor** = the supervisor of the Worker's yard: `worker.work_location` joined to the new `yard` table (SOR myPeople or FMS, seeded, ASSUMPTION). `yardSupervisors`
+        lists every Yard Supervisor, so one with no time sheet in the range can still be picked.
+      x-assumption: true
+      x-assumption-note: the shape and the yard mapping are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [production-team, supervisor, timekeeper, production-supervisor, ppc-team]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The time sheet lines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardTimeSheets'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/work-pack-hours:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardWorkPackHours
+      summary: Estimated, earned and actual hours per Work Pack
+      description: |
+        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller.
+        Per Work Pack in the user's projects: phases and estimated hours from `workpack_phase`, actual = Σ Approved line hours in the range, **earned = `workpack_progress.approved_pct` / 100 ×
+        estimated (ASSUMPTION, shown to Faraz: it does not sum to the activity's earned man-hours)**.
+      x-assumption: true
+      x-assumption-note: the shape and the earned formula are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The hours per Work Pack
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardWorkPackHours'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/workers:
+    get:
+      tags: [dashboard]
+      operationId: listDashboardWorkers
+      summary: The Workers who booked hours in the range, with their number of Work Packs
+      description: |
+        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager. One row per Worker with a non-Rejected
+        line in the range: Badge No., name, Position (`worker.role`), Direct Hire or Rental (`agency_flag`), the **number** of distinct Work Packs (never their list), hours, on leave.
+      x-assumption: true
+      x-assumption-note: the shape is an ASSUMPTION of the plan (BPA-138)
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      parameters:
+        - $ref: '#/components/parameters/DashboardFrom'
+        - $ref: '#/components/parameters/DashboardTo'
+        - $ref: '#/components/parameters/DashboardProject'
+      responses:
+        '200':
+          description: The Workers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardWorkers'
+        '400':
+          $ref: '#/components/responses/InvalidDateRange'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or a project asked for is not the user's (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (ProjectScope, BPA-77; x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
+  /api/v1/me/dashboard/workers/{badgeNo}:
+    parameters:
+      - $ref: '#/components/parameters/BadgeNo'
+    get:
+      tags: [dashboard]
+      operationId: getDashboardWorker
+      summary: One Worker's hours by Work Pack and phase, time sheet lines and leave
+      description: |
+        BPA-138 (slice BPA-141; BPA-133's screen). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager. The detail ignores
+        the dates and every filter (U-D92) and is limited to the user's projects: a Worker with no line in them is 403 (the Worker is not named in the answer), an unknown Badge No. is 404.
+        **Approved** = Σ Approved line hours; **in approval** = lines Submitted at the Timekeeper, Production Supervisor or PPC Team stage (ASSUMPTION, BPA-133 plan Q3: Draft, Returned and
+        Rejected are in neither). **On leave today** = `worker_leave` covers today (Asia/Riyadh).
+      x-assumption: true
+      x-assumption-note: the shape and the approval rule are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      responses:
+        '200':
+          description: The Worker
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardWorker'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user's groups do not allow the call, or the Worker has no hours in the user's projects (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                status: 403
+                title: Forbidden
+                detail: Your groups do not allow this call, or the CSRF token is missing
+        '404':
+          $ref: '#/components/responses/WorkerNotFound'
+  /api/v1/me/dashboard/projects:
+    get:
+      tags: [dashboard]
+      operationId: listDashboardProjects
+      summary: The Leadership Project list
+      description: |
+        BPA-138 (slice BPA-143; replaces the demo read of BPA-131). Group leadership only (`LeadershipScopeFilter` allows this path and the next one for it, and nothing else of the
+        `/api/v1/me/dashboard` family). One row per project of the user: name, stage and health come from the new `project_info` table (SOR D365 F&O Project Management, seeded copy;
+        **health is stored text, never computed**); Facility Type and CRPO No. from `activity.fac_type` and `fac_crpo` (the first by `activity_ref` when a project has several: ASSUMPTION);
+        `live` = at least one Work Pack In Progress; the totals are the project page's. The list is not narrowed by any filter.
+      x-assumption: true
+      x-assumption-note: the shape, the project_info table and the live rule are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [leadership]
+      responses:
+        '200':
+          description: The projects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardProjects'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/me/dashboard/projects/{projectRef}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectRef'
+    get:
+      tags: [dashboard]
+      operationId: getDashboardProject
+      summary: A project on one page
+      description: |
+        BPA-138 (slice BPA-143; BPA-131's page). Group leadership only. **No parameter besides the path: the page ignores dates and filters (U-D92).** A project that is not the user's, or
+        does not exist, is 403 (ProjectScope: the answer does not say whether it exists), so this path has no 404. A project that is not live (no Work Pack In Progress) carries its identity
+        only (`live` false: stage, Facility Type, CRPO No.), with no totals and no section. Sections: facilities (distinct `activity.fac_*`), activities (P6), Work Packs, hours by week and
+        status, Workers, materials and drawings, weekly progress (`progress_period`), CBS man-hours (Budget Hours = Σ `activity.budgeted_units`, ASSUMPTION: the unit is man-hours, not stated
+        by the P6 seed; Forecast `cbs_forecast`; Earned and Actual as the other reads), history (`audit_log`).
+      x-assumption: true
+      x-assumption-note: the shape, the CBS budget unit and the live rule are ASSUMPTIONs of the plan (BPA-138)
+      x-groups: [leadership]
+      responses:
+        '200':
+          description: The project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardProject'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: The user is not in the leadership group, or the project is not the user's, or it does not exist (BPA-138)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                wrongGroup:
+                  summary: A group outside the list (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: text not stated by any story
+                  value:
+                    status: 403
+                    title: Forbidden
+                    detail: Your groups do not allow this call, or the CSRF token is missing
+                projectNotAssigned:
+                  summary: A project that is not the user's (x-assumption)
+                  x-assumption: true
+                  x-assumption-note: the text is an ASSUMPTION of the plan
+                  value: { status: 403, title: Forbidden, detail: Project PRJ-142 is not assigned to you }
 components:
   securitySchemes:
     sessionCookie:
@@ -2135,6 +2535,47 @@ components:
       schema:
         type: string
         example: PRJ-139
+    DashboardFrom:
+      name: from
+      in: query
+      required: false
+      description: First business date of the range (Asia/Riyadh, S9), inclusive. With neither `from` nor `to` the range is the open week, Friday to Thursday (ASSUMPTION, BPA-127). `from` after `to` is 400.
+      schema:
+        type: string
+        format: date
+        example: '2026-11-13'
+    DashboardTo:
+      name: to
+      in: query
+      required: false
+      description: Last business date of the range (Asia/Riyadh, S9), inclusive.
+      schema:
+        type: string
+        format: date
+        example: '2026-11-19'
+    DashboardProject:
+      name: project
+      in: query
+      required: false
+      description: |
+        A project reference to include; repeat the parameter for several. Each is intersected with the session user's `user_project` rows (ProjectScope, BPA-77): a project that is
+        not the user's is 403. With none, every project of the user. A user with no project gets zero figures, not an error.
+      style: form
+      explode: true
+      schema:
+        type: array
+        items:
+          type: string
+          example: PRJ-139
+    BadgeNo:
+      name: badgeNo
+      in: path
+      required: true
+      description: worker.employee_ref, the Badge No. (myPeople; D59)
+      schema:
+        type: string
+        pattern: '^[A-Z0-9]{2,12}$'
+        example: E1021
   responses:
     TimesheetNotFound:
       description: No Digital Time sheet with this id (BPA-50)
@@ -2256,6 +2697,24 @@ components:
             status: 503
             title: Service Unavailable
             detail: The process engine is not available right now; try again later
+    InvalidDateRange:
+      description: The from date is after the to date, or a date is not a date (BPA-138)
+      x-assumption: true
+      x-assumption-note: the text is the one the portal shows today (BPA-127); no story states it for the API
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: { status: 400, title: Bad Request, detail: From date must not be after To date }
+    WorkerNotFound:
+      description: No Worker with this Badge No. (BPA-138)
+      x-assumption: true
+      x-assumption-note: text not stated by any story
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: { status: 404, title: Not Found, detail: Worker not found }
   schemas:
     WorkpackNumber:
       type: string
@@ -3710,3 +4169,559 @@ components:
           type: string
         instance:
           type: string
+    DashboardWork:
+      type: object
+      description: The work figures of the dashboard (BPA-138). An absent property means no value.
+      required: [from, to, statuses, tasksPending]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardStatusColumn'
+        progress:
+          type: object
+          properties:
+            gainedLastWeekPoints:
+              type: number
+              description: Average over In Progress Work Packs of approved_pct minus previous_pct of the last Locked week
+            lastWeekEnding:
+              type: string
+              format: date
+            earnedHours:
+              type: number
+            estimatedHours:
+              type: number
+        tasksPending:
+          type: array
+          items:
+            type: object
+            required: [type, value, unit]
+            properties:
+              type:
+                type: string
+                example: Draft Work Packs
+              value:
+                type: number
+              unit:
+                type: string
+                enum: [count, hours]
+    DashboardStatusColumn:
+      type: object
+      required: [status, count, roles]
+      properties:
+        status:
+          type: string
+          enum: [Draft, Released, In Progress]
+        count:
+          type: integer
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRoleCard'
+    DashboardRoleCard:
+      type: object
+      required: [group, task, count, unit]
+      properties:
+        group:
+          type: string
+          description: The Camunda group that holds the work
+          example: timekeeper
+        task:
+          type: string
+          example: Validate hours
+        count:
+          type: integer
+        unit:
+          type: string
+          enum: [Work Packs, Time sheets, Weeks]
+        oldestWaitHours:
+          type: number
+          description: Now minus the entry into the stage (submitted_at, or the previous step's decided_at, or the task creation date). Absent when nothing waits.
+    DashboardManHours:
+      type: object
+      required: [from, to, workpacks, estimatedHours]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        workpacks:
+          type: integer
+        estimatedHours:
+          type: number
+        planHours:
+          type: number
+          description: From activity_plan_week. Absent when no plan row exists.
+        earnedHours:
+          type: number
+        actualHours:
+          type: number
+        phases:
+          type: array
+          description: Estimated and actual by phase. There is no earned per phase (no source; decision of 2 Dec 2026).
+          items:
+            type: object
+            required: [phase, estimatedHours]
+            properties:
+              phase:
+                type: string
+                enum: [Engineering, Cutting, Welding, Finishing]
+              estimatedHours:
+                type: number
+              actualHours:
+                type: number
+    DashboardManpower:
+      type: object
+      required: [from, to, workers, directHire, rental]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        workers:
+          type: integer
+        directHire:
+          type: integer
+        rental:
+          type: integer
+        onLeave:
+          type: integer
+        positions:
+          type: array
+          items:
+            type: object
+            required: [position, directHire, rental]
+            properties:
+              position:
+                type: string
+                example: Welder
+              directHire:
+                type: integer
+              rental:
+                type: integer
+    DashboardTimeSheets:
+      type: object
+      required: [from, to, yardSupervisors, rows]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        yardSupervisors:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: object
+            required: [id, workpackNumber, workDate, hours, status, phase]
+            properties:
+              id:
+                type: string
+              workpackNumber:
+                $ref: '#/components/schemas/WorkpackNumber'
+              yardSupervisor:
+                type: string
+                description: Absent when the Worker's yard has no supervisor in the yard table
+              workDate:
+                type: string
+                format: date
+              hours:
+                type: number
+              status:
+                type: string
+                enum: [Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved]
+              phase:
+                type: string
+                enum: [Engineering, Cutting, Welding, Finishing]
+    DashboardWorkPackHours:
+      type: object
+      required: [from, to, rows]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        rows:
+          type: array
+          items:
+            type: object
+            required: [workpackNumber, projectRef, phases, estimatedHours, earnedHours, actualHours]
+            properties:
+              workpackNumber:
+                $ref: '#/components/schemas/WorkpackNumber'
+              projectRef:
+                type: string
+              phases:
+                type: array
+                items:
+                  type: string
+              estimatedHours:
+                type: number
+              earnedHours:
+                type: number
+                description: approved_pct / 100 x estimated (ASSUMPTION; shown to Faraz)
+              actualHours:
+                type: number
+    DashboardWorkerRow:
+      type: object
+      required: [badgeNo, name, position, employeeType, workpackCount, hours, onLeave]
+      properties:
+        badgeNo:
+          type: string
+        name:
+          type: string
+        position:
+          type: string
+          description: worker.role
+        employeeType:
+          type: string
+          enum: [Direct Hire, Rental]
+        workpackCount:
+          type: integer
+          description: The number of Work Packs, never the list
+        hours:
+          type: number
+        onLeave:
+          type: boolean
+    DashboardWorkers:
+      type: object
+      required: [from, to, rows]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardWorkerRow'
+    DashboardWorker:
+      type: object
+      required: [badgeNo, name, position, employeeType, department, onLeave, hours, timeSheets]
+      properties:
+        badgeNo:
+          type: string
+        name:
+          type: string
+        position:
+          type: string
+        employeeType:
+          type: string
+          enum: [Direct Hire, Rental]
+        department:
+          type: string
+        onLeave:
+          type: boolean
+          description: Approved leave covers today (Asia/Riyadh)
+        hours:
+          type: array
+          items:
+            type: object
+            required: [workpackNumber, projectRef, phase, approvedHours, inApprovalHours]
+            properties:
+              workpackNumber:
+                $ref: '#/components/schemas/WorkpackNumber'
+              projectRef:
+                type: string
+              phase:
+                type: string
+              approvedHours:
+                type: number
+              inApprovalHours:
+                type: number
+        timeSheets:
+          type: array
+          items:
+            type: object
+            required: [id, workDate, workpackNumber, phase, hours, status]
+            properties:
+              id:
+                type: string
+              workDate:
+                type: string
+                format: date
+              workpackNumber:
+                $ref: '#/components/schemas/WorkpackNumber'
+              phase:
+                type: string
+              hours:
+                type: number
+              status:
+                type: string
+                enum: [Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved]
+    DashboardProjects:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardProjectRow'
+    DashboardProjectIdentity:
+      type: object
+      description: What a project always carries (project_info and the activity copy)
+      required: [projectRef, name, stage, health, live]
+      properties:
+        projectRef:
+          type: string
+        name:
+          type: string
+          description: project_info.name (the reference when the row has none)
+        stage:
+          type: string
+          description: project_info.stage, stored text
+        health:
+          type: string
+          description: project_info.health, stored text, never computed here
+        facilityType:
+          type: string
+        crpoNo:
+          type: string
+        live:
+          type: boolean
+          description: At least one Work Pack In Progress
+    DashboardProjectRow:
+      allOf:
+        - $ref: '#/components/schemas/DashboardProjectIdentity'
+        - type: object
+          description: The totals, absent when the project is not live
+          properties:
+            workpacks:
+              type: integer
+            estimatedHours:
+              type: number
+            earnedPct:
+              type: number
+            deltaHours:
+              type: number
+              description: Earned minus plan hours (the plan from activity_plan_week)
+            actualHours:
+              type: number
+    DashboardProject:
+      allOf:
+        - $ref: '#/components/schemas/DashboardProjectIdentity'
+        - type: object
+          description: The totals and the nine sections, all absent when the project is not live
+          properties:
+            totals:
+              type: object
+              required: [estimatedHours, workpacks, earnedHours, earnedPct, week, planHours, deltaHours, actualHours, actualWeek]
+              properties:
+                estimatedHours:
+                  type: number
+                workpacks:
+                  type: integer
+                earnedHours:
+                  type: number
+                earnedPct:
+                  type: number
+                week:
+                  type: integer
+                planHours:
+                  type: number
+                deltaHours:
+                  type: number
+                actualHours:
+                  type: number
+                actualWeek:
+                  type: integer
+            facilities:
+              type: array
+              items:
+                type: object
+                required: [facility, name, activities, workpacks, estimatedHours, earnedPct]
+                properties:
+                  facility:
+                    type: string
+                  name:
+                    type: string
+                  activities:
+                    type: integer
+                  workpacks:
+                    type: integer
+                  estimatedHours:
+                    type: number
+                  earnedPct:
+                    type: number
+            activities:
+              type: array
+              items:
+                type: object
+                required: [activity, discipline, facility, wbs, cbs, workpacks, estimatedHours, earnedPct, planPct, deltaHours]
+                properties:
+                  activity:
+                    type: string
+                  discipline:
+                    type: string
+                  facility:
+                    type: string
+                  wbs:
+                    type: string
+                  cbs:
+                    type: string
+                  workpacks:
+                    type: integer
+                  estimatedHours:
+                    type: number
+                  earnedPct:
+                    type: number
+                  planPct:
+                    type: number
+                  deltaHours:
+                    type: number
+            workpacks:
+              type: array
+              items:
+                type: object
+                required: [workpackNumber, activity, status, estimatedHours, earnedHours, actualHours, workers, dateToComplete]
+                properties:
+                  workpackNumber:
+                    $ref: '#/components/schemas/WorkpackNumber'
+                  activity:
+                    type: string
+                  status:
+                    type: string
+                  estimatedHours:
+                    type: number
+                  earnedHours:
+                    type: number
+                  actualHours:
+                    type: number
+                  workers:
+                    type: integer
+                  dateToComplete:
+                    type: string
+                    format: date
+            hoursByWeek:
+              type: array
+              items:
+                type: object
+                required: [week, draft, withTimekeeper, withProductionSupervisor, withPpcTeam, returned, approved]
+                properties:
+                  week:
+                    type: string
+                  draft:
+                    type: number
+                  withTimekeeper:
+                    type: number
+                  withProductionSupervisor:
+                    type: number
+                  withPpcTeam:
+                    type: number
+                  returned:
+                    type: number
+                  approved:
+                    type: number
+            workers:
+              type: array
+              items:
+                type: object
+                required: [badgeNo, name, position, employeeType, department, workpackPhase, hours]
+                properties:
+                  badgeNo:
+                    type: string
+                  name:
+                    type: string
+                  position:
+                    type: string
+                  employeeType:
+                    type: string
+                    enum: [Direct Hire, Rental]
+                  department:
+                    type: string
+                  yardSupervisor:
+                    type: string
+                  workpackPhase:
+                    type: string
+                  hours:
+                    type: number
+            materials:
+              type: array
+              items:
+                type: object
+                required: [workpackNumber, status, materials, drawing, drawingStatus]
+                properties:
+                  workpackNumber:
+                    $ref: '#/components/schemas/WorkpackNumber'
+                  status:
+                    type: string
+                  materials:
+                    type: string
+                  traceabilityNo:
+                    type: string
+                  drawing:
+                    type: string
+                  drawingStatus:
+                    type: string
+                  revisionNotice:
+                    type: string
+            weeklyProgress:
+              type: array
+              items:
+                type: object
+                required: [week, cutOff, earnedPct, planPct, earnedCumulative, actualInWeek, status]
+                properties:
+                  week:
+                    type: string
+                  cutOff:
+                    type: string
+                    format: date
+                  earnedPct:
+                    type: number
+                  planPct:
+                    type: number
+                  earnedCumulative:
+                    type: number
+                  actualInWeek:
+                    type: number
+                  status:
+                    type: string
+            cbs:
+              type: array
+              items:
+                type: object
+                required: [cbs, activity, budgetHours, earnedHours, actualHours, forecastHours, varianceHours]
+                properties:
+                  cbs:
+                    type: string
+                  activity:
+                    type: string
+                  budgetHours:
+                    type: number
+                    description: Sum of activity.budgeted_units (ASSUMPTION; the unit is not stated by the P6 seed)
+                  earnedHours:
+                    type: number
+                  actualHours:
+                    type: number
+                  forecastHours:
+                    type: number
+                  varianceHours:
+                    type: number
+            history:
+              type: array
+              items:
+                type: object
+                required: [week, event]
+                properties:
+                  week:
+                    type: string
+                  event:
+                    type: string
