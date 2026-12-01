@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -19,7 +20,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * an endpoint added later is refused without a rule: the per-group rules of {@link SecurityConfig} alone would leave the paths that are {@code authenticated()} (the
  * Work Packs reads, the master data, the task list) open to any logged-in user. The allow-list is the session and shell reads the portal needs to sign in and to
  * pick a project (ASSUMPTION, plan BPA-122 Q2) and {@code GET /api/v1/dashboard/**} (BPA-117; no handler exists yet, so the path answers 404). A user in another
- * group as well is not touched: the other groups' rules decide.
+ * known group as well (one of {@link PersonaSync#GROUPS}) is not touched: that group's rules decide. A group the app does not know, such as an admin group, does not lift
+ * the restriction (QA review: otherwise the default would fail open on group drift in Camunda or an identity provider).
  */
 final class LeadershipScopeFilter extends OncePerRequestFilter {
 
@@ -45,10 +47,11 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
     }
 
     private static boolean isLeadershipOnly(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated() || authentication.getAuthorities().isEmpty()) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        return authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).allMatch(LEADERSHIP::equals);
+        Set<String> groups = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
+        return groups.contains(LEADERSHIP) && PersonaSync.GROUPS.stream().filter(g -> !LEADERSHIP.equals(g)).noneMatch(groups::contains);
     }
 
     private static boolean allowed(HttpServletRequest request) {
@@ -57,6 +60,7 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
         if ("GET".equals(method)) {
             return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path);
         }
-        return "POST".equals(method) && "/api/v1/auth/logout".equals(path);
+        // logout, and a new login while a session is still held (the login itself is permitAll; without this a re-login would be refused)
+        return "POST".equals(method) && ("/api/v1/auth/logout".equals(path) || "/api/v1/auth/login".equals(path));
     }
 }

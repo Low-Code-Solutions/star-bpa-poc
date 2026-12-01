@@ -4,8 +4,8 @@ Status: **ACTIVE, 28 Oct 2026 (Epic 1 rows; updated for 09-architecture-decision
 Amended 2 Nov 2026 (PO decision 2 Nov 2026, BPA-44): `user_role_scope` removed; test users are the seven personas, access by group only.
 Amended 13 Nov 2026 (BPA-48; Epic 2, data model v0.7, SORs approved by Khitaba for the PO on 11 Nov 2026): nine rows added below the Epic 1 slice entities; eleven personas; project scope returns as `user_project`.
 Amended 24 Nov 2026 (BPA-77): the drawing row names `drawing.project_ref` (V8), so the drawing, reservation and cutting sheet tabs of Projects and master data can be limited to a project.
-Amended 2 Dec 2026 (BPA-122): twelve personas; `leadership` (GM / CFO) added to personas.yaml and `app_user`, both seeded projects (ASSUMPTION), read access to the dashboard only.
 Amended 25 Nov 2026 (BPA-83): the Epic 2 progress row names progress_period.reopened_by, reopened_at and reopen_reason (POC database).
+Amended 2 Dec 2026 (BPA-122): twelve personas; `leadership` (GM / CFO) added to personas.yaml and `app_user`, both seeded projects (ASSUMPTION), read access to the dashboard only.
 Owner: Faraz. Decision references (C, D) are in claude/06-epic1-decisions-draft.md; P1–P4 in claude/11-data-model.md §0.
 Column-level detail (types, constraints, SOR per column) is in claude/11-data-model.md (repo docs/data-model.md, 09 S16).
 

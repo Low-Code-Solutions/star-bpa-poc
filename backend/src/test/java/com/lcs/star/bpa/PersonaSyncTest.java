@@ -106,7 +106,7 @@ class PersonaSyncTest {
         sync().sync();
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.app_user", Integer.class)).isEqualTo(12);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.user_project", Integer.class)).as("project rows are upserted, not doubled").isEqualTo(21); // 5 + the analyst's two (BPA-78) + twelve for the six personas that had none (BPA-79)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.user_project", Integer.class)).as("project rows are upserted, not doubled").isEqualTo(21); // BPA-122: + the two of leadership; 5 + the analyst's two (BPA-78) + twelve for the six personas that had none (BPA-79)
         assertThat(admin.authorizations("bpa-service")).hasSize(authorizationsBefore);
         assertThat(permissionsOf("bpa-service")).isEqualTo(permissionsBefore);
     }
