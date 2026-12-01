@@ -34,4 +34,15 @@ describe('Pager', () => {
 
     expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
   });
+
+  it('BPA131_pagesInEightsWhenAskedTo', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<Pager page={0} total={22} pageSize={8} onChange={onChange} />);
+
+    expect(screen.getByText('1-8 of 22')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(onChange).toHaveBeenCalledWith(1);
+  });
 });

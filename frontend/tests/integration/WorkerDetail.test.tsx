@@ -250,4 +250,25 @@ describe('BPA-133 Worker detail', () => {
     expect(crumbs.queryByRole('link', { name: 'Manpower' })).not.toBeInTheDocument();
     expect(crumbs.getByText('Worker E10402')).toHaveAttribute('aria-current', 'page');
   });
+
+  // BPA-131: a project's Workers section opens the detail with Projects › the project in the trail (the router state `from` is a list).
+  it('BPA131_theTrailTakesAListFromTheProject', async () => {
+    open(
+      'production-planner',
+      '/manpower/E10402',
+      {},
+      {
+        from: [
+          { label: 'Projects', to: '/projects' },
+          { label: 'Project PRJ-139', to: '/projects/PRJ-139' },
+        ],
+      },
+    );
+
+    const crumbs = await trail();
+    await waitFor(() => expect(crumbs.getByRole('link', { name: 'Project PRJ-139' })).toBeInTheDocument());
+    expect(crumbs.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
+    expect(crumbs.queryByRole('link', { name: 'Manpower' })).not.toBeInTheDocument();
+    expect(crumbs.getByText('Worker E10402')).toHaveAttribute('aria-current', 'page');
+  });
 });
