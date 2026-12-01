@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { DashboardFiltersProvider } from '@/features/dashboard/DashboardFilters';
 import { SectionFiltersProvider } from '@/features/dashboard/sectionFilters';
 import { TrailProvider } from '@/features/navigation/TrailContext';
+import { isLeadership } from '@/features/navigation/navigation';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import type { Api } from '@/services/apiClient';
 import { personaOf } from '@/utils/personas';
@@ -21,7 +22,7 @@ export function MainLayout({ api }: { api: Api }) {
   const [drawer, setDrawer] = useState(false);
   const persona = me ? personaOf(me) : null;
   const groups = me?.groups ?? [];
-  const taskCount = useTasks(api).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list
+  const taskCount = useTasks(api, !isLeadership(groups)).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list; none for leadership (BPA-122: 403)
 
   // Escape closes the phone drawer (QA review of BPA-125).
   useEffect(() => {

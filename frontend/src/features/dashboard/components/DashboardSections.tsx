@@ -7,7 +7,7 @@ import { SectionFilter, type FilterGroupDef } from '@/components/common/SectionF
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { EmptyState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
-import { canOpenModule } from '@/features/navigation/navigation';
+import { canOpenModule, isLeadership } from '@/features/navigation/navigation';
 import { useMyProjects } from '@/features/projects';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
@@ -36,13 +36,16 @@ const PENDING_STATUS: Record<string, string> = {
 };
 const DONUT_COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e'];
 
+/** BPA-122 (ASSUMPTION, no source names it): what Summary says to the leadership persona, who reads the dashboard only; the Leadership Dashboard is BPA-118. */
+const NO_TASKS_FOR_LEADERSHIP = 'No tasks for your role: Leadership reads the dashboard only.';
+
 type Props = { api: Api };
 
 /** The Work Packs and tasks in the selected projects (the user's own scope; the backend limits both, BPA-79). */
-function useScoped(api: Api) {
+function useScoped(api: Api, enabled = true) {
   const { projects } = useDashboardFilters();
-  const list = useWorkPackList(api, {});
-  const tasks = useTasks(api);
+  const list = useWorkPackList(api, {}, enabled);
+  const tasks = useTasks(api, enabled);
   const rows: WorkPackListRow[] = (list.data ?? []).filter((r) => projects.includes(r.projectRef));
   const known = new Map((list.data ?? []).map((r) => [r.workpackNumber, r.projectRef]));
   const myTasks = (tasks.data ?? []).filter(
@@ -56,36 +59,47 @@ export function SummarySection({ api }: Props) {
   const navigate = useNavigate();
   const { me } = useAuth();
   const group = personaGroup(me?.groups ?? []);
-  const { tasks, myTasks } = useScoped(api);
+  const leadership = isLeadership(me?.groups ?? []); // BPA-122: the backend refuses its task, Work Pack and notification reads (dashboard only)
+  const { tasks, myTasks } = useScoped(api, !leadership);
   const projects = useMyProjects(api);
-  const notifications = useNotifications(api);
+  const notifications = useNotifications(api, !leadership);
   const waiting = myTasks.length ? Math.max(...myTasks.map(waitOf)) : 0;
   const over = myTasks.filter((t) => waitOf(t) > 48).length;
   return (
     <SectionPanel id="h-sum" title="Summary" icon="tasks">
       {group ? <p className="section-panel__sub">{SUMMARY_SENTENCE[group]}</p> : null}
-      <QueryStatus query={tasks} cards={1} />
+      {leadership ? <p className="section-panel__sub">{NO_TASKS_FOR_LEADERSHIP}</p> : <QueryStatus query={tasks} cards={1} />}
       <div className="kpi-grid">
-        <KpiTile
-          label="My open tasks"
-          value={tasks.data ? String(myTasks.length) : '…'}
-          sub={myTasks.length ? `Oldest waiting ${waiting} h` : 'All done'}
-          onOpen={() => navigate('/tasks')}
-        />
-        <KpiTile
-          label="Waiting over 48 h"
-          value={tasks.data ? String(over) : '…'}
-          sub={over ? 'Over 48 h' : 'None overdue'}
-          tone={over ? 'bad' : 'good'}
-          onOpen={() => navigate('/tasks')}
-        />
+        {leadership ? null : (
+          <KpiTile
+            label="My open tasks"
+            value={tasks.data ? String(myTasks.length) : '…'}
+            sub={myTasks.length ? `Oldest waiting ${waiting} h` : 'All done'}
+            onOpen={() => navigate('/tasks')}
+          />
+        )}
+        {leadership ? null : (
+          <KpiTile
+            label="Waiting over 48 h"
+            value={tasks.data ? String(over) : '…'}
+            sub={over ? 'Over 48 h' : 'None overdue'}
+            tone={over ? 'bad' : 'good'}
+            onOpen={() => navigate('/tasks')}
+          />
+        )}
         <KpiTile
           label="My projects"
           value={projects.data ? String(projects.data.length) : '…'}
           sub="Assigned by the PPC Team"
           onOpen={() => navigate('/projects')}
         />
-        <KpiTile label="Notifications" value={notifications.data ? String(notifications.data.length) : '…'} sub="Latest first" />
+        {leadership ? null : (
+          <KpiTile
+            label="Notifications"
+            value={notifications.data ? String(notifications.data.length) : '…'}
+            sub="Latest first"
+          />
+        )}
       </div>
     </SectionPanel>
   );
@@ -96,8 +110,9 @@ export function NeedsAttentionSection({ api }: Props) {
   const navigate = useNavigate();
   const { me } = useAuth();
   const group = personaGroup(me?.groups ?? []);
-  const { tasks, myTasks } = useScoped(api);
-  const notifications = useNotifications(api);
+  const leadership = isLeadership(me?.groups ?? []);
+  const { tasks, myTasks } = useScoped(api, !leadership);
+  const notifications = useNotifications(api, !leadership);
   const top = [...myTasks].sort((a, b) => Date.parse(a.creationDate) - Date.parse(b.creationDate)).slice(0, 4);
   const empty =
     group === 'cost-controller'
@@ -109,12 +124,14 @@ export function NeedsAttentionSection({ api }: Props) {
       title="Needs attention"
       icon="alert"
       actions={
-        <button type="button" className="section-link" onClick={() => navigate('/tasks')}>
-          View all
-        </button>
+        leadership ? undefined : (
+          <button type="button" className="section-link" onClick={() => navigate('/tasks')}>
+            View all
+          </button>
+        )
       }
     >
-      <QueryStatus query={tasks} cards={1} />
+      {leadership ? <p className="section-panel__sub">No tasks for your role.</p> : <QueryStatus query={tasks} cards={1} />}
       {tasks.data && top.length === 0 ? <p className="section-panel__sub">{empty}</p> : null}
       <div className="task-cards">
         {top.map((t) => {

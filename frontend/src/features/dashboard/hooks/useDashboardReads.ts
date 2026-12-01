@@ -32,8 +32,8 @@ export const useDashboardManHours = (persona: string) =>
 export const useDashboardManpower = (persona: string) =>
   useMockRead('manpower', persona, (m, q) => getDashboardManpower(m, persona, q));
 
-export function useNotifications(api: Api) {
-  return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api) });
+export function useNotifications(api: Api, enabled = true) {
+  return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
 }
 export const useDashboardTimeSheets = (persona: string) =>
   useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
