@@ -875,3 +875,9 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Nits: Type column was right-aligned on Manpower (fixed, per-table alignment); pager is a plain `div` with no live region and focus drops on the last page (recorded); with all projects deselected the table block shows nothing (recorded, as the sections); the subtitle count is the total, not the searched count (per plan).
 - Scenarios: 3 in Jira, 3 tests plus a guard-marked scenario 3; nine extras. Demo data checked against the sections: 6 Work Packs add up to 3000/1200/1290; 18 Workers are 12 Direct Hire and 6 Rental (Welder 6/3, Fitter 4/2, Rigger 2/1), 2 on leave.
 - Not checked by the reviewer: the 390 px layout and the templates by eye.
+
+### BPA-133 at d19c05a, 1 Dec 2026 (qa-reviewer)
+- Code: no bug found. No security or data finding: no backend, no contract; synthetic "Worker E…" names; the nginx `/mock` allowlist stays GET-only and anchored (`nginx -t` and a call through nginx not run).
+- Important (2, not decided by the build, for Ahsan, Khitaba and Faraz): scenario 1 says "click Worker E10402" and "M. Ali": built as a "View" action and "Worker E10402" (plan Q1, Q2; the Jira wording change is proposed, not posted); "Any user" is built as any persona with Manpower (route guard) until BPA-131 adds the project Workers section (plan Q5).
+- Nits: alignment rule hit Phase in Time sheets (fixed, scoped per table and header); plan lists a WorkerDetail component test and a PagedList edit that were not needed (recorded); the Gherkin badges E10402 and E10406 are only in the test fakes, the demo uses E3001 to E3018 (recorded); approval record is the plan header (Ahsan, 1 Dec 2026).
+- Scenarios: 4 in Jira, 4 tests plus 7 extras and a ListTable test; scenario 3 is met on demo data only. Not checked by the reviewer: the suite, the 390 px layout and the templates by eye.

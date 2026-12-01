@@ -935,6 +935,7 @@ button.donut-row {
   font-weight: 600;
 }
 
-.worker-detail .list-table td:nth-child(n + 4):nth-child(-n + 5) {
+.worker-detail section[aria-labelledby='wd-hours'] .list-table :is(th, td):nth-child(n + 4):nth-child(-n + 5),
+.worker-detail section[aria-labelledby='wd-sheets'] .list-table :is(th, td):nth-child(5) {
   text-align: right;
 }
