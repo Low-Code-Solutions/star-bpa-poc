@@ -217,8 +217,8 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 | One-page project (BPA-131) | dashboard | **missing** |
 | Time sheets list for each role | `GET /api/v1/digital-timesheets` (the Supervisor's board), `GET /api/v1/hours-submissions/{id}` | partial (not a list of every status for every role) |
 | Book daily hours | `GET` and `POST /api/v1/digital-timesheets/{id}/lines`, `PUT` and `DELETE /api/v1/digital-timesheet-lines/{lineId}`, `POST …/amendments`, `POST /api/v1/timesheet-files` | exists (BPA-50 to 52) |
-| Worker detail and Manpower | none | **missing** |
-| Man-hours table | `GET /api/v1/progress-periods/{wk}/earned-manhours` | partial (per activity, not per Work Pack) |
+| Worker detail and Manpower | none | **missing**; BPA-136 (1 Dec 2026): the Manpower page's Workers table is WireMock demo data (`/mock/api/v1/me/dashboard/workers`, "Demo data"; a row carries the Work Pack count only); the Worker detail is BPA-133 |
+| Man-hours table | `GET /api/v1/progress-periods/{wk}/earned-manhours` | partial (per activity, not per Work Pack); BPA-136 (1 Dec 2026): the page's Work Pack table is WireMock demo data (`/mock/api/v1/me/dashboard/work-pack-hours`, "Demo data"), rows sized to add up to the demo sections |
 | Weekly progress, CBS alerts | `/api/v1/progress-periods/{wk}/workpacks`, `…/cbs-actuals`, `POST …/reopen`, `GET /api/v1/me/variance-alerts` | exists |
 | Hour Journal | `GET /api/v1/hour-journal-headers`, `/hour-journal-lines` | exists (not used by the portal today) |
 | FMS files | `GET /api/v1/fms-hours-exports/{id}/file`, `POST /api/v1/completion-reports` | exists |

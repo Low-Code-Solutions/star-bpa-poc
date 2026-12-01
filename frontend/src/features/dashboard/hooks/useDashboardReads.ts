@@ -9,6 +9,8 @@ import {
   getDashboardManpower,
   getDashboardTimeSheets,
   getDashboardWork,
+  getDashboardWorkPackHours,
+  getDashboardWorkers,
   listNotifications,
 } from '../services/dashboardService';
 
@@ -34,3 +36,7 @@ export function useNotifications(api: Api) {
 }
 export const useDashboardTimeSheets = (persona: string) =>
   useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
+export const useDashboardWorkPackHours = (persona: string) =>
+  useMockRead('work-pack-hours', persona, (m, q) => getDashboardWorkPackHours(m, persona, q));
+export const useDashboardWorkers = (persona: string) =>
+  useMockRead('workers', persona, (m, q) => getDashboardWorkers(m, persona, q));

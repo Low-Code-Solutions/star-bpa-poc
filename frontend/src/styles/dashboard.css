@@ -836,3 +836,72 @@ button.donut-row {
     display: none;
   }
 }
+
+/* BPA-136: the table block of the Man-hours and Manpower pages (03-Personas-all.html list screens) */
+.paged-list {
+  margin-top: 16px;
+}
+
+.paged-list__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.paged-list__bar input[type='search'] {
+  flex: 1;
+  max-width: 320px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.paged-list .list-table td:nth-child(n + 4):nth-child(-n + 7) {
+  text-align: right;
+}
+
+.diff--over {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+
+.diff--under {
+  color: var(--success-text);
+  font-weight: 700;
+}
+
+.leave {
+  color: var(--warning-text);
+  font-weight: 700;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pager button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "BPA-136 dashboard workers",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/me/dashboard/workers"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "bodyFileName": "dashboard-workers.json"
+  }
+}
