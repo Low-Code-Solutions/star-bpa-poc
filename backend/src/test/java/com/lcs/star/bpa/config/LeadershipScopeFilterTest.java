@@ -64,6 +64,21 @@ class LeadershipScopeFilterTest {
         assertThat(statusFor("GET", "/api/v1/dashboardx", "leadership")).isEqualTo(403);
     }
 
+    /** BPA-139: the allow-list gains the two project reads of the dashboard family and nothing else under /api/v1/me/dashboard. */
+    @Test
+    void BPA139_theAllowListGainsOnlyTheTwoProjectReads() throws Exception {
+        assertThat(statusFor("GET", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(200);
+        assertThat(statusFor("GET", "/api/v1/me/dashboard/projects/PRJ-139", "leadership")).isEqualTo(200);
+        for (String refused : new String[] {"/api/v1/me/dashboard/work", "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/manpower", "/api/v1/me/dashboard/time-sheets",
+                "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/E1021", "/api/v1/me/dashboard", "/api/v1/me/dashboard/",
+                "/api/v1/me/dashboard/projects/", "/api/v1/me/dashboard/projects/PRJ-139/x", "/api/v1/me/dashboard/Projects", "/api/v1/me/dashboard/projectsx"}) {
+            assertThat(statusFor("GET", refused, "leadership")).as(refused).isEqualTo(403);
+        }
+        assertThat(statusFor("POST", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(403);
+        assertThat(statusFor("HEAD", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(403);
+        assertThat(statusFor("GET", "/api/v1/me/dashboard/work", "supervisor")).as("another persona is never touched").isEqualTo(200);
+    }
+
     @Test
     void BPA122_aCallWithNoSessionIsNotTouched() throws Exception {
         SecurityContextHolder.clearContext();
