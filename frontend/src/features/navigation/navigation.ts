@@ -46,6 +46,7 @@ const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
   assignments: ['ppc-team'],
   print: ['time-method-analyst'],
+  project: ['leadership'], // BPA-131: a project on one page, read only
 };
 
 function modulesOf(groups: string[]): ModuleKey[] {

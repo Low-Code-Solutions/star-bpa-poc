@@ -3,7 +3,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { ProjectMasterData, useMyProjects } from '@/features/projects';
-import { canOpenSubPage } from '@/features/navigation/navigation';
+import { LeadershipProjectList } from '@/features/dashboard/components/LeadershipProjectList';
+import { canOpenSubPage, isLeadership } from '@/features/navigation/navigation';
 import type { Api } from '@/services/apiClient';
 
 /**
@@ -33,7 +34,7 @@ export function ProjectsPage({ api }: { api: Api }) {
           ) : undefined
         }
       />
-      <ProjectMasterData api={api} />
+      {isLeadership(me?.groups ?? []) ? <LeadershipProjectList /> : <ProjectMasterData api={api} />}
     </>
   );
 }

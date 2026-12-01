@@ -1,0 +1,60 @@
+{
+  "name": "BPA-131 dashboard projects",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/v1/me/dashboard/projects"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "rows": [
+        {
+          "projectRef": "PRJ-139",
+          "name": "Project PRJ-139",
+          "stage": "In Progress",
+          "health": "Slightly behind",
+          "facilityType": "Module",
+          "crpoNo": "CRPO-139",
+          "live": true,
+          "workpacks": 22,
+          "estimatedHours": 3997,
+          "earnedPct": 40,
+          "deltaHours": -32,
+          "actualHours": 1590
+        },
+        {
+          "projectRef": "PRJ-140",
+          "name": "Project PRJ-140",
+          "stage": "In Progress",
+          "health": "Slightly behind",
+          "facilityType": "Skid",
+          "crpoNo": "CRPO-140",
+          "live": true,
+          "workpacks": 10,
+          "estimatedHours": 1765,
+          "earnedPct": 40,
+          "deltaHours": -14,
+          "actualHours": 706
+        },
+        {
+          "projectRef": "PRJ-142",
+          "name": "Project PRJ-142",
+          "stage": "Planned",
+          "health": "Not started",
+          "facilityType": "Skid",
+          "crpoNo": "CRPO-142",
+          "live": false,
+          "workpacks": 0,
+          "estimatedHours": 0,
+          "earnedPct": 0,
+          "deltaHours": 0,
+          "actualHours": 0
+        }
+      ]
+    }
+  }
+}
