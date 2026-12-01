@@ -187,14 +187,14 @@ class UserProjectApiTest {
 
     /** Resolved Q1 (Ahsan, 24 Nov 2026): the groups come from Camunda, so the four groups that had no GROUP READ for bpa-service are read as well. */
     @Test
-    void theUsersListGivesTheElevenPersonasWithTheirGroups() {
+    void theUsersListGivesTheTwelvePersonasWithTheirGroups() {
         TestBrowser ppc = flow.loggedInAs("ppc-team");
 
         HttpResponse<String> response = ppc.get("/api/v1/users");
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         JsonNode users = json(response.body());
-        assertThat(users).hasSize(11);
+        assertThat(users).hasSize(12); // BPA-122: leadership is the twelfth
         List<String> names = new ArrayList<>();
         users.forEach(u -> {
             String username = u.path("username").asText();

@@ -66,14 +66,14 @@ class PersonaSyncTest {
 
     @Test
     @Order(2)
-    void BPA48_personaSyncCreatesElevenPersonasInTheirGroups() {
+    void BPA48_personaSyncCreatesTwelvePersonasInTheirGroups() {
         sync().sync();
 
-        // PO decision 2 Nov 2026 (BPA-44): username == Camunda group ID, access by group only. E2-D1 (BPA-48): four more, eleven in all;
+        // PO decision 2 Nov 2026 (BPA-44): username == Camunda group ID, access by group only. E2-D1 (BPA-48): four more, eleven in all; BPA-122: the twelfth, leadership;
         // line-manager and hr-manager are parked with BPA-71.
         List<String> groupIds = List.of("time-method-analyst", "project-engineer", "production-planner", "production-team", "ppc-team",
-                "supervisor", "workpack-owner", "timekeeper", "production-supervisor", "cost-controller", "project-manager");
-        assertThat(groupIds).hasSize(11);
+                "supervisor", "workpack-owner", "timekeeper", "production-supervisor", "cost-controller", "project-manager", "leadership");
+        assertThat(groupIds).hasSize(12);
         assertThat(personas.users()).extracting(PersonaFile.Persona::username).containsExactlyInAnyOrderElementsOf(groupIds);
         for (PersonaFile.Persona persona : personas.users()) {
             var user = identity.verify(persona.username(), DEMO_PASSWORD);
@@ -92,7 +92,7 @@ class PersonaSyncTest {
                         // BPA-79 (ASSUMPTION): the six personas that had none see the demo Work Packs, so they have both seeded projects too
                         "project-engineer PRJ-139", "project-engineer PRJ-140", "production-planner PRJ-139", "production-planner PRJ-140", "workpack-owner PRJ-139",
                         "workpack-owner PRJ-140", "ppc-team PRJ-139", "ppc-team PRJ-140", "supervisor PRJ-139", "supervisor PRJ-140", "production-team PRJ-139",
-                        "production-team PRJ-140");
+                        "production-team PRJ-140", "leadership PRJ-139", "leadership PRJ-140"); // BPA-122 (ASSUMPTION): leadership has both seeded projects
     }
 
     @Test
@@ -105,8 +105,8 @@ class PersonaSyncTest {
         sync().sync();
         sync().sync();
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.app_user", Integer.class)).isEqualTo(11);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.user_project", Integer.class)).as("project rows are upserted, not doubled").isEqualTo(19); // 5 + the analyst's two (BPA-78) + twelve for the six personas that had none (BPA-79)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.app_user", Integer.class)).isEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.user_project", Integer.class)).as("project rows are upserted, not doubled").isEqualTo(21); // 5 + the analyst's two (BPA-78) + twelve for the six personas that had none (BPA-79)
         assertThat(admin.authorizations("bpa-service")).hasSize(authorizationsBefore);
         assertThat(permissionsOf("bpa-service")).isEqualTo(permissionsBefore);
     }
@@ -122,6 +122,21 @@ class PersonaSyncTest {
         assertThat(jdbc.queryForList("SELECT project_ref FROM bpa.user_project WHERE username = 'project-manager'", String.class))
                 .as("a user that already has project rows is left alone").containsExactly("PRJ-139");
         jdbc.update("INSERT INTO bpa.user_project (username, project_ref, created_by, updated_by) VALUES ('project-manager', 'PRJ-140', 'test', 'test')");
+    }
+
+    @Test
+    @Order(5)
+    void BPA122_personaSyncCreatesLeadership() {
+        sync().sync();
+        sync().sync();
+
+        var user = identity.verify("leadership", DEMO_PASSWORD);
+        assertThat(user).as("leadership logs in with DEMO_PASSWORD").isPresent();
+        assertThat(user.get().groups()).containsExactly("leadership");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.app_user WHERE username = 'leadership'", Integer.class)).isEqualTo(1);
+        assertThat(permissionsOf("bpa-service")).containsEntry("GROUP:leadership", Set.of("READ"));
+        assertThat(jdbc.queryForList("SELECT project_ref FROM bpa.user_project WHERE username = 'leadership' ORDER BY project_ref", String.class))
+                .as("BPA-122 (ASSUMPTION): both seeded projects").containsExactly("PRJ-139", "PRJ-140");
     }
 
     /** BPA-25 comment 10420 (shown to work, not proven minimal), plus RESOURCE CREATE so the app can auto-deploy the models (ASSUMPTION), plus GROUP READ on the two notified groups (BPA-16, ASSUMPTION). */
@@ -148,6 +163,7 @@ class PersonaSyncTest {
         expected.put("GROUP:production-planner", Set.of("READ"));
         expected.put("GROUP:supervisor", Set.of("READ"));
         expected.put("GROUP:production-team", Set.of("READ"));
+        expected.put("GROUP:leadership", Set.of("READ")); // BPA-122: reads the members of the twelfth group, for the users list of the PPC Team
         expected.put("DECISION_DEFINITION:Decision_CostVariance", Set.of("CREATE_DECISION_INSTANCE")); // BPA-65 (ASSUMPTION): evaluated by the daily close cost check
         return expected;
     }
