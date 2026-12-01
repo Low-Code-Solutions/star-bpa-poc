@@ -238,7 +238,7 @@ class ProjectMasterDataApiTest {
     @Test
     void everyPersonaCanReadItsOwnProjects() {
         List<String> personas = jdbc.queryForList("SELECT username FROM bpa.app_user ORDER BY username", String.class);
-        assertThat(personas).hasSize(11);
+        assertThat(personas).hasSize(12); // BPA-122: leadership is the twelfth; it reads its own projects too (a shell read)
         for (String persona : personas) {
             assign(persona, "PRJ-139");
             HttpResponse<String> response = flow.loggedInAs(persona).get("/api/v1/me/projects");

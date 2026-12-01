@@ -8,7 +8,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 
 | Plan | Summary | Status |
 |---|---|---|
-| [BPA-122](BPA-117-leadership-manpower-dashboard/plans/BPA-122.md) | Add persona leadership (GM / CFO) to personas.yaml with dashboard read access only | Draft |
+| [BPA-122](BPA-117-leadership-manpower-dashboard/plans/BPA-122.md) | Add persona leadership (GM / CFO) to personas.yaml with dashboard read access only | Approved (Ahsan, 2 Dec 2026, in plan mode) |
 
 ## BPA-124-portal-ui-and-navigation
 

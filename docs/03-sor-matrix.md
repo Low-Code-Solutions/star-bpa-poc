@@ -4,6 +4,7 @@ Status: **ACTIVE, 28 Oct 2026 (Epic 1 rows; updated for 09-architecture-decision
 Amended 2 Nov 2026 (PO decision 2 Nov 2026, BPA-44): `user_role_scope` removed; test users are the seven personas, access by group only.
 Amended 13 Nov 2026 (BPA-48; Epic 2, data model v0.7, SORs approved by Khitaba for the PO on 11 Nov 2026): nine rows added below the Epic 1 slice entities; eleven personas; project scope returns as `user_project`.
 Amended 24 Nov 2026 (BPA-77): the drawing row names `drawing.project_ref` (V8), so the drawing, reservation and cutting sheet tabs of Projects and master data can be limited to a project.
+Amended 2 Dec 2026 (BPA-122): twelve personas; `leadership` (GM / CFO) added to personas.yaml and `app_user`, both seeded projects (ASSUMPTION), read access to the dashboard only.
 Amended 25 Nov 2026 (BPA-83): the Epic 2 progress row names progress_period.reopened_by, reopened_at and reopen_reason (POC database).
 Owner: Faraz. Decision references (C, D) are in claude/06-epic1-decisions-draft.md; P1–P4 in claude/11-data-model.md §0.
 Column-level detail (types, constraints, SOR per column) is in claude/11-data-model.md (repo docs/data-model.md, 09 S16).
@@ -76,4 +77,4 @@ This matrix labels each **entity**. Column-level labels (including foreign-key c
 | D365 Document Control (drawing revisions) | In-app endpoint POST /api/v1/drawing-revisions publishing DrawingRevised (D41) | backend (API) |
 | Corporate email | Mailpit (catch-only; SMTP 1025, web 8025) (09 S8) | docker compose |
 | D365, P6, FMS master data | Repeatable Flyway seed R__seed_reference_data.sql; SOR per table via COMMENT ON TABLE (09 S16, S17); schema V1__baseline_schema.sql from docs/data-model.md | backend/src/main/resources/db/migration/ (09 L1) |
-| myPeople / identity for test users | personas.yaml → Camunda users and groups + app_user (+ user_project); eleven personas, username = group ID (09 S22; BPA-44, BPA-48) | backend config |
+| myPeople / identity for test users | personas.yaml → Camunda users and groups + app_user (+ user_project); twelve personas, username = group ID (09 S22; BPA-44, BPA-48, BPA-122) | backend config |

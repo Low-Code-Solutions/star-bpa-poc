@@ -63,10 +63,11 @@ Project and Claude Code use identical names. All file paths below are from the r
   e.g. BPA14_validNearMissStartsIncidentProcess
 
 ## Test users (personas)
-- Exactly eleven, one per Camunda group, username equal to the group ID. The seven of Epic 1: time-method-analyst,
+- Exactly twelve, one per Camunda group, username equal to the group ID. The seven of Epic 1: time-method-analyst,
   project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner (PO decision 2 Nov 2026,
   BPA-44). The four of Epic 2: timekeeper, production-supervisor, cost-controller, project-manager (E2-D1, Khitaba for the
-  PO, 10 Nov 2026; BPA-48). line-manager and hr-manager are not users: the HR route is parked with BPA-71 (11 Nov 2026).
+  PO, 10 Nov 2026; BPA-48). line-manager and hr-manager are not users: the HR route is parked with BPA-71 (11 Nov 2026). The twelfth, `leadership` (GM / CFO, one persona for both,
+  ASSUMPTION), may read the dashboard only (BPA-122, BPA-118; ADR 0005): every other call is 403.
 - Stories, Gherkin and tests use these usernames. Do not invent extra users (such as U-11 or pe.139); a story that
   genuinely needs a second user in one group raises it with the PO first.
 - No department scope: access to a task is by group only. The one scope is the project, held in `user_project`

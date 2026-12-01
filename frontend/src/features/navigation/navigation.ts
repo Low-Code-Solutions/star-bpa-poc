@@ -22,7 +22,7 @@ const MY_TASKS: MenuItem = { key: 'tasks', label: 'My tasks', to: '/tasks', icon
 /** The Leadership label for the tasks item (BPA-126 scenario 2); it scrolls to the Dashboard's Tasks pending section (BPA-127). */
 const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/#tasks-pending', icon: 'tasks' };
 
-/** The modules of each persona (Camunda group), after Dashboard and My tasks. The `leadership` group does not exist yet (C9, Q4). */
+/** The modules of each persona (Camunda group), after Dashboard and My tasks. The `leadership` group exists since BPA-122 (personas.yaml); its menu is stubbed in the tests. */
 const MODULES_OF: Record<string, ModuleKey[]> = {
   'time-method-analyst': ['wps', 'mh', 'projects'],
   'project-engineer': ['wps', 'projects'],

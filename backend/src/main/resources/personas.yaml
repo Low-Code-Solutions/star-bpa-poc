@@ -1,4 +1,4 @@
-# S22 personas (ADR 0005, 09 L9; PO decision 2 Nov 2026, BPA-44; E2-D1, BPA-48): eleven test users, one per S6 group, each with a
+# S22 personas (ADR 0005, 09 L9; PO decision 2 Nov 2026, BPA-44; E2-D1, BPA-48; BPA-122): twelve test users, one per S6 group, each with a
 # username equal to its Camunda group ID. Access is by group only. The only scope is `projects` (below, BPA-76 to BPA-79).
 # line-manager and hr-manager are not here: the HR route is parked with BPA-71 (D2, 11 Nov 2026).
 # Read only by the S22 persona sync, profiles local and showcase.
@@ -74,4 +74,12 @@ users:
     employeeRef: E9011
     email: project-manager@example.com
     groups: [project-manager]
+    projects: [PRJ-139, PRJ-140]
+  # BPA-122 (ASSUMPTION, no source names it): one persona for the GM and the CFO (MOM-2026-10-01 p4); it may read the dashboard only (ADR 0005, BPA-118), enforced by
+  # LeadershipScopeFilter. It has both seeded projects: the Leadership template shows all projects, and with none the portal shows "No project selected" (BPA-127).
+  - username: leadership
+    name: Synthetic Leadership (GM / CFO)
+    employeeRef: E9012
+    email: leadership@example.com
+    groups: [leadership]
     projects: [PRJ-139, PRJ-140]
