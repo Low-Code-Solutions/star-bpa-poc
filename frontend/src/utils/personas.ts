@@ -1,5 +1,5 @@
 /**
- * The eleven personas (docs/04; personas.yaml): a user's one Camunda group names the role. The display names, departments and initials are the ones the docs/ui-prototype
+ * The twelve personas (docs/04; personas.yaml): a user's one Camunda group names the role. The display names, departments and initials are the ones the docs/ui-prototype
  * templates show (ASSUMPTION: no source names them, docs/ui-screen-map.md Q7 and Q18). Unknown groups fall back to the group ID.
  */
 export type Persona = { name: string; department: string; initials: string };
@@ -16,6 +16,8 @@ export const PERSONAS: Record<string, Persona> = {
   'production-supervisor': { name: 'Production Supervisor', department: 'Production', initials: 'PS' },
   'project-manager': { name: 'Project Manager', department: 'Project Management', initials: 'PM' },
   'cost-controller': { name: 'Cost Controller', department: 'PCON', initials: 'CC' },
+  // BPA-122 (ASSUMPTION, no source names them): the GM / CFO persona.
+  leadership: { name: 'Leadership', department: 'Leadership', initials: 'LD' },
 };
 
 /** The persona of a session: the first of its groups that is a known persona, else the first group (or the username) as it is. */

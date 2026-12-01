@@ -263,7 +263,7 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 | C6 | Font | the guide's Inter, the prototype's Manrope, Nunito Sans and Telegraf, the repo's Barlow | **Decided by Ahsan 27 Nov: Manrope for headings and Nunito Sans for text, nothing else (section 10).** Telegraf and Avenir Next are not used (no licence question). Khitaba is asked to confirm (Q1) |
 | C7 | Status colours | the guide §2 (#B42318 / #8A6200 / #1F6B42) against U-D28 (#D64545 / #E0A100 / #2E8B57); the prototype uses both families (text and pill colours #B42318 / #8A6200 / #1F6B42, fills and dots #D64545 / #B88A00 / #2E9A5E) | **Decided by Ahsan 27 Nov: the prototype's colours (section 10).** Khitaba confirms against U-D28 (Q2) |
 | C8 | Test usernames | the Gherkin's `tk.user` … against docs/04 and `personas.yaml` (eleven, username = group) | map in tests (Q3) |
-| C9 | Leadership | BPA-126, BPA-131 and the prototype against `personas.yaml`; BPA-131's parent is BPA-117 | Q4 |
+| C9 | Leadership | BPA-126, BPA-131 and the prototype against `personas.yaml`; BPA-131's parent is BPA-117 | Q4; **the persona exists since BPA-122 (2 Dec 2026)**: group and user `leadership`, dashboard read access only; its Dashboard and pages are still the persona ones (Summary and Needs attention read tasks: 403) until BPA-118 |
 | C10 | Where the design docs live | Jira (`claude/`, SharePoint) against ADR 0015 (the repo is the master) | Q5 |
 | C11 | Styling rule | ADR 0017 and `frontend/CLAUDE.md` (Barlow, BPA-23 palette, "styling never changes a label") against the new design | Q6: amend ADR 0017 |
 | C12 | Sign-in texts | the repo (BPA-43: "Log in", "Log out", "Wrong username or password") against BPA-125 | Jira wins; the existing tests change |

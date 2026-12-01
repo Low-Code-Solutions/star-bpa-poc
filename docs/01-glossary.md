@@ -31,5 +31,10 @@ Status: DRAFT. Owner: Khitaba. Confirm entries marked (confirm); add process ter
 - ADR: architecture decision record.
 - Ready / Done: see 02-story-standard.
 
+## Personas
+The test users are in `personas.yaml` (one Camunda group each; the others are listed in 04-conventions).
+- leadership: STAR Leadership, the GM and the CFO as one persona (ASSUMPTION, BPA-122). Reads the dashboard only (`/api/v1/dashboard/*`, BPA-117); no task, upload,
+  approval or master-data access (ADR 0005).
+
 ## Slice-specific terms
 (Add after the workshop.)

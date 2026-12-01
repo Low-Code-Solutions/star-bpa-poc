@@ -18,6 +18,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -66,6 +67,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Error dispatches keep their own status instead of turning into a 401 for anonymous callers.
                         .requestMatchers("/error").permitAll()
+                        // BPA-122 (BPA-117, BPA-118): the dashboard reads are the leadership group's only; every other group is 403, also while no handler exists. The other direction (leadership
+                        // may call nothing else) is LeadershipScopeFilter.
+                        .requestMatchers("/api/v1/dashboard/**").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
                         .requestMatchers(HttpMethod.POST, "/api/v1/workpacks").hasAuthority(TIME_METHOD_ANALYST)
                         // BPA-72: the Work Packs list is read by every logged-in group (Jira decision 12 Nov 2026); read only, no project scope until BPA-79.
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()
@@ -127,6 +131,8 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfTokenRepository())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+                // BPA-122: a leadership-only user is refused everything but the shell reads and the dashboard; after the session is loaded, before the path rules
+                .addFilterAfter(new LeadershipScopeFilter(json), SecurityContextHolderFilter.class)
                 .securityContext(context -> context.securityContextRepository(securityContextRepository()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .requestCache(cache -> cache.disable())

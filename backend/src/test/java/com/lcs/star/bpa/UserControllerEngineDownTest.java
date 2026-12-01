@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
- * BPA-76, QA review: {@code GET /api/v1/users} reads the members of eleven Camunda groups, and a group Camunda cannot answer for must make the call a 503 with
+ * BPA-76, QA review: {@code GET /api/v1/users} reads the members of the twelve Camunda groups (eleven when written; BPA-122 added leadership), and a group Camunda cannot answer for must make the call a 503 with
  * the contract's problem text, never a list with a group missing. The controller alone is built (no database, no Camunda), with a group client that fails, so
  * the controller's own exception handler is what answers. The text is an ASSUMPTION (the contract's x-assumption: no story states it).
  */

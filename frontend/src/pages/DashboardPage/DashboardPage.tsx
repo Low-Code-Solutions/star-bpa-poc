@@ -17,6 +17,7 @@ import {
 import { useDashboardFilters } from '@/features/dashboard/DashboardFilters';
 import { sectionsFor, type SectionNumber } from '@/features/dashboard/sections';
 import { useMyProjects } from '@/features/projects';
+import { isLeadership } from '@/features/navigation/navigation';
 import { TasksPage } from '@/pages/TasksPage';
 import type { Api } from '@/services/apiClient';
 import { personaOf } from '@/utils/personas';
@@ -67,7 +68,8 @@ function DashboardBody({ api }: { api: Api }) {
       ) : (
         <div className="dashboard-sections">{sectionsFor(me.groups).map((n) => section[n])}</div>
       )}
-      <TasksPage api={api} />
+      {isLeadership(me.groups) ? null : <TasksPage api={api} />}{' '}
+      {/* BPA-122, BPA-118: leadership sees no task list, prints, alerts or upload; the backend refuses those reads */}
     </>
   );
 }

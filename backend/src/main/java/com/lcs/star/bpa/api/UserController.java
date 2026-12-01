@@ -54,7 +54,7 @@ public class UserController implements UsersApi {
         this.clock = clock;
     }
 
-    /** Each user with the groups Camunda says it is in: one member search per group (eleven), inverted. A search Camunda cannot answer is a 503, never a user with a group missing. */
+    /** Each user with the groups Camunda says it is in: one member search per group (twelve since BPA-122), inverted. A search Camunda cannot answer is a 503, never a user with a group missing. */
     @Override
     public ResponseEntity<List<PortalUser>> listPortalUsers() {
         Map<String, List<String>> groupsOf = new HashMap<>();

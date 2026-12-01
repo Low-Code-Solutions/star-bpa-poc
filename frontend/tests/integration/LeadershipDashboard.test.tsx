@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { App } from '@/App';
+
+// BPA-122 (option 2 of the PR discussion, 2 Dec 2026): the leadership persona may read the dashboard only, so the backend answers 403 for its tasks, Work Packs and notifications
+// (LeadershipScopeFilter). The persona Dashboard's Summary and Needs attention must not read them and must not show "We couldn't load your data". The Leadership Dashboard itself is
+// BPA-118. ASSUMPTION: the texts below (no source names them).
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const FORBIDDEN = ['/api/v1/tasks', '/api/v1/workpacks', '/api/v1/me/notifications'];
+let taskReadCalls: string[] = [];
+
+function open(group: string) {
+  taskReadCalls = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: Request) => {
+      const p = new URL(input.url).pathname;
+      if (p === '/api/v1/me') {
+        return json(200, { username: group, groups: [group] });
+      }
+      if (p === '/api/v1/business-date') {
+        return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
+      }
+      if (p === '/api/v1/me/projects') {
+        return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
+      }
+      if (FORBIDDEN.includes(p)) {
+        taskReadCalls.push(p);
+        if (group !== 'leadership') {
+          return json(200, []);
+        }
+        return json(403, {
+          status: 403,
+          title: 'Forbidden',
+          detail: 'Your groups do not allow this call, or the CSRF token is missing',
+        });
+      }
+      return json(200, []);
+    }),
+  );
+  window.history.pushState({}, '', '/');
+  render(<App />);
+}
+
+describe('BPA-122 leadership Dashboard', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('BPA122_leadershipSummaryAndNeedsAttentionShowNoError', async () => {
+    open('leadership');
+
+    const summary = await screen.findByRole('region', { name: 'Summary' });
+    const attention = await screen.findByRole('region', { name: 'Needs attention' });
+
+    expect(await within(summary).findByRole('button', { name: /My projects/ })).toBeInTheDocument();
+    expect(within(summary).getByText('No tasks for your role: Leadership reads the dashboard only.')).toBeInTheDocument();
+    expect(within(attention).getByText('No tasks for your role.')).toBeInTheDocument();
+    expect(screen.queryByText('We couldn’t load your data.')).not.toBeInTheDocument();
+    expect(within(summary).queryByRole('button', { name: /My open tasks/ })).not.toBeInTheDocument();
+  });
+
+  it('BPA122_leadershipDoesNotCallTheTaskWorkPackOrNotificationReads', async () => {
+    open('leadership');
+    await screen.findByRole('region', { name: 'Needs attention' });
+    await within(await screen.findByRole('region', { name: 'Summary' })).findByRole('button', { name: /My projects/ });
+
+    expect(taskReadCalls).toEqual([]);
+  });
+
+  // Guard (passes before the code): another persona still reads its tasks and shows its tiles.
+  it('BPA122_otherPersonasStillReadTheirTasks', async () => {
+    open('supervisor');
+
+    const summary = await screen.findByRole('region', { name: 'Summary' });
+    expect(await within(summary).findByRole('button', { name: /My open tasks/ })).toBeInTheDocument();
+    expect(taskReadCalls).toContain('/api/v1/tasks');
+  });
+});
