@@ -43,7 +43,7 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
       ) : null}
       {worker ? (
         <div className="dashboard-sections worker-detail">
-          <SectionPanel id="wd-summary" title="Hours summary" icon="clock" demo>
+          <SectionPanel id="wd-summary" title="Hours summary" icon="clock">
             <div className="kpi-grid">
               <KpiTile label="Approved hours" dot="#2E9A5E" value={`${approved} h`} sub="Signed off by the PPC Team" />
               <KpiTile
@@ -66,7 +66,7 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
               />
             </div>
           </SectionPanel>
-          <SectionPanel id="wd-worker" title="Worker · read only from myPeople" icon="user" demo>
+          <SectionPanel id="wd-worker" title="Worker · read only from myPeople" icon="user">
             <dl className="worker-facts">
               <dt>Badge No.</dt>
               <dd>{worker.badgeNo}</dd>
@@ -80,7 +80,7 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
               <dd>{worker.department}</dd>
             </dl>
           </SectionPanel>
-          <SectionPanel id="wd-hours" title="Hours by Work Pack and phase" icon="chart" demo>
+          <SectionPanel id="wd-hours" title="Hours by Work Pack and phase" icon="chart">
             <ListTable
               label="Hours by Work Pack and phase"
               columns={['Work Pack', 'Project', 'Phase', 'Approved', 'In approval']}
@@ -91,7 +91,7 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
               empty={NO_HOURS}
             />
           </SectionPanel>
-          <SectionPanel id="wd-sheets" title="Time sheets" icon="clock" demo>
+          <SectionPanel id="wd-sheets" title="Time sheets" icon="clock">
             <ListTable
               label="Time sheets"
               columns={['Time sheet', 'Work date', 'Work Pack', 'Phase', 'Hours', 'Status']}

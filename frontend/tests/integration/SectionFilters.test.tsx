@@ -96,7 +96,7 @@ function open(group: string, path = '/') {
           ],
         });
       }
-      if (p === '/mock/api/v1/me/dashboard/manpower') {
+      if (p === '/api/v1/me/dashboard/manpower') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',

@@ -520,7 +520,6 @@ export function ManpowerSection() {
       title="Manpower"
       subtitle="Workers who booked hours on your Work Packs in the selected dates."
       icon="user"
-      demo
       actions={
         d ? (
           <SectionFilter

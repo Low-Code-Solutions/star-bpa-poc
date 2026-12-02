@@ -12,7 +12,9 @@ import com.lcs.star.bpa.api.generated.model.DashboardWorker;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkers;
 import com.lcs.star.bpa.dashboard.DashboardRange;
 import com.lcs.star.bpa.dashboard.DashboardService;
+import com.lcs.star.bpa.dashboard.DashboardWorkerService;
 import com.lcs.star.bpa.scope.ProjectNotAssignedException;
+import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +27,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -36,10 +39,12 @@ public class DashboardController implements DashboardApi {
 
     private final DashboardRange range;
     private final DashboardService service;
+    private final DashboardWorkerService workers;
 
-    public DashboardController(DashboardRange range, DashboardService service) {
+    public DashboardController(DashboardRange range, DashboardService service, DashboardWorkerService workers) {
         this.range = range;
         this.service = service;
+        this.workers = workers;
     }
 
     @Override
@@ -58,12 +63,23 @@ public class DashboardController implements DashboardApi {
         return ResponseEntity.ok(service.workPackHours(range.resolve(user().getName(), from, to, project)));
     }
 
-    // --- not built yet: BPA-141 (manpower, workers), BPA-142 (time-sheets), BPA-143 (projects) -------------------------------------
-
+    // BPA-141: the Worker reads
     @Override
     public ResponseEntity<DashboardManpower> getDashboardManpower(LocalDate from, LocalDate to, List<String> project) {
-        throw notBuilt();
+        return ResponseEntity.ok(workers.manpower(range.resolve(user().getName(), from, to, project)));
     }
+
+    @Override
+    public ResponseEntity<DashboardWorkers> listDashboardWorkers(LocalDate from, LocalDate to, List<String> project) {
+        return ResponseEntity.ok(workers.workers(range.resolve(user().getName(), from, to, project)));
+    }
+
+    @Override
+    public ResponseEntity<DashboardWorker> getDashboardWorker(String badgeNo) {
+        return ResponseEntity.ok(workers.worker(user().getName(), badgeNo));
+    }
+
+    // --- not built yet: BPA-142 (time-sheets), BPA-143 (projects) -------------------------------------
 
     @Override
     public ResponseEntity<DashboardProject> getDashboardProject(String projectRef) {
@@ -76,17 +92,7 @@ public class DashboardController implements DashboardApi {
     }
 
     @Override
-    public ResponseEntity<DashboardWorker> getDashboardWorker(String badgeNo) {
-        throw notBuilt();
-    }
-
-    @Override
     public ResponseEntity<DashboardProjects> listDashboardProjects() {
-        throw notBuilt();
-    }
-
-    @Override
-    public ResponseEntity<DashboardWorkers> listDashboardWorkers(LocalDate from, LocalDate to, List<String> project) {
         throw notBuilt();
     }
 
@@ -100,6 +106,15 @@ public class DashboardController implements DashboardApi {
 
     private static Set<String> groups(Authentication user) {
         return user.getAuthorities().stream().map(a -> a.getAuthority()).collect(Collectors.toSet());
+    }
+
+    /**
+     * A Badge No. outside the contract's pattern is no Worker (ASSUMPTION of BPA-141: the contract lists no 400 for the detail). Only {@code badgeNo} carries a constraint on this controller; give any
+     * later constraint on another parameter its own handler, or this one would answer it with "Worker not found".
+     */
+    @ExceptionHandler({ConstraintViolationException.class, HandlerMethodValidationException.class})
+    ResponseEntity<ProblemDetail> badBadge(Exception e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Worker not found"));
     }
 
     @ExceptionHandler(ProjectNotAssignedException.class)

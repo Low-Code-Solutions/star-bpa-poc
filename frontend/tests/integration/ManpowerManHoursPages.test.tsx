@@ -70,7 +70,7 @@ function open(group: string, path: string, stubs: Stubs = {}) {
       if (p === '/api/v1/me/dashboard/work-pack-hours') {
         return stubs.hours ? stubs.hours() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORK_PACK_HOURS });
       }
-      if (p === '/mock/api/v1/me/dashboard/workers') {
+      if (p === '/api/v1/me/dashboard/workers') {
         return stubs.workers ? stubs.workers() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORKERS });
       }
       if (p === '/api/v1/me/dashboard/man-hours') {
@@ -87,7 +87,7 @@ function open(group: string, path: string, stubs: Stubs = {}) {
           ],
         });
       }
-      if (p === '/mock/api/v1/me/dashboard/manpower') {
+      if (p === '/api/v1/me/dashboard/manpower') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -196,7 +196,9 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
     expect(within(hoursTable).queryByText('Demo data')).not.toBeInTheDocument();
     cleanup();
     open('supervisor', '/manpower');
-    expect(await within(await region('Workers')).findByText('Demo data')).toBeInTheDocument();
+    const workersTable = await region('Workers');
+    expect(await within(workersTable).findByRole('table')).toBeInTheDocument();
+    expect(within(workersTable).queryByText('Demo data')).not.toBeInTheDocument(); // BPA-141 (changed): read from the backend now
   });
 
   it('BPA136_theDifferenceIsActualMinusEarned', async () => {

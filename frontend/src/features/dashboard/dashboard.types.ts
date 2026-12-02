@@ -1,5 +1,8 @@
 import type {
   DashboardManHours,
+  DashboardManpower,
+  DashboardWorker,
+  DashboardWorkers,
   DashboardRoleCard,
   DashboardStatusColumn,
   DashboardWork,
@@ -14,17 +17,8 @@ export type RoleCard = DashboardRoleCard;
 export type StatusColumn = DashboardStatusColumn;
 export type { DashboardWork, DashboardManHours };
 
-export type PositionRow = { position: string; directHire: number; rental: number };
-
-export type DashboardManpower = {
-  from: string;
-  to: string;
-  workers: number;
-  directHire: number;
-  rental: number;
-  onLeave?: number;
-  positions?: PositionRow[];
-};
+export type { DashboardManpower };
+export type PositionRow = NonNullable<DashboardManpower['positions']>[number];
 
 /** One time sheet of the demo "Time sheets" block (BPA-130). Its Yard Supervisor has no source in the POC: demo data only. */
 export type TimeSheetRow = {
@@ -42,45 +36,11 @@ export type DashboardTimeSheets = { from: string; to: string; yardSupervisors: s
 
 export type { DashboardWorkPackHours };
 
-/** One Worker of the Manpower table (BPA-136). Workers are myPeople data and no read exists: demo data only. The row carries the number of Work Packs, never their list. */
-export type WorkerRow = {
-  badgeNo: string;
-  name: string;
-  position: string;
-  employeeType: string;
-  workpackCount: number;
-  hours: number;
-  onLeave: boolean;
-};
-export type DashboardWorkers = { from: string; to: string; rows: WorkerRow[] };
-
-/** One line of "Hours by Work Pack and phase" on the Worker detail (BPA-133): approved hours and the hours still in approval (plan section 4). */
-export type WorkerHoursRow = {
-  workpackNumber: string;
-  projectRef: string;
-  phase: string;
-  approvedHours: number;
-  inApprovalHours: number;
-};
-export type WorkerTimeSheetRow = {
-  id: string;
-  workDate: string;
-  workpackNumber: string;
-  phase: string;
-  hours: number;
-  status: string;
-};
-/** The Worker detail (BPA-133): myPeople fields (read-only copy), leave today and the Worker's hours and time sheet lines. WireMock demo data: no endpoint reads a Worker (C20). */
-export type DashboardWorker = {
-  badgeNo: string;
-  name: string;
-  position: string;
-  employeeType: string;
-  department: string;
-  onLeave: boolean;
-  hours: WorkerHoursRow[];
-  timeSheets: WorkerTimeSheetRow[];
-};
+export type { DashboardWorkers, DashboardWorker };
+/** One Worker of the Workers table: the generated row (the number of Work Packs, never their list). */
+export type WorkerRow = DashboardWorkers['rows'][number];
+export type WorkerHoursRow = DashboardWorker['hours'][number];
+export type WorkerTimeSheetRow = DashboardWorker['timeSheets'][number];
 
 /** One row of the Leadership Project list (BPA-131; 02-Leadership-dashboard.html, the Project list). WireMock demo data: no project read exists (C20). `health` has no rule and no source: the stub carries the text. */
 export type ProjectListRow = {
@@ -206,11 +166,6 @@ type Get<T> = {
   requestBody?: never;
   responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': T } } };
 };
-type GetWorker = {
-  parameters: { query: { badgeNo: string }; header?: never; path?: never; cookie?: never };
-  requestBody?: never;
-  responses: { 200: { headers: Record<string, unknown>; content: { 'application/json': DashboardWorker } } };
-};
 type GetProject = {
   parameters: { query: { projectRef: string }; header?: never; path?: never; cookie?: never };
   requestBody?: never;
@@ -230,10 +185,7 @@ type PathItem<T> = {
 
 /** The `paths` of the mock client (openapi-fetch). */
 export interface DashboardPaths {
-  '/api/v1/me/dashboard/manpower': PathItem<DashboardManpower>;
   '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
-  '/api/v1/me/dashboard/workers': PathItem<DashboardWorkers>;
-  '/api/v1/me/dashboard/worker': Omit<PathItem<DashboardWorker>, 'get'> & { get: GetWorker };
   '/api/v1/me/dashboard/projects': PathItem<DashboardProjects>;
   '/api/v1/me/dashboard/project': Omit<PathItem<DashboardProject>, 'get'> & { get: GetProject };
 }

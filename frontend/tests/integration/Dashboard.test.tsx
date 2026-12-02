@@ -299,8 +299,7 @@ describe('BPA-127 role dashboard', () => {
     open('ppc-team');
     await screen.findByRole('region', { name: 'Where is work waiting?' });
 
-    // BPA-140 (changed): the work, man-hours and Work Pack hours reads are real, so their sections have no chip; Manpower still reads WireMock
-    expect(await within(section('Manpower')).findAllByText('Demo data')).not.toHaveLength(0);
+    // BPA-140, BPA-141 (changed): the work, man-hours, Work Pack hours and Manpower reads are real, so their sections have no chip
     for (const title of [
       'Summary',
       'Needs attention',
@@ -309,6 +308,7 @@ describe('BPA-127 role dashboard', () => {
       'Tasks pending',
       'Man-hours and progress',
       'Man-hours by phase',
+      'Manpower',
     ]) {
       expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument();
     }
