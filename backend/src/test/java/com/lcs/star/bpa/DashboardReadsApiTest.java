@@ -225,7 +225,7 @@ class DashboardReadsApiTest {
         assertThat(status("production-planner", WORK + "?" + RANGE + "&project=PRJ-140")).isEqualTo(403);
         assertThat(status("production-planner", WPH + "?" + RANGE + "&project=PRJ-139&project=PRJ-140")).isEqualTo(403);
         assertThat(ok("production-planner", MAN + "?" + RANGE).path("actualHours").asDouble()).as("with no project parameter the figures exclude PRJ-140").isEqualTo(40.0);
-        assertThat(ok("production-planner", MAN + "?" + RANGE + "&project=PRJ-139").path("workpacks").asInt()).isEqualTo(6);
+        assertThat(ok("production-planner", MAN + "?" + RANGE + "&project=PRJ-139").path("workpacks").asInt()).as("PRJ-139 only: 2 Released, 5 In Progress, 1 Completed").isEqualTo(8);
     }
 
     @Test

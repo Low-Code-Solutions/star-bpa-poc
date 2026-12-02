@@ -72,6 +72,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/dashboard/**").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
                         // BPA-139 (BPA-138 contract): the Leadership Project list and page are the leadership group's only; every other group is 403 on them, also while no handler exists (BPA-143).
                         .requestMatchers("/api/v1/me/dashboard/projects", "/api/v1/me/dashboard/projects/*").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
+                        // BPA-140 (BPA-138 contract x-groups): the Work Pack counts are read by every group that may use the dashboard (leadership is refused by LeadershipScopeFilter); the two
+                        // hours reads by the nine groups below, so project-engineer and production-team are 403.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/work").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/work-pack-hours")
+                                .hasAnyAuthority("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team",
+                                        "project-manager", "cost-controller")
                         .requestMatchers(HttpMethod.POST, "/api/v1/workpacks").hasAuthority(TIME_METHOD_ANALYST)
                         // BPA-72: the Work Packs list is read by every logged-in group (Jira decision 12 Nov 2026); read only, no project scope until BPA-79.
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()
