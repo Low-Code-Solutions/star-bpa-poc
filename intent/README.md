@@ -28,7 +28,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-136](BPA-124-portal-ui-and-navigation/plans/BPA-136.md) | A persona can see Manpower and Man-hours like the dashboard | Closed (1 Dec 2026) |
 | [BPA-137](BPA-124-portal-ui-and-navigation/plans/BPA-137.md) | Any user sees clear loading, no-data and error states | Closed (30 Nov 2026) |
 | [BPA-138](BPA-124-portal-ui-and-navigation/plans/BPA-138.md) | [Portal user] can see dashboard figures calculated from the POC data (umbrella: plan and contract) | Draft |
-| [BPA-139](BPA-124-portal-ui-and-navigation/plans/BPA-139.md) | [Portal user] can rely on the dashboard foundation: tables, demo seed and generated types (S1 of BPA-138) | Approved (Ahsan, 2 Dec 2026, in plan mode) |
+| [BPA-139](BPA-124-portal-ui-and-navigation/plans/BPA-139.md) | [Portal user] can rely on the dashboard foundation: tables, demo seed and generated types (S1 of BPA-138) | Closed (2 Dec 2026) |
 
 ## BPA-17-claude-setup
 

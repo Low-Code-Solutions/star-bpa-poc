@@ -109,7 +109,7 @@ tests and in the showcase.
   09 L5) and the S22 job no longer writes it. Test users are named exactly as the persona IDs
   (04-conventions). Jira BPA-15, BPA-16 and BPA-26 were updated the same day.
 - **Amended 13 Nov 2026 (BPA-48; E2-D1, Khitaba for the PO, 10 Nov 2026; HR route parked 11 Nov 2026):** Epic 2 adds four personas, so
-  `personas.yaml` lists **eleven** users, one per Camunda group, username equal to the group ID: `timekeeper`, `production-supervisor`,
+  `personas.yaml` listed **eleven** users then (twelve since 2 Dec 2026: see the last item below), one per Camunda group, username equal to the group ID: `timekeeper`, `production-supervisor`,
   `cost-controller`, `project-manager` (employeeRef E9008 to E9011) beside the seven above. `line-manager` and `hr-manager` are not
   added: the HR approval route is parked with BPA-71. Access to a task is still by group only. **Project scope returns in one narrow
   form:** the table `user_project` (username, project_ref; POC database, ASSUMPTION; data model v0.7 section 13) holds which projects a
