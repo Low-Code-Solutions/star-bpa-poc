@@ -147,3 +147,13 @@ app:
   # so STAR can change it without a code change. Passed to Decision_HoursWithinBudget as dailyHoursLimit at save and at send. 16 is an ASSUMPTION
   # (FRD-5-12 §5.12.5.2 #7 says "e.g., 16h", E2-D6).
   daily-hours-limit: 16
+
+# BPA-139 (S1 of BPA-138): the demo seed for the dashboard (classpath:db/demo: Work Packs WP-9xxxxx, hours, progress, the three V10 tables) is loaded ONLY with the profiles local and
+# showcase. Every other profile, the tests and a production-like run keep Flyway's default location (classpath:db/migration), so no demo row can reach them.
+---
+spring:
+  config:
+    activate:
+      on-profile: "local | showcase"
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo

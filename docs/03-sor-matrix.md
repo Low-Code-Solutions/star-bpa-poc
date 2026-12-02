@@ -5,6 +5,7 @@ Amended 2 Nov 2026 (PO decision 2 Nov 2026, BPA-44): `user_role_scope` removed; 
 Amended 13 Nov 2026 (BPA-48; Epic 2, data model v0.7, SORs approved by Khitaba for the PO on 11 Nov 2026): nine rows added below the Epic 1 slice entities; eleven personas; project scope returns as `user_project`.
 Amended 24 Nov 2026 (BPA-77): the drawing row names `drawing.project_ref` (V8), so the drawing, reservation and cutting sheet tabs of Projects and master data can be limited to a project.
 Amended 25 Nov 2026 (BPA-83): the Epic 2 progress row names progress_period.reopened_by, reopened_at and reopen_reason (POC database).
+Amended 2 Dec 2026 (BPA-139, S1 of BPA-138): three seeded copies added below the Epic 2 rows (project info, activity plan week, yard), each an ASSUMPTION of the BPA-138 plan; Position is `worker.role` (docs/data-model.md corrected).
 Amended 2 Dec 2026 (BPA-122): twelve personas; `leadership` (GM / CFO) added to personas.yaml and `app_user`, both seeded projects (ASSUMPTION), read access to the dashboard only.
 Owner: Faraz. Decision references (C, D) are in claude/06-epic1-decisions-draft.md; P1–P4 in claude/11-data-model.md §0.
 Column-level detail (types, constraints, SOR per column) is in claude/11-data-model.md (repo docs/data-model.md, 09 S16).
@@ -49,6 +50,9 @@ This matrix labels each **entity**. Column-level labels (including foreign-key c
 | Worker HR fields: Employee ID, Department, Category, Work Location, Grade, Aramco ID (Epic 2) | worker.employee_id and five more | myPeople (FRD-5-2 names D365 HR, C14) | Reference (seeded copy, synthetic) | n/a in POC | E2 delta §1A |
 | Worker approved leave (Epic 2) | worker_leave | myPeople **(ASSUMPTION)** | Reference (seeded copy, synthetic) | n/a in POC | E2 delta Add. 5 |
 | User-to-project assignment (Epic 2) | user_project | POC database **(ASSUMPTION)**: no STAR system holds portal access scope | Write (PPC Team, BPA-76); seeded by the persona sync | n/a | E2 delta Add. 5 |
+| Project name, stage and health (BPA-138; health is stored text, never computed) | project_info (project_ref, name, stage, health) | D365 F&O Project Management **(ASSUMPTION)** | Reference (seeded copy) | Real-time | BPA-138 plan 3.2 |
+| Planned hours per activity and week (BPA-138) | activity_plan_week (activity_ref, week_ending, planned_hours) | P6 via D365 PMS **(ASSUMPTION)** | Reference (seeded copy) | Batch (PMS upload, later) | BPA-138 plan 3.2; no spread derived |
+| Yard and its supervisor (BPA-138) | yard (work_location, supervisor_employee_ref, supervisor_name) | myPeople **(ASSUMPTION; or FMS)** | Reference (seeded copy) | Lookup by ID | BPA-138 plan 3.2 |
 | CBS open/closed block per type (Epic 2) | cbs_block | POC master data (real: D365 F&O Cost Control Report) | Reference (seeded) | Real-time (internal D365) | E2 delta §4.3 |
 
 ## POC-mastered data

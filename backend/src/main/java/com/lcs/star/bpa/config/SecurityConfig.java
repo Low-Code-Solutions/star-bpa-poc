@@ -70,6 +70,8 @@ public class SecurityConfig {
                         // BPA-122 (BPA-117, BPA-118): the dashboard reads are the leadership group's only; every other group is 403, also while no handler exists. The other direction (leadership
                         // may call nothing else) is LeadershipScopeFilter.
                         .requestMatchers("/api/v1/dashboard/**").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
+                        // BPA-139 (BPA-138 contract): the Leadership Project list and page are the leadership group's only; every other group is 403 on them, also while no handler exists (BPA-143).
+                        .requestMatchers("/api/v1/me/dashboard/projects", "/api/v1/me/dashboard/projects/*").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
                         .requestMatchers(HttpMethod.POST, "/api/v1/workpacks").hasAuthority(TIME_METHOD_ANALYST)
                         // BPA-72: the Work Packs list is read by every logged-in group (Jira decision 12 Nov 2026); read only, no project scope until BPA-79.
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()

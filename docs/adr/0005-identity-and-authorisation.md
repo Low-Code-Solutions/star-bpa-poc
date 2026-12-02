@@ -5,6 +5,8 @@
 - Deciders: Ahsan (Build Lead), Usama (Lead Developer) for the 27 Oct rows; Faraz with Ahsan/Usama for
   S25-S27; Faraz for S28 and S29
 - Informed: Khitaba (BA)
+- Amended: 2026-12-02 (BPA-122, BPA-139; decision of Ahsan, Build Lead, 2 Dec 2026): twelve personas (`leadership`, GM / CFO, one persona for both: ASSUMPTION); a leadership-only user may read
+  the dashboard only (deny by default, `LeadershipScopeFilter`). See the last item under Consequences.
 - Amended: 2026-11-13 (BPA-48; E2-D1, Khitaba for the PO, 10 and 11 Nov 2026): eleven personas; project scope returns as `user_project`.
   See the last item under Consequences.
 - Amended: 2026-11-02 (PO decision 2 Nov 2026, BPA-44; approved by Ahsan on behalf of Faraz): seven personas, access by
@@ -116,6 +118,15 @@ tests and in the showcase.
   scope and no `user_role_scope` table. **Restart behaviour (ASSUMPTION):** the sync gives a persona its projects only while that user has no
   `user_project` row, so a project the PPC Team removed in the portal is not brought back by a restart; if every project of a user was removed,
   the next start seeds that user again.
+- **Amended 2 Dec 2026 (BPA-122, BPA-139; decision of Ahsan, Build Lead):** a twelfth persona, `leadership` (employeeRef E9012, both seeded projects: ASSUMPTION), so `personas.yaml` lists
+  **twelve** users, one per Camunda group. **A user whose only known group is `leadership` may read the dashboard and nothing else:** a filter (`LeadershipScopeFilter`, after the session is
+  loaded and before the path rules) answers 403 to every call that is not on its allow-list, so a path added later is refused without a rule (the per-group rules alone leave every
+  `authenticated()` path, such as the Work Packs reads, master data and the task list, open to any logged-in user). The allow-list is: `GET /api/v1/me`, `/api/v1/business-date` and
+  `/api/v1/me/projects` (the portal cannot sign in or pick a project without them; ASSUMPTION), `POST /api/v1/auth/login` and `/logout`, `GET /api/v1/dashboard/**` (BPA-117; no handler yet)
+  and, since BPA-139, `GET /api/v1/me/dashboard/projects` and `GET /api/v1/me/dashboard/projects/{projectRef}` (the Leadership Project list and page, BPA-143), exactly, with one path segment, no
+  trailing slash and case-exact. A leadership user who is also in another group the app knows is left to that group's rules; a group the app does not know (an admin group) does not lift the
+  restriction. The two `/api/v1/me/dashboard/projects` paths and `/api/v1/dashboard/**` are `leadership`'s only: every other group is 403 on them. The other six `/api/v1/me/dashboard/*`
+  reads (BPA-138 contract) are not on the allow-list, so `leadership` is refused them; its own dashboard reads are BPA-117's.
 
 ## Sources
 
