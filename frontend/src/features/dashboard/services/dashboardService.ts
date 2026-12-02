@@ -20,7 +20,7 @@ export const SOURCES = {
   work: 'api',
   manHours: 'api',
   manpower: 'api',
-  timeSheets: 'mock',
+  timeSheets: 'api',
   workPackHours: 'api',
   workers: 'api',
   worker: 'api',
@@ -74,12 +74,9 @@ export async function listNotifications(api: Api): Promise<Notification[]> {
   return Array.isArray(data) ? data : [];
 }
 
-/** GET /api/v1/me/dashboard/time-sheets (draft, demo): the time sheets of the Time sheets block with their Yard Supervisor, status and phase (BPA-130). */
-export function getDashboardTimeSheets(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardTimeSheets> {
-  return read(
-    () => mock.GET('/api/v1/me/dashboard/time-sheets', { params: { query }, headers: headers(persona) }),
-    'The time sheets',
-  );
+/** GET /api/v1/me/dashboard/time-sheets (BPA-142, real): the time sheet lines of the Time sheets block with their stage and Yard Supervisor (BPA-130). */
+export function getDashboardTimeSheets(api: Api, query: DashboardQuery): Promise<DashboardTimeSheets> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/time-sheets', { params: { query } }), 'The time sheets');
 }
 
 /** GET /api/v1/me/dashboard/work-pack-hours (BPA-140, real): the Work Packs of the Man-hours table with their phases and hours. */

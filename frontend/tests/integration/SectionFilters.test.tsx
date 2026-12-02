@@ -79,7 +79,7 @@ function open(group: string, path = '/') {
           rows.filter((r) => !status || r.status === status),
         );
       }
-      if (p === '/mock/api/v1/me/dashboard/time-sheets') {
+      if (p === '/api/v1/me/dashboard/time-sheets') {
         return json(200, { from: '2026-11-13', to: '2026-11-19', yardSupervisors: YARD_SUPERVISORS, rows: TIME_SHEETS });
       }
       if (p === '/api/v1/me/dashboard/man-hours') {
@@ -310,10 +310,12 @@ describe('BPA-130 section filters', () => {
     expect(pill(await region('Man-hours and progress'))).toHaveAccessibleName('Filter (1)');
   });
 
-  it('BPA130_theTimeSheetsBlockSaysDemoData', async () => {
+  it('BPA130_theTimeSheetsBlockSaysNoDemoData', async () => {
+    // BPA-142 (changed from "says Demo data", approved in plan BPA-142 section 0): the Time sheets block is read from the backend now
     open('timekeeper', '/timesheets');
 
     const sheets = await region('Time sheets');
-    expect(await within(sheets).findByText('Demo data')).toBeInTheDocument();
+    expect(await within(sheets).findByRole('table')).toBeInTheDocument();
+    expect(within(sheets).queryByText('Demo data')).not.toBeInTheDocument();
   });
 });
