@@ -78,6 +78,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/work-pack-hours")
                                 .hasAnyAuthority("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team",
                                         "project-manager", "cost-controller")
+                        // BPA-142 (BPA-138 contract x-groups): the Time sheets block is the five sheets groups below; the rest (and leadership, by its filter) are 403.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/time-sheets").hasAnyAuthority("production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team")
                         // BPA-141 (BPA-138 contract x-groups): Manpower, the Workers list and the Worker page are the seven groups below; the rest (and leadership, by its filter) are 403.
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/manpower", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/*")
                                 .hasAnyAuthority("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager")

@@ -12,6 +12,7 @@ import com.lcs.star.bpa.api.generated.model.DashboardWorker;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkers;
 import com.lcs.star.bpa.dashboard.DashboardRange;
 import com.lcs.star.bpa.dashboard.DashboardService;
+import com.lcs.star.bpa.dashboard.DashboardTimeSheetService;
 import com.lcs.star.bpa.dashboard.DashboardWorkerService;
 import com.lcs.star.bpa.scope.ProjectNotAssignedException;
 import jakarta.validation.ConstraintViolationException;
@@ -40,11 +41,13 @@ public class DashboardController implements DashboardApi {
     private final DashboardRange range;
     private final DashboardService service;
     private final DashboardWorkerService workers;
+    private final DashboardTimeSheetService sheets;
 
-    public DashboardController(DashboardRange range, DashboardService service, DashboardWorkerService workers) {
+    public DashboardController(DashboardRange range, DashboardService service, DashboardWorkerService workers, DashboardTimeSheetService sheets) {
         this.range = range;
         this.service = service;
         this.workers = workers;
+        this.sheets = sheets;
     }
 
     @Override
@@ -79,15 +82,16 @@ public class DashboardController implements DashboardApi {
         return ResponseEntity.ok(workers.worker(user().getName(), badgeNo));
     }
 
-    // --- not built yet: BPA-142 (time-sheets), BPA-143 (projects) -------------------------------------
+    // BPA-142: the Time sheets block
+    @Override
+    public ResponseEntity<DashboardTimeSheets> getDashboardTimeSheets(LocalDate from, LocalDate to, List<String> project) {
+        return ResponseEntity.ok(sheets.timeSheets(range.resolve(user().getName(), from, to, project)));
+    }
+
+    // --- not built yet: BPA-143 (projects) -------------------------------------
 
     @Override
     public ResponseEntity<DashboardProject> getDashboardProject(String projectRef) {
-        throw notBuilt();
-    }
-
-    @Override
-    public ResponseEntity<DashboardTimeSheets> getDashboardTimeSheets(LocalDate from, LocalDate to, List<String> project) {
         throw notBuilt();
     }
 
