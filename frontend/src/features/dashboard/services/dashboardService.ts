@@ -19,11 +19,11 @@ import type {
 export const SOURCES = {
   work: 'api',
   manHours: 'api',
-  manpower: 'mock',
+  manpower: 'api',
   timeSheets: 'mock',
   workPackHours: 'api',
-  workers: 'mock',
-  worker: 'mock',
+  workers: 'api',
+  worker: 'api',
   projects: 'mock',
   project: 'mock',
 } as const;
@@ -60,9 +60,9 @@ export function getDashboardManHours(api: Api, query: DashboardQuery): Promise<D
   return readApi(() => api.GET('/api/v1/me/dashboard/man-hours', { params: { query } }), 'The man-hours');
 }
 
-/** GET /api/v1/me/dashboard/manpower (draft). */
-export function getDashboardManpower(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardManpower> {
-  return read(() => mock.GET('/api/v1/me/dashboard/manpower', { params: { query }, headers: headers(persona) }), 'The manpower');
+/** GET /api/v1/me/dashboard/manpower (BPA-141, real). */
+export function getDashboardManpower(api: Api, query: DashboardQuery): Promise<DashboardManpower> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/manpower', { params: { query } }), 'The manpower');
 }
 
 /** GET /api/v1/me/notifications (BPA-16, BPA-74): the user's notices; a failed call throws. */
@@ -87,21 +87,18 @@ export function getDashboardWorkPackHours(api: Api, query: DashboardQuery): Prom
   return readApi(() => api.GET('/api/v1/me/dashboard/work-pack-hours', { params: { query } }), 'The Work Pack hours');
 }
 
-/** GET /api/v1/me/dashboard/workers (draft, demo): the Workers of the Manpower table, each with the number of Work Packs (BPA-136). */
-export function getDashboardWorkers(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardWorkers> {
-  return read(() => mock.GET('/api/v1/me/dashboard/workers', { params: { query }, headers: headers(persona) }), 'The workers');
+/** GET /api/v1/me/dashboard/workers (BPA-141, real): the Workers of the Manpower table, each with the number of Work Packs. */
+export function getDashboardWorkers(api: Api, query: DashboardQuery): Promise<DashboardWorkers> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/workers', { params: { query } }), 'The workers');
 }
 
-/** GET /api/v1/me/dashboard/worker?badgeNo= (draft, demo): one Worker's detail (BPA-133). The read takes the badge number only: a detail ignores the dates, the projects and the section filters (U-D92). A 404 is "Worker not found". */
-export async function getDashboardWorker(mock: MockApi, persona: string, badgeNo: string): Promise<DashboardWorker | null> {
-  if (!MOCK_ENABLED) {
-    throw new Error('The demo data is switched off');
-  }
-  const { data, response } = await mock.GET('/api/v1/me/dashboard/worker', {
-    params: { query: { badgeNo } },
-    headers: headers(persona),
-  });
-  if (response.status === 404) {
+/**
+ * GET /api/v1/me/dashboard/workers/{badgeNo} (BPA-141, real): one Worker's detail. It takes the badge number only: a detail ignores the dates, the projects and the section filters (U-D92).
+ * 404 (no such Worker) and 403 (no hours in the user's projects) are both "no Worker of yours": null. A wrong group never gets here (the route is guarded, the backend answers 403 to it too).
+ */
+export async function getDashboardWorker(api: Api, badgeNo: string): Promise<DashboardWorker | null> {
+  const { data, response } = await api.GET('/api/v1/me/dashboard/workers/{badgeNo}', { params: { path: { badgeNo } } });
+  if (response.status === 404 || response.status === 403) {
     return null;
   }
   if (!response.ok || !data) {

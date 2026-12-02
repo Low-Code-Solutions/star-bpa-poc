@@ -45,6 +45,7 @@ export function WorkersTable() {
       searchLabel="Search Workers"
       query={read}
       items={items}
+      demo={false}
     />
   );
 }

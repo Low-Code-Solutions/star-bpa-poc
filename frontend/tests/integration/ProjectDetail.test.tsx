@@ -207,9 +207,9 @@ function open(group: string, path: string, stubs: Stubs = {}) {
         }
         return ref === 'PRJ-142' ? json(200, NOT_LIVE) : ref === 'PRJ-139' ? json(200, LIVE) : json(404, {});
       }
-      if (p === '/mock/api/v1/me/dashboard/worker') {
+      if (p.startsWith('/api/v1/me/dashboard/workers/')) {
         return json(200, {
-          badgeNo: url.searchParams.get('badgeNo'),
+          badgeNo: p.slice('/api/v1/me/dashboard/workers/'.length),
           name: 'Worker E3001',
           position: 'Welder',
           employeeType: 'Direct Hire',

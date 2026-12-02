@@ -77,18 +77,18 @@ function open(group: string, path: string, stubs: Stubs = {}, state?: unknown) {
       if (p === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }]);
       }
-      if (p === '/mock/api/v1/me/dashboard/worker') {
+      if (p.startsWith('/api/v1/me/dashboard/workers/')) {
         workerReads.push(url);
-        const badge = url.searchParams.get('badgeNo') ?? '';
+        const badge = p.slice('/api/v1/me/dashboard/workers/'.length);
         if (stubs.worker) {
           return stubs.worker(badge);
         }
         return badge === 'E10406' ? json(200, LEAVE_WORKER) : json(200, { ...WORKER, badgeNo: badge, name: `Worker ${badge}` });
       }
-      if (p === '/mock/api/v1/me/dashboard/workers') {
+      if (p === '/api/v1/me/dashboard/workers') {
         return json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORKERS_LIST });
       }
-      if (p === '/mock/api/v1/me/dashboard/manpower') {
+      if (p === '/api/v1/me/dashboard/manpower') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -175,7 +175,8 @@ describe('BPA-133 Worker detail', () => {
     open('ppc-team', '/manpower/E10402');
 
     const block = await screen.findByRole('region', { name: /Worker · read only from myPeople/ });
-    expect(within(block).getByText('Demo data')).toBeInTheDocument();
+    // BPA-141 (changed): the Worker page is read from the backend, so no block says "Demo data" any more
+    expect(within(block).queryByText('Demo data')).not.toBeInTheDocument();
     for (const [label, value] of [
       ['Badge No.', 'E10402'],
       ['Name', 'Worker E10402'],
@@ -188,9 +189,9 @@ describe('BPA-133 Worker detail', () => {
     }
     expect(within(block).queryByText('Yard Supervisor')).not.toBeInTheDocument(); // no source (plan Q4)
     expect(
-      within(await screen.findByRole('region', { name: 'Hours by Work Pack and phase' })).getByText('Demo data'),
-    ).toBeInTheDocument();
-    expect(within(await screen.findByRole('region', { name: 'Time sheets' })).getByText('Demo data')).toBeInTheDocument();
+      within(await screen.findByRole('region', { name: 'Hours by Work Pack and phase' })).queryByText('Demo data'),
+    ).not.toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Time sheets' })).queryByText('Demo data')).not.toBeInTheDocument();
   });
 
   it('BPA133_theTimeSheetsTableListsTheLines', async () => {
@@ -232,7 +233,7 @@ describe('BPA-133 Worker detail', () => {
     expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
     expect(workerReads.length).toBeGreaterThan(0);
     for (const u of workerReads) {
-      expect([...u.searchParams.keys()]).toEqual(['badgeNo']); // no dates, no projects
+      expect([...u.searchParams.keys()]).toEqual([]); // no dates, no projects: the Badge No. is the path (BPA-141)
     }
   });
 

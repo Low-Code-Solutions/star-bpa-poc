@@ -34,6 +34,12 @@ function open(route: string, failing: string[] = [], workerStatus = 200) {
       if (path === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (path === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
       if (failing.includes(path)) return json(500, { detail: 'boom' });
+      if (path === '/api/v1/me/dashboard/work') {
+        return json(200, { from: '2026-11-13', to: '2026-11-19', statuses: [], tasksPending: [] });
+      }
+      if (path === '/api/v1/me/dashboard/man-hours') {
+        return json(200, { from: '2026-11-13', to: '2026-11-19', workpacks: 0, estimatedHours: 0 });
+      }
       if (path === '/api/v1/me/dashboard/manpower') {
         return json(200, {
           from: '2026-11-13',

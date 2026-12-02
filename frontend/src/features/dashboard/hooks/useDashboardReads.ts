@@ -41,8 +41,7 @@ function useApiRead<T>(name: string, persona: string, read: (api: Api, query: Da
 
 export const useDashboardWork = (persona: string) => useApiRead('work', persona, (a, q) => getDashboardWork(a, q));
 export const useDashboardManHours = (persona: string) => useApiRead('man-hours', persona, (a, q) => getDashboardManHours(a, q));
-export const useDashboardManpower = (persona: string) =>
-  useMockRead('manpower', persona, (m, q) => getDashboardManpower(m, persona, q));
+export const useDashboardManpower = (persona: string) => useApiRead('manpower', persona, (a, q) => getDashboardManpower(a, q));
 
 export function useNotifications(api: Api, enabled = true) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
@@ -51,15 +50,14 @@ export const useDashboardTimeSheets = (persona: string) =>
   useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
 export const useDashboardWorkPackHours = (persona: string) =>
   useApiRead('work-pack-hours', persona, (a, q) => getDashboardWorkPackHours(a, q));
-export const useDashboardWorkers = (persona: string) =>
-  useMockRead('workers', persona, (m, q) => getDashboardWorkers(m, persona, q));
+export const useDashboardWorkers = (persona: string) => useApiRead('workers', persona, (a, q) => getDashboardWorkers(a, q));
 
 /** The Worker detail read (BPA-133). Its own query, keyed by the badge number only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */
 export function useDashboardWorker(persona: string, badgeNo: string) {
-  const mock = useMemo(() => mockApiClient(), []);
+  const api = useMemo(() => apiClient(), []);
   return useQuery({
     queryKey: ['dashboard', 'worker', persona, badgeNo],
-    queryFn: () => getDashboardWorker(mock, persona, badgeNo),
+    queryFn: () => getDashboardWorker(api, badgeNo),
     enabled: badgeNo !== '',
   });
 }

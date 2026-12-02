@@ -93,7 +93,7 @@ describe('BPA-140 live work and man-hours reads', () => {
       await waitFor(() => expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument());
     }
     await screen.findByText('850 h');
-    expect(within(section('Manpower')).getAllByText('Demo data')).not.toHaveLength(0); // still WireMock until BPA-141
+    // BPA-141: Manpower is read from the backend too now (its own tests: DashboardWorkerReads.test.tsx)
 
     cleanup();
     open('ppc-team', '/man-hours');
