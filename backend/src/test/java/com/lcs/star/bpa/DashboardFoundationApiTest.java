@@ -70,7 +70,7 @@ class DashboardFoundationApiTest {
         List<String> wrong = new ArrayList<>();
         for (String path : PROJECT_PATHS) {
             int status = leadership.get(path).statusCode();
-            if (status == 403 || status == 401) {
+            if (status != 404) { // QA review: exactly 404 until BPA-143 (no handler), then 200; a 500 must not pass
                 wrong.add("GET " + path + " -> " + status + " (must be allowed: 404 until BPA-143, then 200)");
             }
         }

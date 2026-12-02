@@ -77,6 +77,10 @@ class DemoSeedTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.digital_timesheet_line WHERE (status = 'Draft') <> (hours_submission_id IS NULL)", Integer.class))
                 .as("a line is in a submission exactly when it is not a Draft").isZero();
         assertThat(jdbc.queryForObject("SELECT min(work_date) || ' ' || max(work_date) FROM bpa.digital_timesheet_line", String.class)).isEqualTo("2026-10-26 2026-11-19");
+        // QA review: the live daily rule (app.daily-hours-limit 16, HourLineChecks) counts one Worker's hours over all Work Packs, Rejected and Returned lines excluded: the seed must respect it
+        assertThat(jdbc.queryForList("SELECT k.employee_ref || ' ' || l.work_date || ' ' || sum(l.hours) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id "
+                + "JOIN bpa.worker k ON k.id = t.worker_id WHERE l.status NOT IN ('Rejected', 'Returned') GROUP BY k.employee_ref, l.work_date HAVING sum(l.hours) > 16", String.class))
+                .as("Worker-days over the 16 h daily limit").isEmpty();
         assertThat(jdbc.queryForList("SELECT DISTINCT stage || '/' || coalesce(outcome, '-') FROM bpa.hours_submission", String.class))
                 .as("a submission at every stage and every outcome").containsExactlyInAnyOrder("Timekeeper/-", "ProductionSupervisor/-", "Ppc/-", "Closed/Approved", "Closed/Returned", "Closed/Rejected");
         assertThat(byKey(jdbc, "SELECT week_ending::text || ' ' || status, 1 FROM bpa.progress_period")).as("weeks 44 to 46 Locked, week 47 open")
@@ -84,7 +88,9 @@ class DemoSeedTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.worker_leave", Integer.class)).as("more leave than the one reference row").isGreaterThanOrEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.worker WHERE agency_flag", Integer.class)).as("a few agency Workers").isGreaterThanOrEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.cbs_forecast", Integer.class)).isGreaterThan(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.cbs_manhour_snapshot", Integer.class)).isGreaterThan(0);
+        // QA review: the month lock job (MonthLockService) writes the snapshot together with its hours_month_lock row; a seeded snapshot could collide with it, so none is seeded
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.cbs_manhour_snapshot", Integer.class)).as("no snapshot: the nightly month lock owns it").isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.hours_month_lock", Integer.class)).isZero();
 
         // the three new tables
         assertThat(byKey(jdbc, "SELECT project_ref || ' ' || stage, 1 FROM bpa.project_info")).containsExactly(Map.entry("PRJ-139 In Progress", 1), Map.entry("PRJ-140 In Progress", 1),
@@ -98,7 +104,7 @@ class DemoSeedTest {
         List<String> mismatches = jdbc.queryForList("""
                 WITH wp AS (
                     SELECT w.id, w.activity_ref, coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS weight
-                    FROM bpa.workpack w WHERE w.status IN ('Released', 'In Progress', 'Completed')),
+                    FROM bpa.workpack w WHERE w.workpack_number LIKE 'WP-9%' AND w.status IN ('Released', 'In Progress', 'Completed')),
                 pct AS (
                     SELECT pp.id AS period_id, wp.activity_ref, wp.weight,
                            coalesce(cur.approved_pct,
