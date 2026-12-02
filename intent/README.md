@@ -31,6 +31,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-139](BPA-124-portal-ui-and-navigation/plans/BPA-139.md) | [Portal user] can rely on the dashboard foundation: tables, demo seed and generated types (S1 of BPA-138) | Closed (2 Dec 2026) |
 | [BPA-140](BPA-124-portal-ui-and-navigation/plans/BPA-140.md) | [Production planner] can see Work Pack counts and man-hours from live data (S2 of BPA-138) | Closed (2 Dec 2026) |
 | [BPA-141](BPA-124-portal-ui-and-navigation/plans/BPA-141.md) | [Project manager] can see manpower and Workers from live data (S3 of BPA-138) | Closed (2 Dec 2026) |
+| [BPA-142](BPA-124-portal-ui-and-navigation/plans/BPA-142.md) | [Supervisor] can see time sheets by stage and Yard Supervisor from live data (S4 of BPA-138) | Closed (2 Dec 2026) |
 
 ## BPA-17-claude-setup
 
