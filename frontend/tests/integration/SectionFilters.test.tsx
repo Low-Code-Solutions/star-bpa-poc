@@ -82,7 +82,7 @@ function open(group: string, path = '/') {
       if (p === '/mock/api/v1/me/dashboard/time-sheets') {
         return json(200, { from: '2026-11-13', to: '2026-11-19', yardSupervisors: YARD_SUPERVISORS, rows: TIME_SHEETS });
       }
-      if (p === '/mock/api/v1/me/dashboard/man-hours') {
+      if (p === '/api/v1/me/dashboard/man-hours') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -110,7 +110,7 @@ function open(group: string, path = '/') {
           ],
         });
       }
-      if (p === '/mock/api/v1/me/dashboard/work') {
+      if (p === '/api/v1/me/dashboard/work') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -167,7 +167,9 @@ describe('BPA-130 section filters', () => {
 
     expect(pill(mh)).toHaveAccessibleName('Filter (1)');
     expect(within(tile(mh, 'Estimated')).getByText('1,200 h')).toBeInTheDocument();
-    expect(within(tile(mh, 'Earned (locked)')).getByText('500 h')).toBeInTheDocument();
+    // BPA-140 (changed from 500 h): no source splits the earned hours by phase
+    expect(within(tile(mh, 'Earned (locked)')).getByText('–')).toBeInTheDocument();
+    expect(within(tile(mh, 'Earned (locked)')).getByText('Not split by phase')).toBeInTheDocument();
     expect(within(tile(mh, 'Actual (approved)')).getByText('560 h')).toBeInTheDocument();
     const byPhase = await region('Man-hours by phase');
     expect(within(byPhase).getByText('Welding')).toBeInTheDocument();

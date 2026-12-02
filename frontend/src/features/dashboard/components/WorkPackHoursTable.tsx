@@ -7,7 +7,7 @@ const hours = (n: number) => `${new Intl.NumberFormat('en-US').format(Math.round
 
 /**
  * The Work Pack table of the Man-hours page (BPA-136; 03-Personas-all.html, the Man-hours list): Work Pack, Project, Phases, Estimated, Earned, Actual and Difference (actual minus earned,
- * "+n h" in red, "-n h" in green). No endpoint gives man-hours per Work Pack (C20), so the rows are WireMock demo data, sized to add up to the demo sections above.
+ * "+n h" in red, "-n h" in green). The rows are read from the backend (BPA-140); earned per Work Pack is the approved percentage of the estimate (ASSUMPTION).
  */
 export function WorkPackHoursTable() {
   const { me } = useAuth();
@@ -40,6 +40,7 @@ export function WorkPackHoursTable() {
       searchLabel="Search Work Packs"
       query={read}
       items={items}
+      demo={false}
     />
   );
 }

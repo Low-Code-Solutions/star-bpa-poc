@@ -15,7 +15,9 @@ import type { Api } from '@/services/apiClient';
 import type { TaskSummary, WorkPackListRow } from '@/types/api';
 import { showDate, showInstantDate } from '@/utils/dates';
 import { PERSONAS } from '@/utils/personas';
-import type { PhaseRow } from '../dashboard.types';
+import type { DashboardManHours } from '../dashboard.types';
+
+type PhaseRow = NonNullable<DashboardManHours['phases']>[number];
 import { useDashboardFilters } from '../DashboardFilters';
 import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
@@ -187,7 +189,6 @@ export function WaitingSection() {
       title="Where is work waiting?"
       subtitle="Pick a Work Pack status to see which role holds the work now."
       icon="tasks"
-      demo
     >
       <QueryStatus query={work} />
       {work.data ? (
@@ -250,7 +251,6 @@ export function ProgressSection({ api }: Props) {
         <KpiTile
           label="Gained last week"
           dot="#8e6cc9"
-          demo
           value={progress?.gainedLastWeekPoints !== undefined ? `+${progress.gainedLastWeekPoints} pts` : '–'}
           sub={
             unavailable ??
@@ -260,7 +260,6 @@ export function ProgressSection({ api }: Props) {
         <KpiTile
           label="Earned vs Estimated"
           dot="#b88a00"
-          demo
           value={earned !== undefined && estimated ? `${Math.round((earned / estimated) * 100)}%` : '–'}
           sub={
             unavailable ??
@@ -364,7 +363,7 @@ export function TasksPendingSection() {
   }));
   const total = (work.data?.tasksPending ?? []).filter((r) => r.unit === 'count').reduce((s, r) => s + r.value, 0);
   return (
-    <SectionPanel id="h-dp" title="Tasks pending" subtitle={`Open work in ${department}, by type.`} icon="tasks" demo>
+    <SectionPanel id="h-dp" title="Tasks pending" subtitle={`Open work in ${department}, by type.`} icon="tasks">
       <QueryStatus query={work} />
       {work.data ? <DonutCard total={total} unit="tasks" alt={`${total} tasks pending in ${department}`} rows={rows} /> : null}
     </SectionPanel>
@@ -400,7 +399,8 @@ export function ManHoursSection() {
   const { filter, shown, filtered, pill } = usePhaseFilter(d?.phases ?? []);
   const sum = (pick: (p: PhaseRow) => number | undefined) => shown.reduce((s, p) => s + (pick(p) ?? 0), 0);
   const estimated = filtered ? sum((p) => p.estimatedHours) : (d?.estimatedHours ?? 0);
-  const earned = filtered ? sum((p) => p.earnedHours) : d?.earnedHours;
+  // no source splits the earned hours by phase (BPA-140): under a Phase filter Earned is not shown, like On leave on Manpower (BPA-130)
+  const earned = filtered ? undefined : d?.earnedHours;
   const actual = filtered ? sum((p) => p.actualHours) : d?.actualHours;
   const ratio = earned ? Math.round(((actual ?? 0) / earned) * 100) : null;
   return (
@@ -409,7 +409,6 @@ export function ManHoursSection() {
       title="Man-hours and progress"
       subtitle={`Hours on your ${d?.workpacks ?? 0} Work Packs: estimated, planned, earned and approved actual.`}
       icon="clock"
-      demo
       actions={d ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />
@@ -426,7 +425,13 @@ export function ManHoursSection() {
             label="Earned (locked)"
             dot="#289cc1"
             value={earned !== undefined ? hours(earned) : '–'}
-            sub={earned !== undefined && estimated ? `${Math.round((earned / estimated) * 100)}% of estimated` : undefined}
+            sub={
+              filtered
+                ? 'Not split by phase'
+                : earned !== undefined && estimated
+                  ? `${Math.round((earned / estimated) * 100)}% of estimated`
+                  : undefined
+            }
           />
           <KpiTile
             label="Actual (approved)"
@@ -451,28 +456,21 @@ export function PhaseSection() {
   const read = useDashboardManHours(persona);
   const { filter, shown, pill } = usePhaseFilter(read.data?.phases ?? []);
   const rows: PhaseBar[] = shown.map((p) => {
-    const earned = p.earnedHours ?? 0;
     const actual = p.actualHours ?? 0;
-    const diff = Math.round(actual - earned);
     return {
       label: p.phase,
       estimated: p.estimatedHours,
-      earned,
       actual,
       estimatedText: hours(p.estimatedHours),
-      earnedText: hours(earned),
       actualText: hours(actual),
-      difference: diff > 0 ? `${hours(diff)} over earned` : diff < 0 ? `${hours(-diff)} under earned` : 'On earned',
-      over: diff > 0,
     };
   });
   return (
     <SectionPanel
       id="h-ph"
       title="Man-hours by phase"
-      subtitle="Which phase is behind or using more hours than earned."
+      subtitle="Estimated and approved actual hours by phase."
       icon="chart"
-      demo
       actions={read.data ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />

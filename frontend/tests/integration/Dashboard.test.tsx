@@ -125,7 +125,10 @@ function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options =
           rows.filter((r) => !status || r.status === status),
         );
       }
-      if (path.startsWith('/mock/api/v1/me/dashboard/')) {
+      if (
+        path.startsWith('/mock/api/v1/me/dashboard/') ||
+        /^\/api\/v1\/me\/dashboard\/(work|man-hours|work-pack-hours)$/.test(path)
+      ) {
         mockCalls.push({ path, query: url.searchParams, persona: input.headers.get('X-Persona') });
         const inRange = url.searchParams.get('from') === '2026-11-13' && url.searchParams.get('to') === '2026-11-19';
         if (path.endsWith('/work')) {
@@ -271,7 +274,10 @@ describe('BPA-127 role dashboard', () => {
     ).toBeInTheDocument();
     const waiting = section('Where is work waiting?');
     expect(await within(waiting).findByRole('button', { name: /Timekeeper.*Validate hours.*4/ })).toBeInTheDocument();
-    expect(mockCalls.every((c) => c.persona === 'timekeeper')).toBe(true);
+    // BPA-140: the three real reads carry the session, not an X-Persona header (the persona is the logged-in user)
+    const real = mockCalls.filter((c) => !c.path.startsWith('/mock/'));
+    expect(real.length).toBeGreaterThan(0);
+    expect(real.every((c) => c.persona === null)).toBe(true);
   });
 
   it('BPA127_noProjectSelected', async () => {
@@ -293,14 +299,23 @@ describe('BPA-127 role dashboard', () => {
     open('ppc-team');
     await screen.findByRole('region', { name: 'Where is work waiting?' });
 
-    for (const title of ['Where is work waiting?', 'Tasks pending', 'Man-hours and progress', 'Man-hours by phase', 'Manpower']) {
-      expect(await within(section(title)).findAllByText('Demo data')).not.toHaveLength(0);
-    }
-    for (const title of ['Summary', 'Needs attention', 'Projects & Work Packs']) {
+    // BPA-140 (changed): the work, man-hours and Work Pack hours reads are real, so their sections have no chip; Manpower still reads WireMock
+    expect(await within(section('Manpower')).findAllByText('Demo data')).not.toHaveLength(0);
+    for (const title of [
+      'Summary',
+      'Needs attention',
+      'Projects & Work Packs',
+      'Where is work waiting?',
+      'Tasks pending',
+      'Man-hours and progress',
+      'Man-hours by phase',
+    ]) {
       expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument();
     }
     const progress = section('Progress to date');
-    expect(within(within(progress).getByRole('group', { name: 'Gained last week' })).getByText('Demo data')).toBeInTheDocument();
+    expect(
+      within(within(progress).getByRole('group', { name: 'Gained last week' })).queryByText('Demo data'),
+    ).not.toBeInTheDocument();
     expect(
       within(within(progress).getByRole('group', { name: 'Completed Work Packs' })).queryByText('Demo data'),
     ).not.toBeInTheDocument();

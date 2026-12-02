@@ -22,6 +22,7 @@ export function PagedList({
   searchLabel,
   query,
   items,
+  demo = true,
 }: {
   region: string;
   tone: 'hours' | 'workers';
@@ -30,6 +31,8 @@ export function PagedList({
   searchLabel: string;
   query: Parameters<typeof QueryStatus>[0]['query'];
   items: PagedItem[] | undefined;
+  /** The "Demo data" chip: on unless the rows come from the backend (the Work Pack hours since BPA-140). */
+  demo?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [requested, setPage] = useState(0);
@@ -50,7 +53,7 @@ export function PagedList({
             setPage(0);
           }}
         />
-        <DemoChip />
+        {demo ? <DemoChip /> : null}
       </div>
       <QueryStatus query={query} cards={1} />
       {items ? <ListTable label={tableLabel} columns={columns} rows={shown} empty={NOTHING} /> : null}

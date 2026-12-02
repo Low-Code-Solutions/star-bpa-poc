@@ -1,0 +1,191 @@
+package com.lcs.star.bpa.dashboard;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/**
+ * SQL aggregates of the three dashboard reads (BPA-140). Every query is scoped by {@code project_ref IN (:projects)} through activity and WBS; callers return before calling with no
+ * project. Nothing is written. Figures are read as stored: earned hours are never recomputed here.
+ */
+@Repository
+class DashboardRepository {
+
+    /** Work Pack to project: activity, then WBS. */
+    private static final String SCOPE = " JOIN bpa.activity a ON a.activity_ref = w.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref ";
+
+    record Wait(int count, Instant oldest) {
+    }
+
+    private final NamedParameterJdbcTemplate jdbc;
+
+    DashboardRepository(NamedParameterJdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    private static MapSqlParameterSource params(List<String> projects) {
+        return new MapSqlParameterSource("projects", projects);
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+
+    /** Work Packs by status (all statuses present in scope). */
+    Map<String, Integer> workPacksByStatus(List<String> projects) {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        jdbc.query("SELECT w.status, count(*) AS n FROM bpa.workpack w" + SCOPE + "WHERE b.project_ref IN (:projects) GROUP BY w.status", params(projects),
+                rs -> {
+                    result.put(rs.getString("status"), rs.getInt("n"));
+                });
+        return result;
+    }
+
+    /** Time sheets with a Submitted line at the stage, dated in the range; the oldest wait starts at the submission (first stage) or the previous step's decision. */
+    Map<String, Wait> timeSheetsByStage(List<String> projects, LocalDate from, LocalDate to) {
+        Map<String, Wait> result = new LinkedHashMap<>();
+        jdbc.query("SELECT hs.stage, count(DISTINCT t.id) AS n, min(coalesce(d.decided_at, hs.submitted_at)) AS entered "
+                + "FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id JOIN bpa.hours_submission hs ON hs.id = l.hours_submission_id "
+                + "JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE
+                + "LEFT JOIN LATERAL (SELECT max(x.decided_at) AS decided_at FROM bpa.hours_decision x WHERE x.hours_submission_id = hs.id "
+                + "AND x.step = CASE hs.stage WHEN 'ProductionSupervisor' THEN 'Timekeeper' WHEN 'Ppc' THEN 'ProductionSupervisor' END) d ON true "
+                + "WHERE l.status = 'Submitted' AND hs.stage IN ('Timekeeper', 'ProductionSupervisor', 'Ppc') AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) "
+                + "GROUP BY hs.stage", params(projects).addValue("from", from).addValue("to", to), rs -> {
+                    result.put(rs.getString("stage"), new Wait(rs.getInt("n"), instant(rs, "entered")));
+                });
+        return result;
+    }
+
+    /** Released Work Packs waiting for the Worker assignment file; the wait starts when the Work Pack was last changed. */
+    Wait awaitingFile(List<String> projects) {
+        return wait("SELECT count(*) AS n, min(w.updated_at) AS entered FROM bpa.workpack w" + SCOPE
+                + "WHERE w.status = 'Released' AND w.assignment_state = 'AwaitingFile' AND b.project_ref IN (:projects)", params(projects));
+    }
+
+    /** Released Work Packs with no schedule (ASSUMPTION); the wait starts at the sign-off. */
+    Wait releasedNotScheduled(List<String> projects) {
+        return wait("SELECT count(*) AS n, min(coalesce((SELECT max(s.signed_off_at) FROM bpa.release_signoff s WHERE s.workpack_id = w.id), w.updated_at)) AS entered "
+                + "FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Released' AND NOT EXISTS (SELECT 1 FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) "
+                + "AND b.project_ref IN (:projects)", params(projects));
+    }
+
+    /** Weeks at the Project Manager: cut off or reopened. Not project-scoped (a week covers every project). */
+    Wait weeksWaiting() {
+        return wait("SELECT count(*) AS n, min(cut_off_at) AS entered FROM bpa.progress_period WHERE status IN ('CutOff', 'Reopened')", new MapSqlParameterSource());
+    }
+
+    private Wait wait(String sql, MapSqlParameterSource p) {
+        return jdbc.query(sql, p, rs -> {
+            rs.next();
+            return new Wait(rs.getInt("n"), instant(rs, "entered"));
+        });
+    }
+
+    /** Draft Work Packs whose drawing's latest revision is not IFC or As-Built (ASSUMPTION: those two are the approved statuses). */
+    int draftsWithUnapprovedDrawing(List<String> projects) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) AND coalesce((SELECT r.status FROM bpa.drawing_revision r "
+                + "WHERE r.drawing_ref = w.drawing_ref ORDER BY r.registered_at DESC LIMIT 1), 'none') NOT IN ('IFC', 'As-Built')", params(projects), Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    /** Of these Epic 1 process instance keys, the ones that belong to a Work Pack of the projects (no per-task call to Camunda: the key is our own column). */
+    java.util.Set<Long> workPackInstancesInScope(java.util.Collection<Long> keys, List<String> projects) {
+        if (keys.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT w.process_instance_key FROM bpa.workpack w" + SCOPE + "WHERE w.process_instance_key IN (:keys) AND b.project_ref IN (:projects)",
+                params(projects).addValue("keys", keys), Long.class));
+    }
+
+    /** The last Locked week ending on or before the date. */
+    Optional<LocalDate> lastLockedWeek(LocalDate to) {
+        LocalDate d = jdbc.queryForObject("SELECT max(week_ending) FROM bpa.progress_period WHERE status = 'Locked' AND week_ending <= :to", new MapSqlParameterSource("to", to), LocalDate.class);
+        return Optional.ofNullable(d);
+    }
+
+    /** Count and Σ phase man-hours of the Work Packs Released, In Progress or Completed. */
+    record Estimate(int workpacks, BigDecimal hours) {
+    }
+
+    Estimate estimate(List<String> projects) {
+        return jdbc.query("SELECT count(*) AS n, coalesce(sum((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id)), 0) AS h FROM bpa.workpack w" + SCOPE
+                + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects)", params(projects), rs -> {
+                    rs.next();
+                    return new Estimate(rs.getInt("n"), rs.getBigDecimal("h"));
+                });
+    }
+
+    /** Σ approved hours of lines dated in the range. */
+    BigDecimal actual(List<String> projects, LocalDate from, LocalDate to) {
+        return jdbc.queryForObject("SELECT coalesce(sum(l.hours), 0) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id "
+                + "JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE + "WHERE l.status = 'Approved' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects)",
+                params(projects).addValue("from", from).addValue("to", to), BigDecimal.class);
+    }
+
+    /** Σ stored earned man-hours of the activities of the projects, in one week; null when there is none. */
+    BigDecimal earned(List<String> projects, LocalDate weekEnding) {
+        return jdbc.queryForObject("SELECT sum(ap.earned_manhours) FROM bpa.activity_progress ap JOIN bpa.progress_period pp ON pp.id = ap.progress_period_id "
+                + "JOIN bpa.activity a ON a.activity_ref = ap.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref WHERE pp.week_ending = :week AND b.project_ref IN (:projects)",
+                params(projects).addValue("week", weekEnding), BigDecimal.class);
+    }
+
+    /** Σ planned hours of the weeks ending on or before the date; null when there is no row. */
+    BigDecimal plan(List<String> projects, LocalDate to) {
+        return jdbc.queryForObject("SELECT sum(pw.planned_hours) FROM bpa.activity_plan_week pw JOIN bpa.activity a ON a.activity_ref = pw.activity_ref "
+                + "JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref WHERE pw.week_ending <= :to AND b.project_ref IN (:projects)", params(projects).addValue("to", to), BigDecimal.class);
+    }
+
+    /** Estimated hours by phase. */
+    Map<String, BigDecimal> estimatedByPhase(List<String> projects) {
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, sum(p.manhours) AS h FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
+                + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) GROUP BY p.phase", params(projects), rs -> {
+                    result.put(rs.getString("phase"), rs.getBigDecimal("h"));
+                });
+        return result;
+    }
+
+    /** Approved hours by the line's phase in the range. */
+    Map<String, BigDecimal> actualByPhase(List<String> projects, LocalDate from, LocalDate to) {
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        jdbc.query("SELECT l.phase, sum(l.hours) AS h FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id "
+                + "JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE + "WHERE l.status = 'Approved' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY l.phase",
+                params(projects).addValue("from", from).addValue("to", to), rs -> {
+                    result.put(rs.getString("phase"), rs.getBigDecimal("h"));
+                });
+        return result;
+    }
+
+    /** Average of (approved - previous) percentage points of the In Progress Work Packs that have a row in the week; null when none. */
+    BigDecimal gainedPoints(List<String> projects, LocalDate weekEnding) {
+        return jdbc.queryForObject("SELECT avg(wp.approved_pct - wp.previous_pct) FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "
+                + "JOIN bpa.workpack w ON w.id = wp.workpack_id" + SCOPE + "WHERE pp.week_ending = :week AND w.status = 'In Progress' AND wp.approved_pct IS NOT NULL AND b.project_ref IN (:projects)",
+                params(projects).addValue("week", weekEnding), BigDecimal.class);
+    }
+
+    /** One row per Work Pack Released, In Progress or Completed: phases in order, estimate, approved hours in the range, approved percentage of the week. */
+    record WorkPackRow(String number, String project, String phases, BigDecimal estimated, BigDecimal actual, BigDecimal approvedPct) {
+    }
+
+    List<WorkPackRow> workPackRows(List<String> projects, LocalDate from, LocalDate to, LocalDate weekEnding) {
+        return jdbc.query("SELECT w.workpack_number, b.project_ref, "
+                + "coalesce((SELECT string_agg(p.phase, ',' ORDER BY CASE p.phase WHEN 'Engineering' THEN 1 WHEN 'Cutting' THEN 2 WHEN 'Welding' THEN 3 ELSE 4 END) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), '') AS phases, "
+                + "coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS estimated, "
+                + "coalesce((SELECT sum(l.hours) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id WHERE t.workpack_id = w.id AND l.status = 'Approved' "
+                + "AND l.work_date BETWEEN :from AND :to), 0) AS actual, "
+                + "(SELECT wp.approved_pct FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id WHERE wp.workpack_id = w.id AND pp.week_ending = :week) AS pct "
+                + "FROM bpa.workpack w" + SCOPE + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) ORDER BY w.workpack_number",
+                params(projects).addValue("from", from).addValue("to", to).addValue("week", weekEnding),
+                (rs, i) -> new WorkPackRow(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("phases"), rs.getBigDecimal("estimated"), rs.getBigDecimal("actual"),
+                        rs.getBigDecimal("pct")));
+    }
+}

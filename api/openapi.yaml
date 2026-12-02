@@ -2539,7 +2539,7 @@ components:
       name: from
       in: query
       required: false
-      description: First business date of the range (Asia/Riyadh, S9), inclusive. With neither `from` nor `to` the range is the open week, Friday to Thursday (ASSUMPTION, BPA-127). `from` after `to` is 400.
+      description: First business date of the range (Asia/Riyadh, S9), inclusive. With neither `from` nor `to` the range is the open week, Friday to Thursday (ASSUMPTION, BPA-127). `from` after `to` is 400, and so is one of the two alone (BPA-140, give both dates or neither).
       schema:
         type: string
         format: date

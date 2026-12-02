@@ -51,6 +51,8 @@ export type Notification = Schemas['Notification'];
 // BPA-139 (S1 of BPA-138): the nine dashboard reads of the PR #85 contract (GET /api/v1/me/dashboard/*). Named here; nothing uses them yet (the portal still reads the WireMock demo reads through
 // dashboard.types.ts until each read moves to its endpoint, BPA-140 to BPA-144).
 export type DashboardWork = Schemas['DashboardWork'];
+export type DashboardStatusColumn = Schemas['DashboardStatusColumn'];
+export type DashboardRoleCard = Schemas['DashboardRoleCard'];
 export type DashboardManHours = Schemas['DashboardManHours'];
 export type DashboardManpower = Schemas['DashboardManpower'];
 export type DashboardTimeSheets = Schemas['DashboardTimeSheets'];

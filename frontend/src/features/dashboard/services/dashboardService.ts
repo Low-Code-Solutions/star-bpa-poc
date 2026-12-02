@@ -17,16 +17,25 @@ import type {
 
 /** Where each read comes from: the real backend ('api') or WireMock ('mock', drawn as "Demo data"). One table, so step 2 swaps a read by changing one word. */
 export const SOURCES = {
-  work: 'mock',
-  manHours: 'mock',
+  work: 'api',
+  manHours: 'api',
   manpower: 'mock',
   timeSheets: 'mock',
-  workPackHours: 'mock',
+  workPackHours: 'api',
   workers: 'mock',
   worker: 'mock',
   projects: 'mock',
   project: 'mock',
 } as const;
+
+/** A real read (BPA-140 on): the session cookie, no persona header; a failed call throws and the section shows "Try again". */
+async function readApi<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
+  const { data, response } = await call();
+  if (!response.ok || !data) {
+    throw new Error(`${what} could not be read (${response.status})`);
+  }
+  return data;
+}
 
 async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
   if (!MOCK_ENABLED) {
@@ -41,17 +50,14 @@ async function read<T>(call: () => Promise<{ data?: T; response: Response }>, wh
 
 const headers = (persona: string) => ({ 'X-Persona': persona });
 
-/** GET /api/v1/me/dashboard/work (draft): the waiting cards, the history figures and the Tasks pending rows. */
-export function getDashboardWork(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardWork> {
-  return read(() => mock.GET('/api/v1/me/dashboard/work', { params: { query }, headers: headers(persona) }), 'The work figures');
+/** GET /api/v1/me/dashboard/work (BPA-140, real): the waiting cards, the history figures and the Tasks pending rows. */
+export function getDashboardWork(api: Api, query: DashboardQuery): Promise<DashboardWork> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/work', { params: { query } }), 'The work figures');
 }
 
-/** GET /api/v1/me/dashboard/man-hours (draft). */
-export function getDashboardManHours(mock: MockApi, persona: string, query: DashboardQuery): Promise<DashboardManHours> {
-  return read(
-    () => mock.GET('/api/v1/me/dashboard/man-hours', { params: { query }, headers: headers(persona) }),
-    'The man-hours',
-  );
+/** GET /api/v1/me/dashboard/man-hours (BPA-140, real). */
+export function getDashboardManHours(api: Api, query: DashboardQuery): Promise<DashboardManHours> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/man-hours', { params: { query } }), 'The man-hours');
 }
 
 /** GET /api/v1/me/dashboard/manpower (draft). */
@@ -76,16 +82,9 @@ export function getDashboardTimeSheets(mock: MockApi, persona: string, query: Da
   );
 }
 
-/** GET /api/v1/me/dashboard/work-pack-hours (draft, demo): the Work Packs of the Man-hours table with their phases and hours (BPA-136). */
-export function getDashboardWorkPackHours(
-  mock: MockApi,
-  persona: string,
-  query: DashboardQuery,
-): Promise<DashboardWorkPackHours> {
-  return read(
-    () => mock.GET('/api/v1/me/dashboard/work-pack-hours', { params: { query }, headers: headers(persona) }),
-    'The Work Pack hours',
-  );
+/** GET /api/v1/me/dashboard/work-pack-hours (BPA-140, real): the Work Packs of the Man-hours table with their phases and hours. */
+export function getDashboardWorkPackHours(api: Api, query: DashboardQuery): Promise<DashboardWorkPackHours> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/work-pack-hours', { params: { query } }), 'The Work Pack hours');
 }
 
 /** GET /api/v1/me/dashboard/workers (draft, demo): the Workers of the Manpower table, each with the number of Work Packs (BPA-136). */
