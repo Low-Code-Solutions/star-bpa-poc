@@ -93,7 +93,8 @@ describe('BPA-140 live work and man-hours reads', () => {
       await waitFor(() => expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument());
     }
     await screen.findByText('850 h');
-    // BPA-141: Manpower is read from the backend too now (its own tests: DashboardWorkerReads.test.tsx)
+    // BPA-141 (changed from "Manpower still has the chip"): Manpower is read from the backend too now
+    expect(within(section('Manpower')).queryByText('Demo data')).not.toBeInTheDocument();
 
     cleanup();
     open('ppc-team', '/man-hours');

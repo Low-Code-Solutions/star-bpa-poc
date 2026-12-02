@@ -108,7 +108,10 @@ public class DashboardController implements DashboardApi {
         return user.getAuthorities().stream().map(a -> a.getAuthority()).collect(Collectors.toSet());
     }
 
-    /** A Badge No. outside the contract's pattern is no Worker (ASSUMPTION of BPA-141: the contract lists no 400 for the detail). */
+    /**
+     * A Badge No. outside the contract's pattern is no Worker (ASSUMPTION of BPA-141: the contract lists no 400 for the detail). Only {@code badgeNo} carries a constraint on this controller; give any
+     * later constraint on another parameter its own handler, or this one would answer it with "Worker not found".
+     */
     @ExceptionHandler({ConstraintViolationException.class, HandlerMethodValidationException.class})
     ResponseEntity<ProblemDetail> badBadge(Exception e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Worker not found"));
