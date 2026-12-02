@@ -23,6 +23,21 @@ final class DashboardFixture {
         jdbc.execute("TRUNCATE bpa.workpack, bpa.progress_period, bpa.activity_plan_week, bpa.hours_month_lock CASCADE");
     }
 
+    /** BPA-141: no leave, and only E2001 an agency Worker (the reference seed's values), so a test sets what it needs. */
+    void resetWorkers() {
+        jdbc.execute("TRUNCATE bpa.worker_leave");
+        jdbc.execute("UPDATE bpa.worker SET agency_flag = (employee_ref = 'E2001')");
+    }
+
+    void agency(String workerRef, boolean agency) {
+        jdbc.update("UPDATE bpa.worker SET agency_flag = ? WHERE employee_ref = ?", agency, workerRef);
+    }
+
+    void leave(String workerRef, String from, String to) {
+        jdbc.update("INSERT INTO bpa.worker_leave (worker_id, leave_from, leave_to, created_by, updated_by) SELECT id, DATE '" + from + "', DATE '" + to + "', 'test', 'test' FROM bpa.worker WHERE employee_ref = ?",
+                workerRef);
+    }
+
     /** A Work Pack on the activity (its project follows the activity's WBS). */
     void workpack(String number, String activity, String status, String assignmentState) {
         String drawing = activity.equals("A-2206") ? "DWG-140" : "DWG-118";
