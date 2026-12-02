@@ -48,18 +48,14 @@ export function StackedShareBars({
 export type PhaseBar = {
   label: string;
   estimated: number;
-  earned: number;
   actual: number;
   estimatedText: string;
-  earnedText: string;
   actualText: string;
-  difference: string;
-  over: boolean;
 };
 
-/** One row per phase with three bars (Estimated, Earned (locked), Actual (approved)), "<n> h earned" and the difference, red when the actual is over the earned. */
+/** One row per phase with two bars (Estimated, Actual (approved)) and the actual hours. No Earned bar: no source splits the earned hours by phase (BPA-140). */
 export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
-  const max = Math.max(1, ...rows.flatMap((r) => [r.estimated, r.actual, r.earned]));
+  const max = Math.max(1, ...rows.flatMap((r) => [r.estimated, r.actual]));
   const width = (v: number) => `${Math.max(1, Math.round((v / max) * 100))}%`;
   return (
     <div className="phase-bars">
@@ -67,10 +63,6 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
         <span>
           <i style={{ background: '#d0d5dd' }} aria-hidden="true" />
           Estimated
-        </span>
-        <span>
-          <i style={{ background: '#289cc1' }} aria-hidden="true" />
-          Earned (locked)
         </span>
         <span>
           <i style={{ background: '#1d2939' }} aria-hidden="true" />
@@ -82,12 +74,10 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
           <strong>{r.label}</strong>
           <span className="phase-row__bars">
             <span title={`Estimated ${r.estimatedText}`} style={{ width: width(r.estimated), background: '#d0d5dd' }} />
-            <span title={`Earned ${r.earnedText}`} style={{ width: width(r.earned), background: '#289cc1' }} />
             <span title={`Actual ${r.actualText}`} style={{ width: width(r.actual), background: '#1d2939' }} />
           </span>
           <span className="phase-row__text">
-            <span>{`${r.earnedText} earned`}</span>
-            <span className={r.over ? 'phase-row__diff phase-row__diff--over' : 'phase-row__diff'}>{r.difference}</span>
+            <span>{`${r.actualText} actual`}</span>
           </span>
         </div>
       ))}

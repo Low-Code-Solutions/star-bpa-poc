@@ -91,29 +91,17 @@ describe('dashboard widgets', () => {
     expect(onOpen).toHaveBeenCalledWith('PRJ-139');
   });
 
-  it('PhaseBarsSayOverEarnedInRedAndButterflyListShowsBothSides', () => {
+  it('PhaseBarsShowEstimatedAndActualOnlyAndButterflyListShowsBothSides', () => {
+    // BPA-140 (changed from "say over earned in red"): no source splits the earned hours by phase, so there is no Earned bar, no legend entry and no difference text.
     render(
       <>
-        <PhaseBars
-          rows={[
-            {
-              label: 'Welding',
-              estimated: 100,
-              earned: 50,
-              actual: 60,
-              estimatedText: '100 h',
-              earnedText: '50 h',
-              actualText: '60 h',
-              difference: '10 h over earned',
-              over: true,
-            },
-          ]}
-        />
+        <PhaseBars rows={[{ label: 'Welding', estimated: 100, actual: 60, estimatedText: '100 h', actualText: '60 h' }]} />
         <ButterflyList rows={[{ label: 'Welder', left: 6, right: 3 }]} />
       </>,
     );
 
-    expect(screen.getByText('10 h over earned')).toHaveClass('phase-row__diff--over');
+    expect(screen.getByText('60 h actual')).toBeInTheDocument();
+    expect(screen.queryByText(/earned/i)).not.toBeInTheDocument();
     expect(screen.getByText('Direct Hire')).toBeInTheDocument();
     expect(screen.getByText('Rental')).toBeInTheDocument();
     expect(screen.getByText('Welder')).toBeInTheDocument();

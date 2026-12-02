@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { mockApiClient, type MockApi } from '@/services/mockApiClient';
-import type { Api } from '@/services/apiClient';
+import { apiClient, type Api } from '@/services/apiClient';
 import type { DashboardQuery } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
 import {
@@ -28,9 +28,19 @@ function useMockRead<T>(name: string, persona: string, read: (mock: MockApi, que
   });
 }
 
-export const useDashboardWork = (persona: string) => useMockRead('work', persona, (m, q) => getDashboardWork(m, persona, q));
-export const useDashboardManHours = (persona: string) =>
-  useMockRead('man-hours', persona, (m, q) => getDashboardManHours(m, persona, q));
+/** A real read (BPA-140 on): the same filters and key, the real client. The persona stays in the key so a login as another persona reads again. */
+function useApiRead<T>(name: string, persona: string, read: (api: Api, query: DashboardQuery) => Promise<T>) {
+  const { from, to, projects, ready } = useDashboardFilters();
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', name, persona, from, to, projects],
+    queryFn: () => read(api, { from, to, project: projects }),
+    enabled: ready && projects.length > 0 && from <= to, // an impossible range sends no read (the control shows its message)
+  });
+}
+
+export const useDashboardWork = (persona: string) => useApiRead('work', persona, (a, q) => getDashboardWork(a, q));
+export const useDashboardManHours = (persona: string) => useApiRead('man-hours', persona, (a, q) => getDashboardManHours(a, q));
 export const useDashboardManpower = (persona: string) =>
   useMockRead('manpower', persona, (m, q) => getDashboardManpower(m, persona, q));
 
@@ -40,7 +50,7 @@ export function useNotifications(api: Api, enabled = true) {
 export const useDashboardTimeSheets = (persona: string) =>
   useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
 export const useDashboardWorkPackHours = (persona: string) =>
-  useMockRead('work-pack-hours', persona, (m, q) => getDashboardWorkPackHours(m, persona, q));
+  useApiRead('work-pack-hours', persona, (a, q) => getDashboardWorkPackHours(a, q));
 export const useDashboardWorkers = (persona: string) =>
   useMockRead('workers', persona, (m, q) => getDashboardWorkers(m, persona, q));
 

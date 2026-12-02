@@ -62,7 +62,7 @@ function open(group: string) {
           ROWS.filter((r) => !status || r.status === status),
         );
       }
-      if (path === '/mock/api/v1/me/dashboard/work') {
+      if (path === '/api/v1/me/dashboard/work') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',

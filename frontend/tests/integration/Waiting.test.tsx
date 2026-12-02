@@ -61,7 +61,7 @@ function open(group: string, statuses: Status[] = STATUSES) {
       if (path === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }]);
       }
-      if (path === '/mock/api/v1/me/dashboard/work') {
+      if (path === '/api/v1/me/dashboard/work') {
         return json(200, { from: '2026-11-13', to: '2026-11-19', statuses, tasksPending: [] });
       }
       if (path.startsWith('/mock/')) {

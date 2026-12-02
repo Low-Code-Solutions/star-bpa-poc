@@ -1,38 +1,18 @@
+import type {
+  DashboardManHours,
+  DashboardRoleCard,
+  DashboardStatusColumn,
+  DashboardWork,
+  DashboardWorkPackHours,
+} from '@/types/api';
 /**
  * BPA-127: the three persona dashboard reads the plan proposes (docs plan BPA-127 section 3; OpenAPI 3.1 draft, not yet in api/openapi.yaml). Until the backend has them (step 2) they are
  * read from WireMock through /mock (decision of Ahsan, 30 Nov 2026), so these types are written by hand from the draft; step 2 moves them into the contract and generates them.
  * An absent property means "no value" (no nullable).
  */
-export type RoleCard = {
-  group: string;
-  task: string;
-  count: number;
-  unit: 'Work Packs' | 'Time sheets' | 'Weeks';
-  oldestWaitHours?: number;
-};
-
-export type StatusColumn = { status: 'Draft' | 'Released' | 'In Progress'; count: number; roles: RoleCard[] };
-
-export type DashboardWork = {
-  from: string;
-  to: string;
-  statuses: StatusColumn[];
-  progress?: { gainedLastWeekPoints?: number; lastWeekEnding?: string; earnedHours?: number; estimatedHours?: number };
-  tasksPending: { type: string; value: number; unit: 'count' | 'hours' }[];
-};
-
-export type PhaseRow = { phase: string; estimatedHours: number; earnedHours?: number; actualHours?: number };
-
-export type DashboardManHours = {
-  from: string;
-  to: string;
-  workpacks: number;
-  estimatedHours: number;
-  planHours?: number;
-  earnedHours?: number;
-  actualHours?: number;
-  phases?: PhaseRow[];
-};
+export type RoleCard = DashboardRoleCard;
+export type StatusColumn = DashboardStatusColumn;
+export type { DashboardWork, DashboardManHours };
 
 export type PositionRow = { position: string; directHire: number; rental: number };
 
@@ -60,16 +40,7 @@ export type TimeSheetRow = {
 /** `yardSupervisors` lists every Yard Supervisor, so one with no time sheet in the dates can still be picked (count 0). */
 export type DashboardTimeSheets = { from: string; to: string; yardSupervisors: string[]; rows: TimeSheetRow[] };
 
-/** One Work Pack of the Man-hours table (BPA-136). No read gives man-hours per Work Pack (C20): demo data only. */
-export type WorkPackHoursRow = {
-  workpackNumber: string;
-  projectRef: string;
-  phases: string[];
-  estimatedHours: number;
-  earnedHours: number;
-  actualHours: number;
-};
-export type DashboardWorkPackHours = { from: string; to: string; rows: WorkPackHoursRow[] };
+export type { DashboardWorkPackHours };
 
 /** One Worker of the Manpower table (BPA-136). Workers are myPeople data and no read exists: demo data only. The row carries the number of Work Packs, never their list. */
 export type WorkerRow = {
@@ -259,11 +230,8 @@ type PathItem<T> = {
 
 /** The `paths` of the mock client (openapi-fetch). */
 export interface DashboardPaths {
-  '/api/v1/me/dashboard/work': PathItem<DashboardWork>;
-  '/api/v1/me/dashboard/man-hours': PathItem<DashboardManHours>;
   '/api/v1/me/dashboard/manpower': PathItem<DashboardManpower>;
   '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
-  '/api/v1/me/dashboard/work-pack-hours': PathItem<DashboardWorkPackHours>;
   '/api/v1/me/dashboard/workers': PathItem<DashboardWorkers>;
   '/api/v1/me/dashboard/worker': Omit<PathItem<DashboardWorker>, 'get'> & { get: GetWorker };
   '/api/v1/me/dashboard/projects': PathItem<DashboardProjects>;

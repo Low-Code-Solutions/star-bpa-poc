@@ -67,13 +67,13 @@ function open(group: string, path: string, stubs: Stubs = {}) {
       if (p === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }]);
       }
-      if (p === '/mock/api/v1/me/dashboard/work-pack-hours') {
+      if (p === '/api/v1/me/dashboard/work-pack-hours') {
         return stubs.hours ? stubs.hours() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORK_PACK_HOURS });
       }
       if (p === '/mock/api/v1/me/dashboard/workers') {
         return stubs.workers ? stubs.workers() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORKERS });
       }
-      if (p === '/mock/api/v1/me/dashboard/man-hours') {
+      if (p === '/api/v1/me/dashboard/man-hours') {
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -189,8 +189,11 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
   });
 
   it('BPA136_bothTablesSayDemoData', async () => {
+    // BPA-140 (changed): the Work Pack hours table is read from the backend, so it has no "Demo data" chip; the Workers table keeps it until BPA-141
     open('supervisor', '/man-hours');
-    expect(await within(await region('Work Pack hours')).findByText('Demo data')).toBeInTheDocument();
+    const hoursTable = await region('Work Pack hours');
+    expect(await within(hoursTable).findByRole('table', { name: 'Man-hours' })).toBeInTheDocument();
+    expect(within(hoursTable).queryByText('Demo data')).not.toBeInTheDocument();
     cleanup();
     open('supervisor', '/manpower');
     expect(await within(await region('Workers')).findByText('Demo data')).toBeInTheDocument();
