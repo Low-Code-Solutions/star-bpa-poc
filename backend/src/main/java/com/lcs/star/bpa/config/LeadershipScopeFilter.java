@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -29,6 +30,9 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
 
     private static final Set<String> SHELL_READS = Set.of("/api/v1/me", "/api/v1/business-date", "/api/v1/me/projects");
     private static final String DASHBOARD = "/api/v1/dashboard/**";
+    /** BPA-139: the two project reads of the dashboard family (the Leadership Project list and page, BPA-143); nothing else under /api/v1/me/dashboard. */
+    private static final String PROJECTS = "/api/v1/me/dashboard/projects";
+    private static final Pattern PROJECT = Pattern.compile("/api/v1/me/dashboard/projects/[^/]+");
     private static final AntPathMatcher PATHS = new AntPathMatcher();
 
     private final ObjectMapper json;
@@ -58,7 +62,7 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String path = request.getRequestURI();
         if ("GET".equals(method)) {
-            return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path);
+            return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path) || PROJECTS.equals(path) || PROJECT.matcher(path).matches();
         }
         // logout, and a new login while a session is still held (the login itself is permitAll; without this a re-login would be refused)
         return "POST".equals(method) && ("/api/v1/auth/logout".equals(path) || "/api/v1/auth/login".equals(path));

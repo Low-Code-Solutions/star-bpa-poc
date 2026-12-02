@@ -17,6 +17,10 @@ Sources, in the authority order set by D57:
 
 ## 0. Change log
 
+### v0.8 (2 Dec 2026, BPA-138 / BPA-139)
+
+Three tables for the live dashboard, delivered as `V10__dashboard_sources.sql` (§13.8): `project_info`, `activity_plan_week`, `yard`. Each is a seeded copy labelled with its source system (ASSUMPTIONS decided by Ahsan, 2 Dec 2026; Khitaba and Faraz to confirm). **Position is `worker.role`, not `designation`** (the seed and the templates show the trade, "Welder"; `designation` holds the grade): §13.1A corrected. No change to an existing table. A demo seed (`backend/src/main/resources/db/demo`, profiles `local` and `showcase` only) fills the POC-owned tables with synthetic rows (Work Packs WP-900001 to WP-900032).
+
 ### v0.7 (13 Nov 2026, Epic 2; Jira BPA-48)
 
 The v0.7 delta rev. 2 (SORs approved by Khitaba for the PO and DDL approved by Ahsan, 11 Nov 2026) is merged as §13 and delivered as `V2__epic2_timesheet_to_progress.sql`. V1 is frozen because the QA dev server already runs it (Q-DM21).
@@ -1083,7 +1087,7 @@ v0.6 left grain and uniqueness to Epic 2 (Q-DM4). Epic 1 creates no rows; BPA-13
 
 Six HR fields from FRD-5-2 §5.2.6.2 Employee Records (BPA-48 item 10; comment 10518; PO decision,
 Khitaba for the PO, 11 Nov 2026). Read-only seeded copy, synthetic values. Badge No stays the key (D59).
-Existing columns already cover Name (§5.2.6.2.2), Position (`designation`, §5.2.6.2.4) and Cost Center
+Existing columns already cover Name (§5.2.6.2.2), Position (**`role`**, corrected 2 Dec 2026, BPA-139, Khitaba to confirm: the seed and the templates show the trade; `designation` holds the grade; §5.2.6.2.4) and Cost Center
 (§5.2.6.2.8). SOR per column: myPeople (C11); FRD-5-2 names D365 HR, recorded as C14. Personal, passport,
 family, bank, salary, contract and medical fields stay out of the POC.
 
@@ -1321,3 +1325,22 @@ SOR: myPeople **(A)**, read-only seeded copy with synthetic values. Only **appro
 | Q-DM24 | `user_project.username` reference | **Decided**: FK → `app_user(username)` (Ahsan, 11 Nov 2026) |
 | Q-DM25 | One line per Worker, date and phase: plain UNIQUE (delta rev. 2) or ignore Rejected lines (epic spec A5) | **Applied in V2 (BPA-48, 13 Nov 2026): ignore Rejected lines** (partial unique index). Departs from the DDL approved on 11 Nov; Ahsan, Khitaba and Faraz to confirm in the BPA-48 PR |
 | Q-DM26 | How `user_project` is seeded | **Applied (BPA-48, ASSUMPTION): the S22 persona sync** writes it from a `projects:` list per persona in `personas.yaml`: timekeeper PRJ-139, production-supervisor PRJ-139, cost-controller PRJ-140, project-manager PRJ-139 and PRJ-140 |
+
+### 13.8 Dashboard sources (v0.8, delivered as V10; BPA-138 plan sections 3.2 and 4, BPA-139)
+
+Three seeded copies the dashboard reads need. All ASSUMPTIONS (decided by Ahsan, 2 Dec 2026). `id uuid` and the four audit columns as every table (§1.2).
+
+| Table | Column | Type | Null | Constraint | SOR | Note |
+|---|---|---|---|---|---|---|
+| `project_info` | `project_ref` | text | NOT NULL | UNIQUE; FK `project_job_code(project_ref)` | D365 F&O Project Management | one row per project |
+| | `name` | text | NOT NULL | | D365 F&O Project Management | |
+| | `stage` | text | NOT NULL | none (stored text) | D365 F&O Project Management | "In Progress", "Planned", ... as the source sends it |
+| | `health` | text | NOT NULL | none (stored text) | D365 F&O Project Management | **never computed by the POC** |
+| `activity_plan_week` | `activity_ref` | text | NOT NULL | FK `activity(activity_ref)`; UNIQUE with `week_ending` | P6 via D365 PMS | |
+| | `week_ending` | date | NOT NULL | a Thursday | P6 via D365 PMS | |
+| | `planned_hours` | numeric(9,2) | NOT NULL | CHECK >= 0 | P6 via D365 PMS | hours planned **in** the week, not cumulative; the dashboard sums them up to the end of its range; **no spread is derived from the baseline dates** |
+| `yard` | `work_location` | text | NOT NULL | UNIQUE | myPeople (ASSUMPTION; FMS is the other candidate) | matches `worker.work_location` |
+| | `supervisor_employee_ref` | text | NOT NULL | | myPeople (ASSUMPTION) | |
+| | `supervisor_name` | text | NOT NULL | | myPeople (ASSUMPTION) | the time sheet's Yard Supervisor is the supervisor of its Worker's yard |
+
+**Demo seed (profiles `local` and `showcase` only).** `db/demo/R__seed_reference_data_demo_dashboard.sql`: 22 Work Packs for PRJ-139 and 10 for PRJ-140 in all four statuses (WP-900001 to WP-900032; fake Camunda keys from 9e12, so no process), the 12 seeded Workers assigned across the Assigned ones, about 330 time sheet lines over work dates 26 Oct to 19 Nov 2026 in every status with submission and decision history, progress periods 29 Oct, 5 Nov and 12 Nov Locked and 19 Nov open with `activity_progress` computed by the EarnedManhoursService formula, CBS forecasts and costs (no man-hour snapshot and no `hours_month_lock` row: the nightly month lock job writes both), more `worker_leave`, two more agency Workers, a third project PRJ-142 ("Planned", no Work Pack) and the rows of the three tables above. Idempotent (`ON CONFLICT DO NOTHING` or `WHERE NOT EXISTS`); `created_by` is `seed-demo`.
