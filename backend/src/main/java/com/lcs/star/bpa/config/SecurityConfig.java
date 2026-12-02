@@ -78,6 +78,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/work-pack-hours")
                                 .hasAnyAuthority("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team",
                                         "project-manager", "cost-controller")
+                        // BPA-141 (BPA-138 contract x-groups): Manpower, the Workers list and the Worker page are the seven groups below; the rest (and leadership, by its filter) are 403.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/manpower", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/*")
+                                .hasAnyAuthority("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager")
                         .requestMatchers(HttpMethod.POST, "/api/v1/workpacks").hasAuthority(TIME_METHOD_ANALYST)
                         // BPA-72: the Work Packs list is read by every logged-in group (Jira decision 12 Nov 2026); read only, no project scope until BPA-79.
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()

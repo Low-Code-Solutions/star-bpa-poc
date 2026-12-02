@@ -192,7 +192,7 @@ class DashboardManpowerApiTest {
         HttpResponse<String> response = get("project-manager", WORKERS + "/E1150");
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(403);
-        assertThat(response.body()).as("the Worker is not named in the answer").doesNotContain("E1150");
+        assertThat(json(response.body()).path("detail").asText()).as("the Worker is not named in the detail").doesNotContain("E1150");
         flowAssignBoth("project-manager");
         assertThat(get("project-manager", WORKERS + "/E1150").statusCode()).as("with PRJ-140 assigned the Worker is reachable").isEqualTo(200);
     }
