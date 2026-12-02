@@ -1,5 +1,8 @@
 package com.lcs.star.bpa.dashboard;
 
+import com.lcs.star.bpa.adapter.CamundaTaskClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.lcs.star.bpa.api.generated.model.DashboardManHours;
 import com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInner;
 import com.lcs.star.bpa.api.generated.model.DashboardRoleCard;
@@ -34,12 +37,42 @@ public class DashboardService {
     private static final Set<String> PPC = Set.of("time-method-analyst", "production-planner", "ppc-team");
     private static final Set<String> PRODUCTION = Set.of("production-team", "workpack-owner", "supervisor", "timekeeper", "production-supervisor");
 
+    private static final Logger LOG = LoggerFactory.getLogger(DashboardService.class);
+    private static final String EPIC1 = "Process_PPC_WorkPackAssignment";
+
     private final DashboardRepository repository;
     private final Clock clock;
+    private final CamundaTaskClient camunda;
 
-    DashboardService(DashboardRepository repository, Clock clock) {
+    DashboardService(DashboardRepository repository, Clock clock, CamundaTaskClient camunda) {
         this.repository = repository;
         this.clock = clock;
+        this.camunda = camunda;
+    }
+
+    /**
+     * The Epic 1 cards that only Camunda knows (Confirm Work Pack, Sign off release; the spike of BPA-140): open tasks of the process, counted by element in Java, scoped by the Work Pack's
+     * own process_instance_key. A task of an instance with no saved Work Pack has no project and is counted for nobody. If Camunda cannot be asked the cards are left out and the
+     * rest of the read is still answered (nothing is faked).
+     */
+    private List<DashboardRoleCard> camundaCards(List<String> projects) {
+        List<DashboardRoleCard> cards = new ArrayList<>();
+        if (projects.isEmpty()) {
+            return cards;
+        }
+        try {
+            List<CamundaTaskClient.UserTask> open = camunda.searchOpenAnyGroup(EPIC1).stream()
+                    .filter(t -> "UserTask_ConfirmWorkPack".equals(t.elementId()) || "UserTask_SignOffRelease".equals(t.elementId())).toList();
+            Set<Long> mine = repository.workPackInstancesInScope(open.stream().map(t -> Long.parseLong(t.processInstanceKey())).distinct().toList(), projects);
+            for (String[] def : new String[][] {{"UserTask_ConfirmWorkPack", "time-method-analyst", "Confirm Work Pack"}, {"UserTask_SignOffRelease", "project-engineer", "Sign off release"}}) {
+                List<CamundaTaskClient.UserTask> tasks = open.stream().filter(t -> def[0].equals(t.elementId()) && mine.contains(Long.parseLong(t.processInstanceKey()))).toList();
+                Instant oldest = tasks.stream().map(CamundaTaskClient.UserTask::creationDate).filter(java.util.Objects::nonNull).map(d -> d.toInstant()).min(Instant::compareTo).orElse(null);
+                card(cards, def[1], def[2], DashboardRoleCard.UnitEnum.WORK_PACKS, new DashboardRepository.Wait(tasks.size(), oldest));
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Dashboard: the open-task cards were left out, Camunda could not be asked: {}", e.toString());
+        }
+        return cards;
     }
 
     // --- work ----------------------------------------------------------------------------------------------------------------------
@@ -62,7 +95,7 @@ public class DashboardService {
         card(inProgress, "project-manager", "Approve the week's progress", DashboardRoleCard.UnitEnum.WEEKS, weeks);
 
         List<DashboardStatusColumn> statuses = List.of(
-                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), List.of()),
+                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), camundaCards(projects)),
                 column(DashboardStatusColumn.StatusEnum.RELEASED, counts.getOrDefault("Released", 0), released),
                 column(DashboardStatusColumn.StatusEnum.IN_PROGRESS, counts.getOrDefault("In Progress", 0), inProgress));
 

@@ -97,6 +97,15 @@ class DashboardRepository {
         return n == null ? 0 : n;
     }
 
+    /** Of these Epic 1 process instance keys, the ones that belong to a Work Pack of the projects (no per-task call to Camunda: the key is our own column). */
+    java.util.Set<Long> workPackInstancesInScope(java.util.Collection<Long> keys, List<String> projects) {
+        if (keys.isEmpty()) {
+            return java.util.Set.of();
+        }
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT w.process_instance_key FROM bpa.workpack w" + SCOPE + "WHERE w.process_instance_key IN (:keys) AND b.project_ref IN (:projects)",
+                params(projects).addValue("keys", keys), Long.class));
+    }
+
     /** The last Locked week ending on or before the date. */
     Optional<LocalDate> lastLockedWeek(LocalDate to) {
         LocalDate d = jdbc.queryForObject("SELECT max(week_ending) FROM bpa.progress_period WHERE status = 'Locked' AND week_ending <= :to", new MapSqlParameterSource("to", to), LocalDate.class);
