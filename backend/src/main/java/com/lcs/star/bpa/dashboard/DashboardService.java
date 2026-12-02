@@ -62,7 +62,8 @@ public class DashboardService {
         }
         try {
             List<CamundaTaskClient.UserTask> open = camunda.searchOpenAnyGroup(EPIC1).stream()
-                    .filter(t -> "UserTask_ConfirmWorkPack".equals(t.elementId()) || "UserTask_SignOffRelease".equals(t.elementId())).toList();
+                    .filter(t -> "UserTask_ConfirmWorkPack".equals(t.elementId()) || "UserTask_SignOffRelease".equals(t.elementId()))
+                    .filter(t -> t.processInstanceKey() != null && t.processInstanceKey().matches("\\d+")).toList(); // a task with no key is skipped, not a failure (QA M1)
             Set<Long> mine = repository.workPackInstancesInScope(open.stream().map(t -> Long.parseLong(t.processInstanceKey())).distinct().toList(), projects);
             for (String[] def : new String[][] {{"UserTask_ConfirmWorkPack", "time-method-analyst", "Confirm Work Pack"}, {"UserTask_SignOffRelease", "project-engineer", "Sign off release"}}) {
                 List<CamundaTaskClient.UserTask> tasks = open.stream().filter(t -> def[0].equals(t.elementId()) && mine.contains(Long.parseLong(t.processInstanceKey()))).toList();
@@ -83,7 +84,7 @@ public class DashboardService {
         Map<String, DashboardRepository.Wait> sheets = projects.isEmpty() ? Map.of() : repository.timeSheetsByStage(projects, r.from(), r.to());
         DashboardRepository.Wait awaiting = projects.isEmpty() ? null : repository.awaitingFile(projects);
         DashboardRepository.Wait unscheduled = projects.isEmpty() ? null : repository.releasedNotScheduled(projects);
-        DashboardRepository.Wait weeks = repository.weeksWaiting();
+        DashboardRepository.Wait weeks = projects.isEmpty() ? null : repository.weeksWaiting(); // a user with no project gets zero figures (QA M2)
 
         List<DashboardRoleCard> released = new ArrayList<>();
         card(released, "production-team", "Submit Worker assignment", DashboardRoleCard.UnitEnum.WORK_PACKS, awaiting);
@@ -157,7 +158,7 @@ public class DashboardService {
         } else if (groups.contains("project-engineer")) {
             row(rows, "Drawings not approved (Draft Work Packs)", r.projects().isEmpty() ? 0 : repository.draftsWithUnapprovedDrawing(r.projects()));
         } else if (groups.contains("project-manager")) {
-            row(rows, "Weeks waiting for approval", weeks.count());
+            row(rows, "Weeks waiting for approval", count(weeks));
         }
         return rows;
     }

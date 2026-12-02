@@ -454,6 +454,28 @@ class DashboardReadsApiTest {
         assertThat(production.get(0).path("unit").asText()).isEqualTo("count");
     }
 
+    @Test
+    void BPA140_theStartAndEndDatesThemselvesCount() {
+        workPacks();
+        onlyPrj139("production-planner");
+        f.line("WP-910006", "E1021", "2026-11-13", "Cutting", 3, "Approved", null);
+        f.line("WP-910006", "E1021", "2026-11-19", "Cutting", 5, "Approved", null);
+
+        assertThat(ok("production-planner", MAN + "?" + RANGE).path("actualHours").asDouble()).as("both ends are inclusive").isEqualTo(8.0);
+    }
+
+    @Test
+    void BPA140_aUserWithNoProjectSeesNoWeeksWaiting() {
+        workPacks();
+        f.period("2026-11-19", "CutOff");
+        jdbc.update("DELETE FROM bpa.user_project WHERE username = 'project-manager'");
+
+        JsonNode work = ok("project-manager", WORK + "?" + RANGE);
+
+        assertThat(column(work, "In Progress").path("roles")).isEmpty();
+        assertThat(valueOf(work.path("tasksPending"), "Weeks waiting for approval")).isZero();
+    }
+
     private static double valueOf(JsonNode rows, String type) {
         for (JsonNode r : rows) {
             if (type.equals(r.path("type").asText())) {

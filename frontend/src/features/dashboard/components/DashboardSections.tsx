@@ -469,7 +469,7 @@ export function PhaseSection() {
     <SectionPanel
       id="h-ph"
       title="Man-hours by phase"
-      subtitle="Which phase is behind or using more hours than earned."
+      subtitle="Estimated and approved actual hours by phase."
       icon="chart"
       actions={read.data ? pill : undefined}
     >
