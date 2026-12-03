@@ -86,7 +86,9 @@ describe('Session', () => {
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
     release();
     expect(
-      await within(screen.getByRole('region', { name: 'My tasks' })).findByText('No data for this selection'),
+      await within(screen.getByRole('region', { name: 'My tasks' })).findByText(
+        'No open tasks. Tasks appear here when a Work Pack needs your action.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
   });

@@ -216,7 +216,7 @@ describe('TaskList', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<TaskList api={apiClient()} groups={['supervisor']} />);
 
-    expect(await screen.findByText('No data for this selection')).toBeInTheDocument();
+    expect(await screen.findByText('No open tasks. Tasks appear here when a Work Pack needs your action.')).toBeInTheDocument(); // BPA-146: one line in the table, not the "No data" card
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([r]) => new URL((r as Request).url).pathname)).not.toContain('/api/v1/me/projects');
   });

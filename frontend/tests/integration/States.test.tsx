@@ -99,8 +99,9 @@ describe('BPA-137 loading, no-data and error states', () => {
     fakeBackend(['project-engineer'], { tasks: () => json(200, []) });
     open('/tasks');
 
-    expect(await screen.findByText('No data for this selection')).toBeInTheDocument();
-    expect(screen.queryByText('No open tasks')).not.toBeInTheDocument();
+    // BPA-146 (Ahsan, 4 Dec 2026): My tasks says an empty list in one line inside its table; the "No data for this selection" card is for lists that have filters
+    expect(await screen.findByText('No open tasks. Tasks appear here when a Work Pack needs your action.')).toBeInTheDocument();
+    expect(screen.queryByText('No data for this selection')).not.toBeInTheDocument();
     // Clear all filters belongs to a page that has filters (plan D17); My tasks has none, so the button is absent.
     expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
   });

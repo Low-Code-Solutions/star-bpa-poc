@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Button } from '@/components/common/Button';
+import { Icon } from '@/components/common/Icon';
+import { ListTable, type ListRow } from '@/components/common/ListTable';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { QueryState } from '@/components/common/StateView';
 import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
@@ -8,6 +10,7 @@ import { AssignmentFileTasks } from '@/features/assignment-files';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
+import { showInstantDate } from '@/utils/dates';
 import { handOffMessage } from '@/utils/handOff';
 import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
@@ -45,6 +48,7 @@ export function TaskList({
   const start = useStartWorkPack(api);
   const [open, setOpen] = useState<TaskSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
   // BPA-73: the Work Pack detail's "Open tasks" panel sends the user here with the task to open (navigation state); a task not in the user's list stays unopened.
   const navigate = useNavigate();
@@ -149,22 +153,43 @@ export function TaskList({
     );
   }
 
+  // BPA-146 (Ahsan, 4 Dec 2026): the tasks are a table like the other lists (the page header already says "My tasks", so no second heading), and an empty list says so in one line inside the table
+  // instead of the big "No data for this selection" card (BPA-137's text, which speaks of filters and date ranges this page does not have). The loading and the error states are BPA-137's.
+  const at = Math.min(page, Math.max(0, Math.ceil(tasks.length / PAGE_SIZE) - 1));
+  const rows: ListRow[] = tasks.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((t) => {
+    const label = `${DISPLAY_NAMES[t.elementId] ?? t.name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`;
+    return {
+      key: t.key,
+      cells: [DISPLAY_NAMES[t.elementId] ?? t.name, t.workpackNumber ?? '–', showInstantDate(t.creationDate)],
+      action: (
+        <button
+          type="button"
+          className="row-action row-action--icon"
+          aria-label={label}
+          title="Open"
+          disabled={!screenFor(t.elementId)}
+          onClick={() => setOpen(t)}
+        >
+          <Icon name="eye" size={18} strokeWidth={1.8} />
+        </button>
+      ),
+    };
+  });
+
   return (
     <section aria-label="My tasks" className="tasks">
-      <h2>My tasks</h2>
       <Toast message={notice} onDismiss={() => setNotice(null)} />
-      <QueryState query={query} isEmpty={(list) => list.length === 0}>
-        {(list) => (
-          <ul className="register">
-            {list.map((t) => (
-              <li key={t.key}>
-                <Button onClick={() => setOpen(t)} disabled={!screenFor(t.elementId)}>
-                  {DISPLAY_NAMES[t.elementId] ?? t.name}
-                  {t.workpackNumber ? ` ${t.workpackNumber}` : ''}
-                </Button>
-              </li>
-            ))}
-          </ul>
+      <QueryState query={query} isEmpty={() => false}>
+        {() => (
+          <>
+            <ListTable
+              label="My tasks"
+              columns={['Task', 'Work Pack', 'Created']}
+              rows={rows}
+              empty="No open tasks. Tasks appear here when a Work Pack needs your action."
+            />
+            <Pager page={at} total={tasks.length} onChange={setPage} />
+          </>
         )}
       </QueryState>
       <AssignmentFileTasks api={api} groups={groups} />
