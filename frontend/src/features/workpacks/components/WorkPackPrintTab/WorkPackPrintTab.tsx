@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import { ChecksPanel } from '@/components/common/ChecksPanel';
+import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Icon } from '@/components/common/Icon';
-import { PageHeader } from '@/components/common/PageHeader';
-import { Toast } from '@/components/common/Toast';
 import { QueryStatus } from '@/components/common/StateView';
-import { useTrail } from '@/features/navigation/TrailContext';
-import { AccessDenied } from '@/pages/AccessDenied';
+import { Toast } from '@/components/common/Toast';
 import type { Api } from '@/services/apiClient';
-import { useWorkPackList } from '../../hooks/useWorkPackList';
 import { getWorkPackPrint, type PrintResult } from '../../services/workpackService';
 
 const NOT_AVAILABLE = 'Workpack print not available';
@@ -22,24 +18,18 @@ const isRefused = (r: PrintResult) => !r.ok && r.status === 403;
 const isFailure = (r: PrintResult) => !r.ok && !isNotScheduled(r) && !isNotFound(r) && !isRefused(r);
 
 /**
- * BPA-134: the print preview. The preview is the backend PDF (GET /api/v1/workpacks/{n}/print) in an iframe, the browser's viewer (C16, ADR 0004, ADR 0012), beside the template's
- * Checks panel: "Scheduled" passes with "Print available", or fails with "No print before the Work Pack is scheduled" when the backend answers 404 "Workpack print not available",
- * and "Download PDF" is then disabled. A 403 shows the access page, "Work Pack not found" its own text, any other failure the error state with "Try again" (BPA-137).
- * The backend's group check is the real control; the route only hides the page.
+ * The "Print" tab of the Work Pack detail (BPA-146, decision of Ahsan, 3 Dec 2026: the print of each Work Pack lives in its detail; there is no page or option that lists the prints). It reads the
+ * backend PDF (GET /api/v1/workpacks/{n}/print) only when the tab is open and shows it in an iframe, the browser's viewer (C16, ADR 0004, ADR 0012), beside the template's Checks panel: "Scheduled"
+ * passes with "Print available", or fails with "No print before the Work Pack is scheduled" when the backend answers 404 "Workpack print not available", and "Download PDF" is then disabled.
+ * A 403 shows the backend's text, any other failure the error state with "Try again" (BPA-137). The backend's group check is the real control (the tab is only hidden for other groups).
  */
-export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
+export function WorkPackPrintTab({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
   const query = useQuery({
     queryKey: ['workpacks', 'print', workpackNumber],
     queryFn: () => getWorkPackPrint(api, workpackNumber),
     gcTime: 0, // a stored print never changes, but the blob must not outlive the screen
   });
   const [notice, setNotice] = useState<string | null>(null);
-  const project = useWorkPackList(api, {}).data?.find((w) => w.workpackNumber === workpackNumber)?.projectRef;
-  useTrail([
-    { label: 'Work Packs', to: '/workpacks' },
-    { label: 'Print Work Packs', to: '/workpacks/print' },
-    { label: 'Work Pack print' },
-  ]);
   const result = query.data;
   const blob = result?.ok ? result.blob : null;
   const [url, setUrl] = useState<string | null>(null);
@@ -53,9 +43,6 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
     return () => URL.revokeObjectURL(made);
   }, [blob]);
 
-  if (result && isRefused(result)) {
-    return <AccessDenied />;
-  }
   const scheduled = result?.ok === true;
   const download = () => {
     if (!url) {
@@ -65,29 +52,27 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
     link.href = url;
     link.download = `${workpackNumber}.pdf`;
     link.click();
-    setNotice(`${workpackNumber} print downloaded (PDF).`); // the prototype's banner (BPA-146)
+    setNotice(`${workpackNumber} print downloaded (PDF).`); // the prototype's banner
   };
 
   return (
     <>
-      <PageHeader
-        title="Work Pack print"
-        subtitle={project ? `${workpackNumber} · ${project} · PDF` : `${workpackNumber} · PDF`}
-        icon="wp"
-      />
       <Toast message={notice} onDismiss={() => setNotice(null)} />
       <QueryStatus query={query} isFailed={isFailure} />
+      {result && !result.ok && result.status === 403 ? (
+        <ErrorMessage text={result.detail ?? 'You cannot open this print'} />
+      ) : null}
       {result && !isFailure(result) && isNotFound(result) ? <p>{NOT_FOUND}</p> : null}
-      {result && !isFailure(result) && !isNotFound(result) ? (
+      {result && !isFailure(result) && !isNotFound(result) && !isRefused(result) ? (
         <>
           <div className="print-preview">
             <section aria-label="Print preview" className="print-preview__section">
-              <h2 className="print-preview__title">
+              <h3 className="print-preview__title">
                 <span className="print-preview__tile" aria-hidden="true">
                   <Icon name="wp" size={20} strokeWidth={1.8} />
                 </span>
                 Print preview
-              </h2>
+              </h3>
               <div className="print-preview__frame">
                 {url ? (
                   <iframe title={`Workpack print ${workpackNumber}`} src={url} className="print-preview__pdf" />
@@ -111,9 +96,6 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
             <button type="button" className="print-preview__download" disabled={!scheduled} onClick={download}>
               Download PDF
             </button>
-            <Link to="/workpacks/print" className="print-preview__back">
-              Back
-            </Link>
           </div>
         </>
       ) : null}

@@ -154,6 +154,7 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
 
   it('BPA146_theOldPrintListRouteIsGone', async () => {
     open('time-method-analyst', pdf, '/workpacks/print');
+    await screen.findByRole('main');
     expect(screen.queryByRole('table', { name: 'Print Work Packs' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1, name: 'Print Work Packs' })).not.toBeInTheDocument();
   });

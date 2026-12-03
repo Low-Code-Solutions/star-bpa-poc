@@ -8,15 +8,17 @@ import { QueryStatus } from '@/components/common/StateView';
 import type { Api } from '@/services/apiClient';
 import { showDate } from '@/utils/dates';
 import { useWorkPack } from '../../hooks/useWorkPack';
+import { PRINT_GROUPS } from '@/utils/constants';
 import { LifecycleBar } from '../LifecycleBar';
 import { OpenTasksPanel } from '../OpenTasksPanel';
+import { WorkPackPrintTab } from '../WorkPackPrintTab';
 import { EMPTY, HistoryTab, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
 
-const TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
-type Tab = (typeof TABS)[number];
+const BASE_TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
+type Tab = (typeof BASE_TABS)[number] | 'Print';
 
 /**
- * BPA-73: the Work Pack as one case view, read only. A summary panel and the lifecycle bar, five tabs (Overview, Workers, Hours, Progress, History) and a side
+ * BPA-73: the Work Pack as one case view, read only. A summary panel and the lifecycle bar, five tabs (Overview, Workers, Hours, Progress, History; BPA-146: and Print for the groups that may read a print) and a side
  * panel of the open tasks from every group. Nothing here changes the Work Pack: the actions stay on each group's task screens. An unknown number says
  * "Work Pack not found". Since BPA-79 a Work Pack of a project the user does not have is refused by the backend (403): the page shows its text and nothing else.
  */
@@ -25,6 +27,8 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
   const query = useWorkPack(api, workpackNumber);
   const data = query.isError ? undefined : query.data; // BPA-137: never the old Work Pack under an error
   const { me } = useAuth();
+  // BPA-146: the print of the Work Pack is a tab of its detail for the groups that may read it (the backend's 403 is the real check)
+  const tabs: Tab[] = (me?.groups ?? []).some((g) => PRINT_GROUPS.includes(g)) ? [...BASE_TABS, 'Print'] : [...BASE_TABS];
   // BPA-126: Dashboard › Work Packs › WP-… (from the list) or Dashboard › Work Packs › Schedule › WP-… (from the Schedule page, carried in the router state)
   const from = (useLocation().state as { from?: string } | null)?.from;
   useTrail([
@@ -72,7 +76,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
             </dl>
             <LifecycleBar status={data.detail.summary.status} />
             <div role="tablist" aria-label="Work Pack sections" className="tabs">
-              {TABS.map((t) => (
+              {tabs.map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -99,6 +103,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
                 />
               ) : null}
               {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}
+              {tab === 'Print' ? <WorkPackPrintTab api={api} workpackNumber={workpackNumber} /> : null}
             </div>
           </div>
           <OpenTasksPanel api={api} workpackNumber={workpackNumber} />

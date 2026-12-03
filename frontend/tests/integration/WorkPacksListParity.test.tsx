@@ -93,7 +93,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
   });
 
   it.each([
-    ['time-method-analyst', ['Create Work Pack', 'Print Work Packs']],
+    ['time-method-analyst', ['Create Work Pack']],
     ['production-planner', ['Schedule']],
     ['project-engineer', []],
     ['ppc-team', []],
@@ -103,6 +103,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
     open(group as string);
     await screen.findByRole('table', { name: 'Work Packs' });
     const main = within(screen.getByRole('main'));
+    // 'Print Work Packs' is in the list below to prove it is never there (BPA-146: the print is in the Work Pack detail)
     const found = ['Create Work Pack', 'Print Work Packs', 'Schedule', 'Worker assignments'].filter(
       (label) => main.queryByRole('link', { name: label }) || main.queryByRole('button', { name: label }),
     );
@@ -113,11 +114,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
     }
   });
 
-  it('BPA146_thePrintAndSchedulePillsGoToTheirPages', async () => {
-    open('time-method-analyst');
-    await screen.findByRole('table', { name: 'Work Packs' });
-    expect(screen.getByRole('link', { name: 'Print Work Packs' })).toHaveAttribute('href', '/workpacks/print');
-    cleanup();
+  it('BPA146_theSchedulePillGoesToItsPage', async () => {
     open('production-planner');
     await screen.findByRole('table', { name: 'Work Packs' });
     expect(screen.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/workpacks/schedule');
