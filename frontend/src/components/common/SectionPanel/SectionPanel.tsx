@@ -11,6 +11,7 @@ export function SectionPanel({
   subtitle,
   icon,
   actions,
+  headless = false,
   children,
 }: {
   id: string;
@@ -18,19 +19,23 @@ export function SectionPanel({
   subtitle?: string;
   icon: IconName;
   actions?: ReactNode;
+  /** BPA-146: the section sits under a page header of the same name (Manpower, Time sheets): no second heading is drawn. The heading stays in the page, visually hidden, so the region keeps its name. */
+  headless?: boolean;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="section-panel">
       <div className="section-panel__head">
         <div className="section-panel__titles">
-          <h2 id={id} className="section-panel__title">
-            <span className="section-panel__tile" aria-hidden="true">
-              <Icon name={icon} size={20} strokeWidth={1.8} />
-            </span>
+          <h2 id={id} className={headless ? 'section-panel__title visually-hidden' : 'section-panel__title'}>
+            {headless ? null : (
+              <span className="section-panel__tile" aria-hidden="true">
+                <Icon name={icon} size={20} strokeWidth={1.8} />
+              </span>
+            )}
             {title}
           </h2>
-          {subtitle ? <p className="section-panel__sub">{subtitle}</p> : null}
+          {subtitle && !headless ? <p className="section-panel__sub">{subtitle}</p> : null}
         </div>
         {actions ? <div className="section-panel__actions">{actions}</div> : null}
       </div>

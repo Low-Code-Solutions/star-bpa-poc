@@ -222,7 +222,7 @@ function open(group: string, options: Options = {}) {
 
 const headings = () =>
   screen
-    .getAllByRole('heading', { level: 2 })
+    .queryAllByRole('heading', { level: 2 }) // BPA-146: none at all when the Dashboard holds no section (it has no task list any more)
     .map((h) => h.textContent ?? '')
     .filter((t) => TITLES.includes(t));
 const section = (title: string) => screen.getByRole('region', { name: title });
@@ -350,7 +350,7 @@ describe('BPA-127 role dashboard', () => {
     await user.click(await within(projects).findByRole('button', { name: 'Open Work Packs for PRJ-139' }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    expect(await screen.findByLabelText('Project')).toHaveValue('PRJ-139');
+    expect(await screen.findByRole('button', { name: 'Remove filter Project: PRJ-139' })).toBeInTheDocument(); // BPA-146: the Projects picker replaced the Project select; the chip shows the project
   });
 
   it('BPA127_anotherRolesCardOpensTheWorkPacksOfThatStatus', async () => {
@@ -362,7 +362,7 @@ describe('BPA-127 role dashboard', () => {
     await user.click(within(waiting).getByRole('button', { name: /Time & Method Analyst.*Confirm Work Pack/ }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    expect(await screen.findByLabelText('Status')).toHaveValue('Draft');
+    expect(await screen.findByRole('button', { name: 'Remove filter Work Pack status: Draft' })).toBeInTheDocument(); // BPA-146: the Filter pill replaced the Status select
   });
 
   it('BPA127_ownCardIsMarkedYouAndSelectedByDefault', async () => {

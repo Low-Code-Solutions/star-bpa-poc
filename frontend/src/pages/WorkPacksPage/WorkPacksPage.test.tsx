@@ -144,27 +144,28 @@ describe('WorkPacksPage', () => {
       .map((c) => c.textContent);
     expect(cells).toContain('In Progress');
     expect(cells).toContain('Assigned');
-    expect(cells).toContain('03 Nov 2026');
-    expect(cells).toContain('06 Nov 2026');
+    expect(cells).toContain('03-Nov-2026');
+    expect(cells).toContain('06-Nov-2026');
     expect(within(table).getByRole('row', { name: /WP-000461/ })).toHaveTextContent('Completed');
     expect(within(table).getByRole('row', { name: /WP-000480/ })).toHaveTextContent('Released');
   });
 
   it('BPA72_filterByStatus', async () => {
-    const { user, listCalls } = await openList();
+    const { user } = await openList();
     await screen.findByRole('table', { name: 'Work Packs' });
 
-    await user.selectOptions(screen.getByLabelText('Status'), 'In Progress');
+    // BPA-146: the status is chosen in the Filter pill (the prototype) and works on the rows already read, so no status goes to the server
+    await user.click(screen.getByRole('button', { name: /^Filter/ }));
+    await user.click(await screen.findByRole('checkbox', { name: /^In Progress/ }));
 
     await waitFor(() => expect(numbersShown()).toEqual(['WP-000457']));
-    expect(listCalls.some((p) => p.getAll('status').join() === 'In Progress')).toBe(true);
   });
 
   it('BPA72_searchByNumber', async () => {
     const { user } = await openList();
     await screen.findByRole('table', { name: 'Work Packs' });
 
-    await user.type(screen.getByLabelText('Work Pack number'), 'WP-000461');
+    await user.type(screen.getByRole('searchbox', { name: 'Search Work Packs' }), 'WP-000461');
 
     await waitFor(() => expect(numbersShown()).toEqual(['WP-000461']));
     expect(
@@ -178,7 +179,7 @@ describe('WorkPacksPage', () => {
     const { user } = await openList();
     await screen.findByRole('table', { name: 'Work Packs' });
 
-    await user.type(screen.getByLabelText('Work Pack number'), 'WP-999999');
+    await user.type(screen.getByRole('searchbox', { name: 'Search Work Packs' }), 'WP-999999');
 
     expect(await screen.findByText('Work Pack not found')).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /WP-0004/ })).not.toBeInTheDocument();
@@ -188,7 +189,7 @@ describe('WorkPacksPage', () => {
     const { user } = await openList();
     const table = await screen.findByRole('table', { name: 'Work Packs' });
 
-    await user.click(await within(table).findByRole('row', { name: /WP-000457/ }));
+    await user.click(await within(table).findByRole('link', { name: 'View WP-000457' })); // BPA-146: the eye action of the prototype opens it (the row is no longer a click target)
 
     // BPA-73 builds the detail page; until then a placeholder with the number is the page that opens
     expect(await screen.findByText(/Work Pack WP-000457/)).toBeInTheDocument();
@@ -217,11 +218,7 @@ describe('WorkPacksPage', () => {
     await screen.findByRole('table', { name: 'Work Packs' });
     await waitFor(() => expect(numbersShown()).toEqual(['WP-000480', 'WP-000461', 'WP-000457']));
     expect(numbersShown()).not.toContain('WP-000500');
-    const filter = screen.getByLabelText('Project');
-    expect(
-      within(filter)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['All', 'PRJ-139']);
+    // BPA-146: the Projects picker (built from the user's projects and the rows) offers only those projects
+    expect(screen.getByRole('button', { name: /^Projects:/ })).toHaveTextContent('Projects: All (1) ▾');
   });
 });

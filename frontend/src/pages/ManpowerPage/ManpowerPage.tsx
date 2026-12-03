@@ -26,7 +26,8 @@ export function ManpowerPage() {
         actions={<DashboardControls />}
       />
       <div className="dashboard-sections">
-        <ManpowerSection />
+        {/* BPA-146: the page header already says "Manpower" and its sub-line, so the section draws no second heading */}
+        <ManpowerSection headless />
       </div>
       <WorkersTable />
     </>

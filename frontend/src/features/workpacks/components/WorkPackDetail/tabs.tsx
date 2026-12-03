@@ -313,3 +313,29 @@ export function HistoryTab({ api, workpackNumber }: { api: Api; workpackNumber: 
     </>
   );
 }
+
+/**
+ * The "Hours summary" tiles of the prototype (BPA-146): the man-hours estimated (the phases), the Earned man-hours of the activity, the approved actual hours (the Approved lines) and the hours that
+ * wait for approval (the Submitted lines). Draft, Returned and Rejected lines are in neither of the last two.
+ */
+export function HoursSummary({ detail }: { detail: WorkPackDetail }) {
+  const sum = (status: string) =>
+    detail.hours.lines.filter((l) => l.status === status).reduce((total, l) => total + Number(l.hours), 0);
+  const estimated = detail.overview.phases.reduce((total, p) => total + Number(p.manhours), 0);
+  const tiles: Array<[string, string]> = [
+    ['Estimated', two(estimated)],
+    ['Earned', two(detail.summary.earnedManhours)],
+    ['Approved actual', two(sum('Approved'))],
+    ['Waiting for approval', two(sum('Submitted'))],
+  ];
+  return (
+    <section aria-label="Hours summary" className="hours-summary">
+      {tiles.map(([label, value]) => (
+        <div key={label} className="hours-tile">
+          <span className="hours-tile__label">{label}</span>
+          <strong className="hours-tile__value">{value}</strong>
+        </div>
+      ))}
+    </section>
+  );
+}

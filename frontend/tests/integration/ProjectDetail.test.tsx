@@ -353,7 +353,7 @@ describe('BPA-131 Leadership project on one page', () => {
     const user = userEvent.setup();
 
     const section = await region('Work Packs');
-    expect(await within(section).findByText('1-8 of 22')).toBeInTheDocument();
+    expect(await within(section).findByText('1–8 of 22')).toBeInTheDocument();
     const table = within(section).getByRole('table', { name: 'Work Packs' });
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 8);
     expect(within(table).getByText('WP-000008')).toBeInTheDocument();
@@ -361,7 +361,7 @@ describe('BPA-131 Leadership project on one page', () => {
 
     await user.click(within(section).getByRole('button', { name: 'Next page' }));
 
-    expect(within(section).getByText('9-16 of 22')).toBeInTheDocument();
+    expect(within(section).getByText('9–16 of 22')).toBeInTheDocument();
     expect(within(table).getByText('WP-000009')).toBeInTheDocument();
   });
 

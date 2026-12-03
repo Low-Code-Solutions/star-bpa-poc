@@ -26,7 +26,7 @@ describe('PagedList', () => {
     const user = userEvent.setup();
     const { rerender } = render(list(12));
     await user.click(screen.getByRole('button', { name: 'Next page' }));
-    expect(screen.getByText('11-12 of 12')).toBeInTheDocument();
+    expect(screen.getByText('11–12 of 12')).toBeInTheDocument();
 
     rerender(list(8));
 

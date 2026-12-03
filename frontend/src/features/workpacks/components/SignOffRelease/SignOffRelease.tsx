@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
 import type { Task, TaskScreenProps } from '@/features/tasks/tasks.types';
 import { showDate } from '@/utils/dates';
+import { handOffMessage } from '@/utils/handOff';
 import { signOffMessages, type SignOffDecision } from '../../signOffMessages';
 
 type Details = {
@@ -18,16 +20,20 @@ const NO_DETAILS: Details = { activityRef: '', drawingRef: '', departmentRef: ''
 
 /**
  * BPA-9: the Sign off release task screen (UserTask_SignOffRelease) on the shared TaskScreenShell. The Project Engineer sees the
- * Work Pack that passed the release check, read-only, and approves the release or declines it with a reason. The reason is
+ * Work Pack that passed the release check, read-only, and signs off the release or declines it with a reason. The reason is
  * checked here, and again by the backend before the task completes (09 S14). The decision and the reason always start empty:
  * a Work Pack declined once and confirmed again must not arrive here with the old decline filled in.
+ * BPA-146: as the prototype draws it: "Sign off Work Pack release", three buttons (Sign off release, Decline, Cancel) in place of the radio buttons, the reason always shown, and the hand-offs
+ * "<WP> released. Next step: Production Planner." / "<WP> sign-off declined; back to the Time & Method Analyst. Reason: <reason>. Next step: Time & Method Analyst.". The same process variable
+ * (signOffDecision) goes, and a decline still needs a reason ("Reason is required", the Story's text).
  * Field spec: docs/form-specs/Form_SignOffRelease.form; variable names: the bpa.tasks write allow-list (BPA-26).
  */
-export function SignOffRelease({ api, taskKey, onDone }: TaskScreenProps) {
+export function SignOffRelease({ api, taskKey, onDone, onClose }: TaskScreenProps) {
   const [workpackNumber, setWorkpackNumber] = useState('');
   const [details, setDetails] = useState<Details>(NO_DETAILS);
-  const [decision, setDecision] = useState<SignOffDecision>('');
   const [reason, setReason] = useState('');
+  // the button pressed (read at the submit that follows the click, so a ref, not state)
+  const decision = useRef<SignOffDecision>('');
 
   function loaded(task: Task) {
     const v = (task.variables ?? {}) as Record<string, unknown>;
@@ -57,19 +63,53 @@ export function SignOffRelease({ api, taskKey, onDone }: TaskScreenProps) {
     <TaskScreenShell
       api={api}
       taskKey={taskKey}
-      title="Sign off release"
+      title="Sign off Work Pack release"
       onDone={onDone}
       onLoaded={loaded}
-      check={() => signOffMessages(decision, reason)}
+      check={() => signOffMessages(decision.current, reason)}
       variables={() =>
-        decision === 'Declined' ? { signOffDecision: 'Declined', declineReason: reason.trim() } : { signOffDecision: decision }
+        decision.current === 'Declined'
+          ? { signOffDecision: 'Declined', declineReason: reason.trim() }
+          : { signOffDecision: decision.current }
+      }
+      doneMessage={() =>
+        decision.current === 'Declined'
+          ? handOffMessage(
+              `${workpackNumber} sign-off declined; back to the Time & Method Analyst. Reason: ${reason.trim()}.`,
+              'time-method-analyst',
+            )
+          : handOffMessage(`${workpackNumber} released.`, 'production-planner')
+      }
+      actions={
+        <>
+          <Button
+            type="submit"
+            className="button--primary"
+            onClick={() => {
+              decision.current = 'Approved';
+            }}
+          >
+            Sign off release
+          </Button>
+          <Button
+            type="submit"
+            className="button--warn"
+            onClick={() => {
+              decision.current = 'Declined';
+            }}
+          >
+            Decline
+          </Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </>
       }
     >
-      <label className="field field--number">
-        Workpack number
-        <input value={workpackNumber} readOnly />
-      </label>
-      <section aria-label="Work Pack details" className="context-panel">
+      <section aria-label="Work Pack details" className="context-panel block">
+        <h3 className="block__title">Work Pack</h3>
+        <label className="field field--number">
+          Workpack number
+          <input value={workpackNumber} readOnly />
+        </label>
         <dl>
           <dt>Activity</dt>
           <dd>{details.activityRef}</dd>
@@ -115,34 +155,9 @@ export function SignOffRelease({ api, taskKey, onDone }: TaskScreenProps) {
           </tbody>
         </table>
       </section>
-      <fieldset className="choices">
-        <legend>Decision</legend>
-        <label>
-          <input
-            type="radio"
-            name="signOffDecision"
-            value="Approved"
-            checked={decision === 'Approved'}
-            onChange={() => setDecision('Approved')}
-          />
-          Approve release
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="signOffDecision"
-            value="Declined"
-            checked={decision === 'Declined'}
-            onChange={() => setDecision('Declined')}
-          />
-          Decline
-        </label>
-      </fieldset>
-      {decision === 'Declined' && (
-        <Field label="Reason for declining">
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
-        </Field>
-      )}
+      <Field label="Reason (required to return or reject)">
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
+      </Field>
     </TaskScreenShell>
   );
 }

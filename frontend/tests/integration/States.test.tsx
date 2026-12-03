@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/App';
 
@@ -40,7 +40,7 @@ function json(status: number, body: unknown, type = 'application/json') {
 }
 
 /** A fetch stub: /me and /me/projects answer at once; `tasks` and `workpacks` answer through the given functions (called once per request). */
-function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: Answer }) {
+function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: Answer; timesheets?: Answer }) {
   const calls = { tasks: 0, workpacks: 0 };
   const fetchMock = vi.fn(async (input: Request) => {
     const path = new URL(input.url).pathname;
@@ -53,6 +53,9 @@ function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: An
     if (path === '/api/v1/tasks' && answers.tasks) {
       calls.tasks += 1;
       return answers.tasks();
+    }
+    if (path === '/api/v1/me/dashboard/time-sheets' && answers.timesheets) {
+      return answers.timesheets();
     }
     if (path === '/api/v1/workpacks' && answers.workpacks) {
       calls.workpacks += 1;
@@ -96,8 +99,9 @@ describe('BPA-137 loading, no-data and error states', () => {
     fakeBackend(['project-engineer'], { tasks: () => json(200, []) });
     open('/tasks');
 
-    expect(await screen.findByText('No data for this selection')).toBeInTheDocument();
-    expect(screen.queryByText('No open tasks')).not.toBeInTheDocument();
+    // BPA-146 (Ahsan, 4 Dec 2026): My tasks says an empty list in one line inside its table; the "No data for this selection" card is for lists that have filters
+    expect(await screen.findByText('No open tasks. Tasks appear here when a Work Pack needs your action.')).toBeInTheDocument();
+    expect(screen.queryByText('No data for this selection')).not.toBeInTheDocument();
     // Clear all filters belongs to a page that has filters (plan D17); My tasks has none, so the button is absent.
     expect(screen.queryByRole('button', { name: 'Clear all filters' })).not.toBeInTheDocument();
   });
@@ -131,8 +135,9 @@ describe('BPA-137 loading, no-data and error states', () => {
   // Review fix (qa-reviewer, 30 Nov): after "Try again" on Time sheets the skeleton shows while the request is out, not the old error.
   it('BPA137_timesheetsTryAgainShowsLoadingWhilePending', async () => {
     let n = 0;
+    // BPA-146: the Time sheets page has one table, the real read of the time sheet lines; its error state and "Try again" are the ones tested
     fakeBackend(['supervisor'], {
-      tasks: () => (n++ === 0 ? serverError() : new Promise<Response>(() => {})),
+      timesheets: () => (n++ === 0 ? serverError() : new Promise<Response>(() => {})),
     });
     open('/timesheets');
 
@@ -149,8 +154,7 @@ describe('BPA-137 loading, no-data and error states', () => {
     open('/workpacks');
 
     expect(await screen.findByText('WP-001201')).toBeInTheDocument();
-    const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText('Status'), 'Released');
+    fireEvent.change(screen.getByLabelText('Week ending'), { target: { value: '2026-11-12' } }); // BPA-146: the status works on the rows already read; the week is the server filter that reads again
 
     expect(await screen.findByText(ERROR_TITLE)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('WP-001201')).not.toBeInTheDocument());

@@ -45,7 +45,6 @@ const FALLBACK: ModuleKey[] = ['projects'];
 const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
   assignments: ['ppc-team'],
-  print: ['time-method-analyst'],
   project: ['leadership'], // BPA-131: a project on one page, read only
 };
 
@@ -72,6 +71,11 @@ export function canOpenModule(groups: string[], module: ModuleKey): boolean {
 /** Whether a persona may open this sub-page (Work Packs › Schedule, Projects › Project assignments). */
 export function canOpenSubPage(groups: string[], page: keyof typeof SUB_PAGES): boolean {
   return groups.some((g) => SUB_PAGES[page].includes(g));
+}
+
+/** Who starts a Work Pack request: the Time & Method Analyst (D52; the "Create Work Pack" pill of the Work Packs page, BPA-146). */
+export function canStartWorkPack(groups: string[]): boolean {
+  return groups.includes('time-method-analyst');
 }
 
 /** The menu item that is current for a path: a sub-page keeps its parent highlighted (the template's `PARENT` map). */

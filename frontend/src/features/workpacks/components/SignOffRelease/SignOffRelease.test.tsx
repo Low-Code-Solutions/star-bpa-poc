@@ -93,8 +93,7 @@ describe('SignOffRelease', () => {
   it('BPA9_releaseIsSignedOff', async () => {
     const { user, completions, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Approve release' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Sign off release' }));
 
     expect(completions()).toHaveLength(1);
     expect(completions()[0].body).toEqual({ variables: { signOffDecision: 'Approved' } });
@@ -104,9 +103,8 @@ describe('SignOffRelease', () => {
   it('BPA9_declineReturnsToAnalyst', async () => {
     const { user, completions, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Decline' }));
-    await user.type(screen.getByLabelText('Reason for declining'), 'Wrong drawing revision');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to return or reject)'), 'Wrong drawing revision');
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
 
     expect(completions()).toHaveLength(1);
     expect(completions()[0].body).toEqual({
@@ -118,13 +116,12 @@ describe('SignOffRelease', () => {
   it('BPA9_declineNeedsReason', async () => {
     const { user, completions, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Decline' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
 
     expect(shownMessages()).toContain('Reason is required');
     // A reason of only blanks is no reason either (the backend and the V1 CHECK agree).
-    await user.type(screen.getByLabelText('Reason for declining'), '   ');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to return or reject)'), '   ');
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
     expect(shownMessages()).toContain('Reason is required');
     expect(completions()).toHaveLength(0);
     expect(onDone).not.toHaveBeenCalled();
@@ -140,7 +137,7 @@ describe('SignOffRelease', () => {
       'A-2201',
       'DWG-118',
       'Fabrication',
-      '06 Nov 2026',
+      '06-Nov-2026',
       'Cutting',
       '150',
       'Welding',
@@ -150,27 +147,5 @@ describe('SignOffRelease', () => {
     ]) {
       expect(details.getAllByText(text, { exact: false }).length).toBeGreaterThan(0);
     }
-  });
-
-  it('blocks a completion with no decision', async () => {
-    const { user, completions } = await renderScreen();
-
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
-
-    expect(shownMessages()).toContain('Decision is required');
-    expect(completions()).toHaveLength(0);
-  });
-
-  it('shows the reason field only when declining, and sends no reason when approving', async () => {
-    const { user, completions } = await renderScreen();
-
-    expect(screen.queryByLabelText('Reason for declining')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'Decline' }));
-    await user.type(screen.getByLabelText('Reason for declining'), 'Changed my mind');
-    await user.click(screen.getByRole('radio', { name: 'Approve release' }));
-    expect(screen.queryByLabelText('Reason for declining')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
-
-    expect(completions()[0].body).toEqual({ variables: { signOffDecision: 'Approved' } });
   });
 });

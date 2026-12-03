@@ -12,7 +12,11 @@ type Props = {
   taskKey: string;
   /** The form's accessible name and its heading, e.g. "Create Work Pack". */
   title: string;
-  onDone: () => void;
+  onDone: (message?: string) => void;
+  /** BPA-146: the hand-off text given to onDone once the task is completed (the prototype names who acts next). */
+  doneMessage?: () => string | undefined;
+  /** BPA-146: the screen's own buttons in place of the completion button and Cancel (Sign off Work Pack release has three). Each submit button completes through the same checks. */
+  actions?: ReactNode;
   /** Once per task key, when the task arrives: prefill the screen from task.variables (read allow-list, BPA-26). */
   onLoaded?: (task: Task) => void;
   /** The screen's field checks (display rules; S14, ADR 0004). Any message blocks the completion. */
@@ -26,6 +30,8 @@ type Props = {
   canComplete?: boolean;
   /** The completion button's text; "Complete task" unless the task means something more specific (Book hours: "Send to Timekeeper", BPA-53). */
   completeLabel?: string;
+  /** BPA-146: a secondary "Cancel" beside the completion button (the prototype's forms); it leaves the task open and goes back to the list. None when absent. */
+  onCancel?: () => void;
   children: ReactNode;
 };
 
@@ -39,11 +45,14 @@ export function TaskScreenShell({
   taskKey,
   title,
   onDone,
+  doneMessage,
+  actions,
   onLoaded,
   check,
   variables,
   canComplete = true,
   completeLabel = 'Complete task',
+  onCancel,
   children,
 }: Props) {
   useTrailTail(title); // BPA-126: the open task's title is the last item of the breadcrumb
@@ -74,7 +83,7 @@ export function TaskScreenShell({
     }
     const result = await complete(taskKey, variables());
     if (result.ok) {
-      onDone();
+      onDone(doneMessage?.());
     } else {
       setMessages([result.detail ?? `The task could not be completed (${result.status})`]);
     }
@@ -86,9 +95,16 @@ export function TaskScreenShell({
       <ErrorMessage messages={messages} />
       {children}
       {canComplete && (
-        <Button type="submit" className="button--primary">
-          {completeLabel}
-        </Button>
+        <div className="task-sheet__actions">
+          {actions ?? (
+            <>
+              <Button type="submit" className="button--primary">
+                {completeLabel}
+              </Button>
+              {onCancel ? <Button onClick={onCancel}>Cancel</Button> : null}
+            </>
+          )}
+        </div>
       )}
     </form>
   );

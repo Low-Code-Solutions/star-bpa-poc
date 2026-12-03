@@ -18,14 +18,14 @@ import { useDashboardFilters } from '@/features/dashboard/DashboardFilters';
 import { sectionsFor, type SectionNumber } from '@/features/dashboard/sections';
 import { useMyProjects } from '@/features/projects';
 import { isLeadership } from '@/features/navigation/navigation';
-import { TasksPage } from '@/pages/TasksPage';
+import { MyVarianceAlerts } from '@/features/progress/components/MyVarianceAlerts';
 import type { Api } from '@/services/apiClient';
 import { personaOf } from '@/utils/personas';
 
 /**
  * The Dashboard (BPA-125 header; BPA-127 sections; docs/ui-screen-map.md 11.3): the page header "Dashboard" with "<Role> · <Department> · <n> assigned projects", the date range and the
  * project picker, and the sections of the persona's role in the agreed order (U-D84, U-D86). With no project selected one block replaces every section (BPA-127 sc.3). Below the sections
- * the task list and the panels that were the home page stay until their own pages exist (plan BPA-127 Q7); the task list is also where "Start Work Pack request" is.
+ * the cost controller's and the project manager's "My alerts" stay. BPA-146 (Ahsan, 4 Dec 2026): the task list and the Production Team's assignment files are not on the Dashboard of any persona, they are on My tasks.
  */
 export function DashboardPage({ api }: { api: Api }) {
   // the date range, the project selection and the section filters are provided by the layout (BPA-130), so they survive navigating away and back
@@ -68,8 +68,8 @@ function DashboardBody({ api }: { api: Api }) {
       ) : (
         <div className="dashboard-sections">{sectionsFor(me.groups).map((n) => section[n])}</div>
       )}
-      {isLeadership(me.groups) ? null : <TasksPage api={api} />}{' '}
-      {/* BPA-122, BPA-118: leadership sees no task list, prints, alerts or upload; the backend refuses those reads */}
+      {isLeadership(me.groups) ? null : <MyVarianceAlerts api={api} groups={me.groups} />}
+      {/* BPA-122, BPA-118: leadership sees no alerts; the backend refuses that read. BPA-146: no task list or assignment files here, they are on My tasks */}
     </>
   );
 }

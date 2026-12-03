@@ -8,14 +8,18 @@ import { createQueryClient } from '@/App';
 // defaults as the app) and a MemoryRouter. Tests that render <App /> use Testing Library directly: App has its own.
 export * from '@testing-library/react';
 
-export function render(ui: ReactElement, options?: Omit<RenderOptions, 'wrapper'>) {
+export function render(
+  ui: ReactElement,
+  options?: Omit<RenderOptions, 'wrapper'> & { route?: { pathname: string; state?: unknown } },
+) {
+  const { route, ...rest } = options ?? {};
   const queryClient = createQueryClient();
   return rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={route ? [route] : undefined}>{children}</MemoryRouter>
       </QueryClientProvider>
     ),
-    ...options,
+    ...rest,
   });
 }

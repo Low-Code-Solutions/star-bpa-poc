@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from '@tests/test-utils';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '@/services/apiClient';
 import { setRetryMs, TaskList } from '@/features/tasks';
+import { StartWorkPack } from '@/features/workpacks';
+
+const START = (projectRef: string) => ({ route: { pathname: '/tasks', state: { startProject: projectRef } } }); // BPA-146: the Create Work Pack pill of the Work Packs list sends the project here
 
 // BPA-6 portal flow (review finding): the Analyst starts a request, completes the Create Work Pack screen, the save step
 // rejects it and the task comes back under a new key; the portal reopens it with the messages and the data entered. Then the
@@ -119,9 +122,8 @@ describe('TaskList', () => {
     const { fetchMock, completed } = fakeBackend();
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-139'));
 
-    await user.click(await screen.findByRole('button', { name: 'Start Work Pack request' }));
     await screen.findByRole('option', { name: /Fabrication/ });
     await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
     await user.selectOptions(screen.getByLabelText('Drawing'), 'DWG-118');
@@ -136,7 +138,7 @@ describe('TaskList', () => {
     await user.click(screen.getByRole('button', { name: 'Add material' }));
     await user.selectOptions(screen.getByLabelText('Material 1'), 'MAT-PIPE-06');
     await user.selectOptions(screen.getByLabelText('Material 1 phase'), 'Cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
     // The returned task opens by itself, showing the save step's message and what was entered.
     const alert = await screen.findByRole('alert');
@@ -148,9 +150,9 @@ describe('TaskList', () => {
 
     // Correct the second phase to Welding and its material line; the save goes to the returned task's key.
     await user.selectOptions(screen.getByLabelText('Phase 2'), 'Welding');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
-    expect(await screen.findByText('Task completed; the Work Pack is saved')).toBeInTheDocument();
+    expect(await screen.findByText('Work Pack created as Draft. Next step: Time & Method Analyst.')).toBeInTheDocument(); // BPA-146: the prototype hand-off text
     expect(completed.map((c) => c.key)).toEqual([FIRST, RETURNED]);
     expect(completed[1].variables.phases).toEqual([
       { phase: 'Cutting', manhours: 150 },
@@ -164,7 +166,8 @@ describe('TaskList', () => {
     const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139'] });
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    const onStart = vi.fn();
+    render(<StartWorkPack api={apiClient()} onStart={onStart} />);
 
     const picker = await screen.findByLabelText('Project');
     expect(
@@ -174,6 +177,14 @@ describe('TaskList', () => {
     ).toEqual(['PRJ-139']);
     expect(within(picker).queryByRole('option', { name: 'PRJ-142' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start Work Pack request' }));
+    expect(onStart).toHaveBeenCalledWith('PRJ-139');
+    expect(started).toEqual([]); // the picker only chooses; the task list starts the request
+  });
+
+  it('BPA78_theStartCarriesTheProjectPicked', async () => {
+    const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139'] });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-139'));
 
     await screen.findByRole('option', { name: /Fabrication/ });
     expect(started).toEqual([{ projectRef: 'PRJ-139' }]);
@@ -183,13 +194,9 @@ describe('TaskList', () => {
     // the list was read while PRJ-142 was still assigned; the backend now refuses it with 403 and starts nothing
     const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139', 'PRJ-142'], refuse: ['PRJ-142'] });
     vi.stubGlobal('fetch', fetchMock);
-    const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-142'));
 
-    await user.selectOptions(await screen.findByLabelText('Project'), 'PRJ-142');
-    await user.click(screen.getByRole('button', { name: 'Start Work Pack request' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Project PRJ-142 is not assigned to you');
+    expect(await screen.findByText('Project PRJ-142 is not assigned to you')).toBeInTheDocument();
     expect(started).toEqual([{ projectRef: 'PRJ-142' }]);
     expect(screen.queryByLabelText('Project activity')).not.toBeInTheDocument(); // no Create Work Pack screen opened
   });
@@ -197,7 +204,7 @@ describe('TaskList', () => {
   it('noProjectMeansNoStart', async () => {
     const { fetchMock, started } = fakeBackend({ projects: [] });
     vi.stubGlobal('fetch', fetchMock);
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<StartWorkPack api={apiClient()} onStart={() => undefined} />);
 
     expect(await screen.findByText('No projects assigned. Ask the PPC Team.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
@@ -209,7 +216,7 @@ describe('TaskList', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<TaskList api={apiClient()} groups={['supervisor']} />);
 
-    expect(await screen.findByText('No data for this selection')).toBeInTheDocument();
+    expect(await screen.findByText('No open tasks. Tasks appear here when a Work Pack needs your action.')).toBeInTheDocument(); // BPA-146: one line in the table, not the "No data" card
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([r]) => new URL((r as Request).url).pathname)).not.toContain('/api/v1/me/projects');
   });

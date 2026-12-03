@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import type { Api } from '@/services/apiClient';
@@ -20,11 +20,20 @@ const GROUP = 'production-team';
  * The result can be downloaded as CSV. The field check is the contract's 400 text, "File is required"; every other text comes from the
  * backend. Only the production-team group sees it; the backend enforces the same (403, 09 S6).
  */
-export function AssignmentFileUpload({ api, groups }: { api: Api; groups: string[] }) {
+export function AssignmentFileUpload({
+  api,
+  groups,
+  onResult,
+}: {
+  api: Api;
+  groups: string[];
+  /** BPA-146: told whenever the result on show changes (an upload or a refresh), so a page can draw its Checks and its hand-off from it. */
+  onResult?: (result: AssignmentFileResult | null) => void;
+}) {
   if (!groups.includes(GROUP)) {
     return null;
   }
-  return <UploadSection api={api} />;
+  return <UploadSection api={api} onResult={onResult} />;
 }
 
 /** What to tell the user when an upload is refused: the contract's own text for a 400, a plain reason for 403 and 413, else a general one. */
@@ -41,11 +50,14 @@ function refusal(status: number, detail?: string): string {
   return 'The file could not be uploaded';
 }
 
-function UploadSection({ api }: { api: Api }) {
+function UploadSection({ api, onResult }: { api: Api; onResult?: (result: AssignmentFileResult | null) => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<AssignmentFileResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    onResult?.(result);
+  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function upload() {
     if (!file) {

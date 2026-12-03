@@ -47,11 +47,16 @@ function fakeBackend(gate: Promise<void> = Promise.resolve()) {
   });
 }
 
-async function logIn(user: ReturnType<typeof userEvent.setup>, username: string) {
+/** BPA-146: the task list is on My tasks, not on the Dashboard. */
+async function goToMyTasks(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('link', { name: /^My tasks/ }));
+}
+
+async function logIn(user: ReturnType<typeof userEvent.setup>, username: string, landing = 'Dashboard') {
   await user.type(await screen.findByLabelText('Username'), username);
   await user.type(screen.getByLabelText('Password'), 'right');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByRole('heading', { name: 'Dashboard' });
+  await screen.findByRole('heading', { level: 1, name: landing });
 }
 
 describe('Session', () => {
@@ -72,15 +77,18 @@ describe('Session', () => {
     render(<App />);
 
     await logIn(user, 'time-method-analyst');
+    await goToMyTasks(user);
     expect(await screen.findByRole('button', { name: 'Create Work Pack' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Logout' }));
-    await logIn(user, 'production-team');
+    await logIn(user, 'production-team', 'My tasks'); // the URL (/tasks) is kept after the logout, so the new user lands on My tasks
 
     // While the new user's list is still on its way: never the analyst's task.
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
     release();
     expect(
-      await within(screen.getByRole('region', { name: 'My tasks' })).findByText('No data for this selection'),
+      await within(screen.getByRole('region', { name: 'My tasks' })).findByText(
+        'No open tasks. Tasks appear here when a Work Pack needs your action.',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
   });
@@ -95,7 +103,7 @@ describe('Session', () => {
     expect(window.location.pathname).toBe('/some/old/link');
     await logIn(user, 'time-method-analyst');
 
-    expect(await screen.findByRole('region', { name: 'My tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument(); // BPA-146: the Dashboard has no task list
     expect(window.location.pathname).toBe('/some/old/link');
   });
 });

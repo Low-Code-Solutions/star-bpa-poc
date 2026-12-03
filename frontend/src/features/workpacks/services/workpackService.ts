@@ -1,13 +1,5 @@
 import type { Api } from '@/services/apiClient';
-import type {
-  LookAhead,
-  OpenTask,
-  WorkPackDetail,
-  WorkPackHistoryPage,
-  WorkPackListRow,
-  WorkPackPrintSummary,
-  WorkPackStatus,
-} from '@/types/api';
+import type { LookAhead, OpenTask, WorkPackDetail, WorkPackHistoryPage, WorkPackListRow, WorkPackStatus } from '@/types/api';
 import type { StartResult } from '../workpacks.types';
 
 /** POST /api/v1/workpacks (BPA-6, D52, S20; BPA-78): starts a Work Pack request for one of the user's projects; a refusal answers its status and detail. */
@@ -26,17 +18,6 @@ export async function startWorkPack(api: Api, projectRef: string): Promise<Start
 export async function getLookAhead(api: Api, workpackNumber: string): Promise<LookAhead | null> {
   const { data } = await api.GET('/api/v1/workpacks/{workpackNumber}/look-ahead', { params: { path: { workpackNumber } } });
   return data ?? null;
-}
-
-/** GET /api/v1/workpack-prints (BPA-10): the Work Packs that have a print, newest first; null when the call failed. */
-export async function listWorkPackPrints(api: Api): Promise<WorkPackPrintSummary[] | null> {
-  try {
-    const { data } = await api.GET('/api/v1/workpack-prints');
-    return data ?? null;
-  } catch {
-    // A network failure is a failed call too: the screen says so instead of showing nothing.
-    return null;
-  }
 }
 
 /** The outcome of fetching a print: the PDF as a blob, or the status and the contract's problem `detail`. */

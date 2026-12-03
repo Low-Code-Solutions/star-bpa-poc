@@ -12,13 +12,13 @@ export function todayInRiyadh(): string {
   }).format(new Date());
 }
 
-/** 2026-11-01 -> 01 Nov 2026, without going through a time zone. */
+/** 2026-11-01 -> 01-Nov-2026 (DD-Mon-YYYY, the prototype's format everywhere; decision of Ahsan, 3 Dec 2026, BPA-146), without going through a time zone. */
 export function showDate(iso?: string): string {
   if (!iso) {
     return '';
   }
   const [y, m, d] = iso.split('-');
-  return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
+  return `${d}-${MONTHS[Number(m) - 1]}-${y}`;
 }
 
 /** The days from start to end inclusive as YYYY-MM-DD, without going through a time zone (BPA-50: the open week up to today). */
@@ -34,7 +34,7 @@ export function daysFrom(start: string, end: string): string[] {
 }
 
 /**
- * A moment (an ISO instant such as 2026-11-04T22:30:00Z) as its Asia/Riyadh business date, 05 Nov 2026 (D28, 09 S9): the backend answers in UTC, and the
+ * A moment (an ISO instant such as 2026-11-04T22:30:00Z) as its Asia/Riyadh business date, 05-Nov-2026 (D28, 09 S9): the backend answers in UTC, and the
  * business date is the Riyadh one whatever the browser's zone.
  */
 export function showInstantDate(instant?: string): string {

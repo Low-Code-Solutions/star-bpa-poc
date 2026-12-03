@@ -1,5 +1,5 @@
-import { Link } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ToolPill } from '@/components/common/ToolPill';
 import { useAuth } from '@/context/AuthContext';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { ProjectMasterData, useMyProjects } from '@/features/projects';
@@ -9,7 +9,7 @@ import type { Api } from '@/services/apiClient';
 
 /**
  * BPA-77: Projects and master data for every persona (the backend limits it to the user's own projects, ADR 0017). BPA-126: the template's "Projects" header, "Projects assigned to
- * you by the PPC Team · <n> projects", the breadcrumb, and for the PPC Team the action "Project assignments" (the old "Users and projects" menu item, U-D88).
+ * you by the PPC Team · <n> projects", the breadcrumb, and for the PPC Team the action "Project assignments" (the old "Users and projects" menu item, U-D88), a tool pill since BPA-146.
  */
 export function ProjectsPage({ api }: { api: Api }) {
   const { me } = useAuth();
@@ -30,7 +30,7 @@ export function ProjectsPage({ api }: { api: Api }) {
         icon="folder"
         actions={
           canOpenSubPage(me?.groups ?? [], 'assignments') ? (
-            <Link to="/projects/assignments">Project assignments</Link>
+            <ToolPill icon="user" label="Project assignments" to="/projects/assignments" />
           ) : undefined
         }
       />

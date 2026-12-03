@@ -475,26 +475,121 @@ input[readonly] {
 }
 
 .button {
-  min-height: 2.5rem;
-  padding: var(--space-1) var(--space-4);
+  min-height: 2.75rem;
+  padding: 0 20px;
   border: 1px solid var(--border-input);
-  border-radius: var(--radius-control);
+  border-radius: 8px;
   background: var(--sheet);
   color: var(--primary-dark);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
+/* The prototype's disabled button: faded, not allowed, no other change (BPA-146). */
 .button:disabled {
-  border-color: var(--rule);
-  color: var(--mill-scale);
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+/* The prototype's button kinds (BPA-146; Personas A()): pri, sec (the default above), warn, bad. */
 .button--primary {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background: #289cc1;
+  border-color: #289cc1;
   color: #ffffff;
+}
+
+.button--warn {
+  background: #ffffff;
+  border-color: #b88a00;
+  color: #b54708;
+}
+
+.button--bad {
+  background: #ffffff;
+  border-color: #d64545;
+  color: #b42318;
+}
+
+/* The tool pill of a page toolbar (BPA-146; Personas "tool buttons"): 40 px, icon and label. */
+.tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.5rem;
+  padding: 0 16px;
+  border: 1px solid #289cc1;
+  border-radius: 999px;
+  background: #e9f5fa;
+  color: #1b7a99;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* A status as coloured bold text (BPA-146; Personas pill()). */
+.status-pill {
+  font-weight: 600;
+}
+
+.status-pill--draft {
+  color: #b54708;
+}
+
+.status-pill--released {
+  color: #1b7a99;
+}
+
+.status-pill--in-progress {
+  color: #1f4e79;
+}
+
+.status-pill--completed {
+  color: #1f6b42;
+}
+
+.status-pill--open {
+  color: #1f6b42;
+}
+
+.status-pill--closed {
+  color: #475467;
+}
+
+.status-pill--locked {
+  color: #475467;
+}
+
+.status-pill--other {
+  color: #1d2939;
+}
+
+/* The hand-off banner (BPA-146; Personas toast). */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e8f5ee;
+  color: #1f6b42;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toast__text {
+  flex: 1;
+}
+
+.toast__dismiss {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* Keyboard focus: the templates' ring, 2 px of #289CC1 with a 2 px offset (it replaces the marking-paint ring of BPA-23). */
@@ -561,7 +656,7 @@ textarea:focus-visible {
 
 .task-sheet {
   grid-column: 1 / -1;
-  max-width: var(--measure);
+  max-width: none; /* BPA-146: every task screen uses the full page width, as the prototype forms do */
   display: grid;
   gap: var(--space-4);
   padding: var(--space-5);
@@ -572,31 +667,20 @@ textarea:focus-visible {
   box-shadow: var(--shadow-card);
 }
 
-/* The job tag: a stamped, punched fabrication tag (the one bold element). */
+/* The form heading of a task screen, in the theme of the prototype (BPA-146: the yellow stamped tag is retired by Ahsan's decision, 3 Dec 2026): a plain heading with a divider. */
 .task-tag {
-  justify-self: start;
-  position: relative;
-  margin: 0 0 var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
-  background: var(--marking-paint);
-  color: var(--steel-ink);
-  font-size: var(--step-2);
-  font-weight: 700;
-  line-height: 1.15;
-  clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid #e4e7ec;
+  color: var(--text-strong);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-.task-tag::before {
-  content: '';
-  position: absolute;
-  left: 1.2rem;
-  top: 50%;
-  width: 0.7rem;
-  height: 0.7rem;
-  margin-top: -0.35rem;
-  border-radius: 50%;
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 2px var(--steel-ink);
+.task-sheet .block,
+.task-sheet .create-checks {
+  font-family: inherit;
 }
 
 .field {
@@ -944,63 +1028,6 @@ textarea {
 .work-pack-detail__main {
   flex: 1 1 36rem;
   min-width: 0;
-}
-
-.open-tasks {
-  flex: 0 1 18rem;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  padding: var(--space-3);
-}
-
-.lifecycle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  list-style: none;
-  margin: var(--space-3) 0;
-  padding: 0;
-}
-
-.lifecycle__step {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--rule);
-  color: var(--mill-scale);
-}
-
-.lifecycle__step--done {
-  color: var(--steel-ink);
-  background: var(--plate);
-}
-
-.lifecycle__step--current {
-  color: var(--steel-ink);
-  background: var(--sheet);
-  border: 2px solid var(--steel-ink);
-  font-weight: 600;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--rule);
-  margin-top: var(--space-3);
-}
-
-.tabs [role='tab'] {
-  padding: var(--space-1) var(--space-3);
-  background: transparent;
-  border: 1px solid transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tabs [role='tab'][aria-selected='true'] {
-  font-weight: 600;
-  border-color: var(--rule);
-  border-bottom-color: var(--sheet);
-  background: var(--sheet);
 }
 
 .visually-hidden {
@@ -1718,4 +1745,507 @@ textarea {
     grid-column: 1 / -1;
     align-items: flex-end;
   }
+}
+
+/* --- The prototype list toolbar, row action and pager (BPA-146) ------------------------------------------------------------- */
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+
+.list-tools__search {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  min-width: 14rem;
+}
+
+.project-picker {
+  position: relative;
+}
+
+.project-picker__button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1b7a99;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.project-picker__panel {
+  position: absolute;
+  z-index: 20;
+  top: 46px;
+  left: 0;
+  width: 18rem;
+  padding: 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+
+.project-picker__search {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.project-picker__actions {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.project-picker__link,
+.project-picker__name {
+  border: 0;
+  background: transparent;
+  color: #1b7a99;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.project-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.project-picker__none,
+.project-picker__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #475467;
+}
+
+.row-action--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1b7a99;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.pager__range {
+  margin-right: 8px;
+  font-size: 13px;
+  color: #475467;
+}
+
+.pager__btn {
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d2939;
+  cursor: pointer;
+}
+
+.pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pager__btn--current {
+  background: #1b7a99;
+  border-color: #1b7a99;
+  color: #ffffff;
+}
+
+/* --- Create Work Pack as the prototype draws it (BPA-146) ------------------------------------------------------------------ */
+
+.task-sheet__actions {
+  justify-self: start;
+  display: flex;
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.create-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.create-grid__blocks {
+  display: grid;
+  gap: 16px;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.block__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.block__hint {
+  margin: 0;
+  font-size: 13px;
+  color: #475467;
+}
+
+.create-checks {
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.create-checks ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.check__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.check--pass .check__dot {
+  background: #2e9a5e;
+}
+
+.check--fail .check__dot {
+  background: #d64545;
+}
+
+.check__detail {
+  font-size: 13px;
+  color: #475467;
+}
+
+.create-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.check--warn .check__dot {
+  background: #b88a00;
+}
+
+/* The Hours summary tiles of the Work Pack detail (BPA-146; the prototype's "Hours summary"). */
+.hours-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: var(--space-3) 0;
+}
+
+.hours-tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.hours-tile__label {
+  font-size: 12px;
+  color: #475467;
+}
+
+.hours-tile__value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* Phone width (390 px, BPA-146): the detail's side panel goes under the main column, the tabs scroll sideways and the tiles take two columns. */
+@media (max-width: 640px) {
+  .work-pack-detail__body {
+    flex-direction: column;
+  }
+
+  .work-pack-detail__main {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .hours-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- The Work Pack detail, view only (BPA-146): cards, a grid of facts, the lifecycle, tabs and tables in the portal's list look --------------------------------------------- */
+
+.work-pack-detail__body {
+  gap: 16px;
+}
+
+.detail-card {
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.detail-card--tabs {
+  padding: 0;
+  overflow: hidden;
+}
+
+.detail-card--tabs [role='tabpanel'] {
+  padding: 16px;
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.detail-fact {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.detail-fact--wide {
+  grid-column: 1 / -1;
+  background: #e9f5fa;
+}
+
+.detail-fact dt {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475467;
+}
+
+.detail-fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.detail-fact--wide dd {
+  color: #1b7a99;
+}
+
+.lifecycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lifecycle__step {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #e4e7ec;
+  background: #f2f4f7;
+  color: #475467;
+  font-size: 13px;
+}
+
+.lifecycle__step--done {
+  background: #e8f5ee;
+  border-color: #e8f5ee;
+  color: #1f6b42;
+}
+
+.lifecycle__step--current {
+  background: #1b7a99;
+  border-color: #1b7a99;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.work-pack-detail .tabs [role='tab'] {
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #475467;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.work-pack-detail .tabs [role='tab'][aria-selected='true'] {
+  border-bottom: 3px solid #289cc1;
+  color: #1b7a99;
+  font-weight: 600;
+}
+
+.work-pack-detail [role='tabpanel'] h4 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.work-pack-detail [role='tabpanel'] > h4:first-child {
+  margin-top: 0;
+}
+
+.work-pack-detail .sign-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.work-pack-detail .sign-table th,
+.work-pack-detail .sign-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2f4f7;
+  text-align: left;
+  font-size: 14px;
+}
+
+.work-pack-detail .sign-table th {
+  background: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475467;
+}
+
+.open-tasks {
+  flex: 0 1 18rem;
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.open-tasks h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .open-tasks {
+    flex-basis: 100%;
+  }
+}
+
+/* The back chevron above the breadcrumb (BPA-146). */
+.breadcrumb__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1b7a99;
+}
+
+.breadcrumb__back:hover {
+  background: #e9f5fa;
+}
+
+/* The Projects page (BPA-146): the master data tabs and tables in the same look as the Work Pack detail. */
+.project-master-data .tabs [role='tab'] {
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #475467;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.project-master-data .tabs [role='tab'][aria-selected='true'] {
+  border-bottom: 3px solid #289cc1;
+  color: #1b7a99;
+  font-weight: 600;
+}
+
+.project-master-data .sign-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.project-master-data .sign-table th,
+.project-master-data .sign-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2f4f7;
+  text-align: left;
+  font-size: 14px;
+}
+
+.project-master-data .sign-table th {
+  background: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475467;
 }

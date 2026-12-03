@@ -869,32 +869,6 @@ button.donut-row {
   font-weight: 700;
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.pager button {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border-input);
-  border-radius: 8px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.pager button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 /* BPA-133: the row action "View" of a list, the Worker detail's facts (read-only key/value pairs) and its two tables. */
 .row-action {
   color: var(--primary-dark);

@@ -219,7 +219,7 @@ describe('BookHours day view (BPA-135)', () => {
 
   it('BPA135_workerOnLeave', async () => {
     // The leave of a Worker is in no read (plan, sc.4 NOT MET): what exists is the backend's refusal on save, shown next to that Worker's row.
-    const { user, of } = await renderScreen({ refuse: { E1100: 'Worker E1100 is on leave on 18 Nov 2026' } });
+    const { user, of } = await renderScreen({ refuse: { E1100: 'Worker E1100 is on leave on 18-Nov-2026' } });
     await row('M. Ali');
     await user.type(box('M. Ali', 'Cutting'), '8');
     await user.type(box('K. Perera', 'Cutting'), '8');
@@ -227,7 +227,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.click(screen.getByRole('button', { name: 'Save hours' }));
 
     const perera = await row('K. Perera');
-    expect(await within(perera).findByRole('alert')).toHaveTextContent('Worker E1100 is on leave on 18 Nov 2026');
+    expect(await within(perera).findByRole('alert')).toHaveTextContent('Worker E1100 is on leave on 18-Nov-2026');
     expect(within(await row('M. Ali')).queryByRole('alert')).not.toBeInTheDocument();
     expect(of('POST').map((c) => c.path)).toHaveLength(2); // M. Ali saved, K. Perera refused
     expect(box('K. Perera', 'Cutting')).toHaveValue('8'); // stays typed, not saved
@@ -240,7 +240,7 @@ describe('BookHours day view (BPA-135)', () => {
   // Review fix (qa-reviewer, 30 Nov): a failed refetch after "Save hours" must not unmount the day view and lose what is typed and the refusal messages.
   it('BPA135_aFailedRefetchAfterSaveKeepsTheDayViewAndWhatIsTyped', async () => {
     const { user } = await renderScreen({
-      refuse: { E1100: 'Worker E1100 is on leave on 18 Nov 2026' },
+      refuse: { E1100: 'Worker E1100 is on leave on 18-Nov-2026' },
       failLinesAfterSave: true,
     });
     await row('M. Ali');
@@ -280,7 +280,7 @@ describe('BookHours day view (BPA-135)', () => {
   });
 
   it('BPA135_backendRefusalShownNextToTheRow', async () => {
-    const { user, of } = await renderScreen({ refuse: { E1099: 'Worker E1099 would exceed 16 hours on 18 Nov 2026' } });
+    const { user, of } = await renderScreen({ refuse: { E1099: 'Worker E1099 would exceed 16 hours on 18-Nov-2026' } });
     await row('M. Ali');
     await user.type(box('M. Ali', 'Cutting'), '8');
     await user.type(box('T. Silva', 'Welding'), '8');
@@ -288,7 +288,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.click(screen.getByRole('button', { name: 'Save hours' }));
 
     const silva = await row('T. Silva');
-    expect(await within(silva).findByRole('alert')).toHaveTextContent('Worker E1099 would exceed 16 hours on 18 Nov 2026');
+    expect(await within(silva).findByRole('alert')).toHaveTextContent('Worker E1099 would exceed 16 hours on 18-Nov-2026');
     expect(within(await row('M. Ali')).queryByRole('alert')).not.toBeInTheDocument();
     expect(of('POST')).toHaveLength(2);
   });
@@ -368,7 +368,7 @@ describe('BookHours day view (BPA-135)', () => {
       within(select)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['13 Nov 2026', '14 Nov 2026', '15 Nov 2026', '16 Nov 2026', '17 Nov 2026', '18 Nov 2026']);
+    ).toEqual(['13-Nov-2026', '14-Nov-2026', '15-Nov-2026', '16-Nov-2026', '17-Nov-2026', '18-Nov-2026']);
     expect(select).toHaveValue('2026-11-18'); // today
     expect(box('M. Ali', 'Cutting')).toHaveValue(''); // the 17 Nov line is not on today's day view
     await user.selectOptions(select, '2026-11-17');
@@ -398,6 +398,6 @@ describe('BookHours day view (BPA-135)', () => {
     await renderScreen({ lines: { E1021: [line(LINE_ALI, 'Cutting', 8, 'Draft', '2026-11-17')] } });
 
     expect(screen.getByRole('table', { name: 'Hours by Worker, phase and day' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /E1021 Cutting 17 Nov 2026/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /E1021 Cutting 17-Nov-2026/ })).toBeInTheDocument();
   });
 });

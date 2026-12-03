@@ -137,7 +137,7 @@ describe('BPA-129 click a card', () => {
     await user.click(within(waiting).getByRole('button', { name: /Time & Method Analyst.*Confirm Work Pack/ }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    expect(await screen.findByLabelText('Status')).toHaveValue('Draft');
+    expect(await screen.findByRole('button', { name: 'Filter (1)' })).toBeInTheDocument(); // BPA-146: the Filter pill counts the status chosen
     expect(await screen.findByRole('button', { name: 'Remove filter Work Pack status: Draft' })).toBeInTheDocument();
   });
 
@@ -209,7 +209,7 @@ describe('BPA-129 click a card', () => {
     await user.click(await within(tasks).findByRole('button', { name: /Work Packs in progress/ }));
 
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    expect(await screen.findByLabelText('Status')).toHaveValue('In Progress');
+    expect(await screen.findByRole('button', { name: 'Filter (1)' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Remove filter Work Pack status: In Progress' })).toBeInTheDocument();
   });
 
@@ -235,7 +235,6 @@ describe('BPA-129 click a card', () => {
     await user.click(await within(projects).findByRole('button', { name: 'Open Work Packs for PRJ-139' }));
 
     expect(await screen.findByRole('button', { name: 'Remove filter Project: PRJ-139' })).toBeInTheDocument();
-    expect(await screen.findByLabelText('Project')).toHaveValue('PRJ-139');
   });
 
   // Review fix (qa-reviewer, 30 Nov): a search of only spaces is no filter, so it draws no chip.
@@ -243,7 +242,7 @@ describe('BPA-129 click a card', () => {
     open('ppc-team');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('link', { name: 'Work Packs' }));
-    const search = await screen.findByLabelText('Work Pack number');
+    const search = await screen.findByRole('searchbox', { name: 'Search Work Packs' });
 
     await user.type(search, '   ');
 

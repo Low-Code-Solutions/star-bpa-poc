@@ -1,142 +1,233 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
-import { EmptyState, QueryState } from '@/components/common/StateView';
 import { Field } from '@/components/common/Field';
+import { Icon } from '@/components/common/Icon';
+import { ListTable } from '@/components/common/ListTable';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
+import { ProjectPicker } from '@/components/common/ProjectPicker';
+import { SectionFilter, type Selection } from '@/components/common/SectionFilter';
+import { EmptyState, QueryState } from '@/components/common/StateView';
+import { StatusPill } from '@/components/common/StatusPill';
+import { useMyProjects } from '@/features/projects';
 import type { Api } from '@/services/apiClient';
 import { showDate } from '@/utils/dates';
 import { useWorkPackList } from '../../hooks/useWorkPackList';
-import type { WorkPackFilter } from '../../services/workpackService';
+
+type Row = NonNullable<ReturnType<typeof useWorkPackList>['data']>[number];
 
 const STATUSES = ['Draft', 'Released', 'In Progress', 'Completed'];
 const EMPTY = '–';
-/** The chip label of each filter (the templates write "Work Pack status: Draft"). */
-const LABELS: Record<keyof WorkPackFilter, string> = {
-  status: 'Work Pack status',
-  project: 'Project',
-  weekEnding: 'Week ending',
-  search: 'Search',
-};
 /** The list text of the persona templates when a filter leaves no row (C18; docs/ui-prototype/03-Personas-all.html line 341), not the Leadership "No rows match". */
 const NOTHING_MATCHES = 'Nothing matches your search or filters. Clear filters or widen the date range.';
 
 const two = (value?: number | null) => (value == null ? EMPTY : Number(value).toFixed(2));
+const day = (date?: string | null) => (date ? showDate(date) : EMPTY);
 
 /**
- * BPA-72: the Work Packs list, read only. A table of every Work Pack (number, activity, drawing, department, status, assignment state, planned start and end,
- * the latest Locked week's approved completion % and the Earned man-hours of the activity), a status, project and week-ending filter and a search by number.
- * A click on a row opens /workpacks/<number> (BPA-73 builds that page). There is no create, edit or delete here: the list is for finding a Work Pack. The
- * list holds only the Work Packs of the user's projects (BPA-79; the backend limits it).
+ * The Work Packs a persona sees. ASSUMPTION (Khitaba's default, BPA-146: the prototype): the Workpack Owner's list leaves the Draft Work Packs out, because a Draft is not yet in the owner's hands.
+ * The backend still returns them; this is display only.
  */
-export function WorkPackList({ api }: { api: Api }) {
-  const navigate = useNavigate();
+export function visibleWorkPacks(rows: Row[], groups: string[]): Row[] {
+  return groups.includes('workpack-owner') ? rows.filter((r) => r.status !== 'Draft') : rows;
+}
+
+/** The text of every cell of a row, for the search ("Search Work Packs" matches any cell). */
+function cellsOf(r: Row): string[] {
+  return [
+    r.workpackNumber,
+    r.activityRef,
+    r.drawingRef,
+    r.departmentRef,
+    r.status,
+    r.assignmentState ?? '',
+    day(r.plannedStartDate),
+    day(r.plannedEndDate),
+    two(r.approvedPct),
+    two(r.earnedManhours),
+  ];
+}
+
+/**
+ * BPA-72, BPA-146: the Work Packs list, read only, as docs/ui-prototype draws a list: a Projects picker, a search ("Search Work Packs", any cell), the Filter pill (Work Pack status), chips,
+ * the table with an eye action per row and a pager of ten. The Story's columns stay (C-K) and the "Week ending" control stays (BPA-72, a server filter); every other filter works on the one read,
+ * which holds only the Work Packs of the user's projects (BPA-79). There is no create, edit or delete here.
+ */
+export function WorkPackList({ api, groups = [] }: { api: Api; groups?: string[] }) {
   // BPA-127: the Dashboard opens this list with a status or a project already chosen (router state)
   const from = useLocation().state as { status?: string; project?: string } | null;
-  const [filter, setFilter] = useState<WorkPackFilter>({ status: from?.status, project: from?.project });
-  const all = useWorkPackList(api, {});
-  const rows = useWorkPackList(api, filter);
-  const projects = [...new Set((all.data ?? []).map((r) => r.projectRef))].sort();
-  const hasFilter = Object.values(filter).some((v) => v?.trim());
-  // BPA-129: one chip per active filter, as the templates draw them ("Work Pack status: Draft"); removing a chip clears that filter
-  const chips: FilterChip[] = (Object.keys(LABELS) as (keyof WorkPackFilter)[])
-    .filter((k) => filter[k]?.trim()) // a search of only spaces is no filter
-    .map((k) => ({ key: k, label: `${LABELS[k]}: ${filter[k]}` }));
-  const removeChip = (key: string) => setFilter((f) => ({ ...f, [key]: undefined }));
-  const change = (patch: WorkPackFilter) => setFilter((f) => ({ ...f, ...patch }));
+  const [weekEnding, setWeekEnding] = useState('');
+  const [statuses, setStatuses] = useState<string[]>(from?.status ? [from.status] : []);
+  const [picked, setPicked] = useState<string[] | null>(from?.project ? [from.project] : null); // null: all projects
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const read = useWorkPackList(api, weekEnding ? { weekEnding } : {});
+  const mine = useMyProjects(api);
+
+  const all = visibleWorkPacks(read.data ?? [], groups);
+  const options = [...new Set([...(mine.data ?? []).map((p) => p.projectRef), ...all.map((r) => r.projectRef)])].sort();
+  const selectedProjects = picked ?? options;
+  const q = search.trim().toLowerCase();
+  const rows = all.filter(
+    (r) =>
+      selectedProjects.includes(r.projectRef) &&
+      (statuses.length === 0 || statuses.includes(r.status)) &&
+      (!q || cellsOf(r).some((c) => c.toLowerCase().includes(q))),
+  );
+  const counts = (s: string) => String(all.filter((r) => selectedProjects.includes(r.projectRef) && r.status === s).length);
+  const hasFilter = statuses.length > 0 || q !== '' || weekEnding !== '' || picked !== null;
+  const chips: FilterChip[] = [
+    ...statuses.map((s) => ({ key: `status:${s}`, label: `Work Pack status: ${s}` })),
+    ...(picked ?? []).map((p) => ({ key: `project:${p}`, label: `Project: ${p}` })), // BPA-129: a chip per chosen project
+    ...(q ? [{ key: 'search', label: `Search: ${search.trim()}` }] : []), // a search of only spaces is no filter
+    ...(weekEnding ? [{ key: 'weekEnding', label: `Week ending: ${weekEnding}` }] : []),
+  ];
+  const removeChip = (key: string) => {
+    setPage(0);
+    if (key === 'search') setSearch('');
+    else if (key === 'weekEnding') setWeekEnding('');
+    else if (key.startsWith('project:')) {
+      const left = (picked ?? []).filter((p) => `project:${p}` !== key);
+      setPicked(left.length === 0 ? null : left);
+    } else setStatuses((s) => s.filter((v) => `status:${v}` !== key));
+  };
+  const clearAll = () => {
+    setStatuses([]);
+    setSearch('');
+    setWeekEnding('');
+    setPicked(null);
+    setPage(0);
+  };
+  const selection: Selection = { status: statuses };
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const at = Math.min(page, pages - 1);
+  const shown = rows.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
 
   return (
     <section aria-label="Work Packs list" className="work-pack-list">
-      <form className="filters" onSubmit={(e) => e.preventDefault()}>
-        <Field label="Status">
-          <select value={filter.status ?? ''} onChange={(e) => change({ status: e.target.value })}>
-            <option value="">All</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Project">
-          <select value={filter.project ?? ''} onChange={(e) => change({ project: e.target.value })}>
-            <option value="">All</option>
-            {projects.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <div className="list-tools">
+        <ProjectPicker
+          options={options}
+          selected={selectedProjects}
+          onChange={(next) => {
+            setPicked(next.length === options.length ? null : next);
+            setPage(0);
+          }}
+        />
+        <input
+          type="search"
+          className="list-tools__search"
+          aria-label="Search Work Packs"
+          placeholder="Search Work Packs"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+        />
+        <SectionFilter
+          groups={[{ key: 'status', label: 'Work Pack status', values: STATUSES.map((s) => ({ value: s, count: counts(s) })) }]}
+          selected={selection}
+          onToggle={(_, value) => {
+            setStatuses((s) => (s.includes(value) ? s.filter((v) => v !== value) : [...s, value]));
+            setPage(0);
+          }}
+          onSelectAll={(_, values) => {
+            setStatuses(values);
+            setPage(0);
+          }}
+          onClear={() => {
+            setStatuses([]);
+            setPage(0);
+          }}
+        />
         <Field label="Week ending">
-          <input type="date" value={filter.weekEnding ?? ''} onChange={(e) => change({ weekEnding: e.target.value })} />
+          <input
+            type="date"
+            value={weekEnding}
+            onChange={(e) => {
+              setWeekEnding(e.target.value);
+              setPage(0);
+            }}
+          />
         </Field>
-        <Field label="Work Pack number">
-          <input type="search" value={filter.search ?? ''} onChange={(e) => change({ search: e.target.value })} />
-        </Field>
-      </form>
-      <FilterChips chips={chips} onRemove={removeChip} onClear={() => setFilter({})} />
-      <QueryState
-        query={rows}
-        isFailed={(d) => d === null}
-        isEmpty={(d) => d !== null && d.length === 0}
-        empty={
-          filter.search?.trim() ? (
-            <p>Work Pack not found</p>
-          ) : hasFilter ? (
-            <p className="list-empty">{NOTHING_MATCHES}</p>
+      </div>
+      <FilterChips chips={chips} onRemove={removeChip} onClear={clearAll} />
+      <QueryState query={read} isFailed={(d) => d === null} isEmpty={() => false}>
+        {() =>
+          selectedProjects.length === 0 && options.length > 0 ? (
+            <EmptyState noProject action={{ label: 'Select all projects', onClick: () => setPicked(null) }} />
+          ) : all.length === 0 ? (
+            <EmptyState action={{ label: 'Clear all filters', onClick: clearAll }} />
+          ) : rows.length === 0 ? (
+            q ? (
+              <p>Work Pack not found</p>
+            ) : hasFilter ? (
+              <p className="list-empty">{NOTHING_MATCHES}</p>
+            ) : (
+              <EmptyState action={{ label: 'Clear all filters', onClick: clearAll }} />
+            )
           ) : (
-            <EmptyState />
+            <>
+              <ListTable
+                label="Work Packs"
+                empty={NOTHING_MATCHES}
+                columns={[
+                  'Work Pack',
+                  'Activity',
+                  'Drawing',
+                  'Department',
+                  'Status',
+                  'Assignment state',
+                  'Planned start',
+                  'Planned end',
+                  'Approved %',
+                  'Earned MH (activity)',
+                ]}
+                rows={shown.map((r) => ({
+                  key: r.workpackNumber,
+                  cells: [
+                    <strong key="n">{r.workpackNumber}</strong>,
+                    r.activityRef,
+                    r.drawingRef,
+                    r.departmentRef,
+                    <StatusPill key="s" status={r.status} />,
+                    r.assignmentState ?? EMPTY,
+                    day(r.plannedStartDate),
+                    day(r.plannedEndDate),
+                    <span
+                      key="p"
+                      title={r.approvedWeekEnding ? `Latest Locked week: ${showDate(r.approvedWeekEnding)}` : undefined}
+                    >
+                      {two(r.approvedPct)}
+                    </span>,
+                    <span
+                      key="e"
+                      title={
+                        r.approvedWeekEnding
+                          ? `Activity ${r.activityRef}, latest Locked week: ${showDate(r.approvedWeekEnding)}`
+                          : undefined
+                      }
+                    >
+                      {two(r.earnedManhours)}
+                    </span>,
+                  ],
+                  action: (
+                    <Link
+                      className="row-action row-action--icon"
+                      to={`/workpacks/${r.workpackNumber}`}
+                      aria-label={`View ${r.workpackNumber}`}
+                      title="View"
+                    >
+                      <Icon name="eye" size={18} strokeWidth={1.8} />
+                    </Link>
+                  ),
+                }))}
+              />
+              <Pager page={at} total={rows.length} onChange={setPage} />
+            </>
           )
         }
-      >
-        {(data) => (
-          <table className="sign-table" aria-label="Work Packs">
-            <thead>
-              <tr>
-                <th>Work Pack</th>
-                <th>Activity</th>
-                <th>Drawing</th>
-                <th>Department</th>
-                <th>Status</th>
-                <th>Assignment state</th>
-                <th>Planned start</th>
-                <th>Planned end</th>
-                <th>Approved %</th>
-                <th>Earned MH (activity)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data ?? []).map((r) => (
-                <tr key={r.workpackNumber} className="clickable" onClick={() => navigate(`/workpacks/${r.workpackNumber}`)}>
-                  <td>
-                    <Link to={`/workpacks/${r.workpackNumber}`} onClick={(e) => e.stopPropagation()}>
-                      {r.workpackNumber}
-                    </Link>
-                  </td>
-                  <td>{r.activityRef}</td>
-                  <td>{r.drawingRef}</td>
-                  <td>{r.departmentRef}</td>
-                  <td>{r.status}</td>
-                  <td>{r.assignmentState ?? EMPTY}</td>
-                  <td>{r.plannedStartDate ? showDate(r.plannedStartDate) : EMPTY}</td>
-                  <td>{r.plannedEndDate ? showDate(r.plannedEndDate) : EMPTY}</td>
-                  <td title={r.approvedWeekEnding ? `Latest Locked week: ${showDate(r.approvedWeekEnding)}` : undefined}>
-                    {two(r.approvedPct)}
-                  </td>
-                  <td
-                    title={
-                      r.approvedWeekEnding
-                        ? `Activity ${r.activityRef}, latest Locked week: ${showDate(r.approvedWeekEnding)}`
-                        : undefined
-                    }
-                  >
-                    {two(r.earnedManhours)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
       </QueryState>
     </section>
   );
