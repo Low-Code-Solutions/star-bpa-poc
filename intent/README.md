@@ -33,6 +33,7 @@ files themselves, Jira and the ADRs are the record. Do not edit by hand.
 | [BPA-141](BPA-124-portal-ui-and-navigation/plans/BPA-141.md) | [Project manager] can see manpower and Workers from live data (S3 of BPA-138) | Closed (2 Dec 2026) |
 | [BPA-142](BPA-124-portal-ui-and-navigation/plans/BPA-142.md) | [Supervisor] can see time sheets by stage and Yard Supervisor from live data (S4 of BPA-138) | Closed (2 Dec 2026) |
 | [BPA-144](BPA-124-portal-ui-and-navigation/plans/BPA-144.md) | Remove the "Demo data" chip and clean up the finished mock reads (re-scoped 3 Dec 2026) | Closed (3 Dec 2026) |
+| [BPA-145](BPA-124-portal-ui-and-navigation/plans/BPA-145.md) | [Portal user] sees only the menu items and page actions my persona may open | Closed (3 Dec 2026) |
 
 ## BPA-17-claude-setup
 

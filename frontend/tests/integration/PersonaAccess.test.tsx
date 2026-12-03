@@ -250,6 +250,11 @@ describe('BPA-145 a page action is rendered only for the persona that may use it
     vi.unstubAllGlobals();
   });
 
+  it('BPA145_theStartWorkPackRequestIsRenderedForThePersonaThatMayCreate', async () => {
+    open('time-method-analyst', '/');
+    expect(await screen.findByRole('button', { name: 'Start Work Pack request' })).toBeInTheDocument();
+  });
+
   it('BPA145_noStartWorkPackRequestForAPersonaThatMayNotCreate', async () => {
     open('ppc-team', '/');
     await sidebar();

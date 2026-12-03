@@ -37,20 +37,24 @@ function keyOf(method: string, pathname: string) {
     .replace(/\/users\/[^/]+\/projects/, '/users/{u}/projects')
     .replace(/\/digital-timesheets\/[^/]+\/lines/, '/digital-timesheets/{id}/lines')
     .replace(/\/hours-submissions\/[^/]+/, '/hours-submissions/{id}')
-    .replace(/\/progress-periods\/[^/]+\//, '/progress-periods/{wk}/');
+    .replace(/\/progress-periods\/[^/]+\//, '/progress-periods/{wk}/')
+    .replace(/\/assignment-files\/[^/]+\/result/, '/assignment-files/{id}/result')
+    .replace(/\/timesheet-files\/[^/]+\/result/, '/timesheet-files/{id}/result')
+    .replace(/\/fms-hours-exports\/[^/]+\/file/, '/fms-hours-exports/{id}/file');
   return `${method} ${p}`;
 }
 
 let asked: string[] = [];
 
 function open(group: string, path: string) {
-  asked = [];
+  const mine: string[] = [];
+  asked = mine; // each page records into its own array: a late request of the previous page cannot land in this one
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
       const url = new URL(input.url);
       const p = url.pathname;
-      if (p.startsWith('/api/')) asked.push(keyOf(input.method, p));
+      if (p.startsWith('/api/')) mine.push(keyOf(input.method, p));
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
@@ -74,7 +78,13 @@ function open(group: string, path: string) {
 
 async function settled() {
   await screen.findAllByRole('heading');
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  // the reads are chained (/me, /me/projects, then the page's own): wait until no new request has come for 120 ms, at most 2 s
+  let seen = -1;
+  for (let waited = 0; waited < 2000; waited += 120) {
+    if (asked.length === seen) return;
+    seen = asked.length;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
 }
 
 /** The pages to open for a persona: the Dashboard, its menu items and the action pages it may open. */
@@ -84,6 +94,9 @@ function pagesOf(group: string): string[] {
   if (canOpenSubPage([group], 'print')) pages.add('/workpacks/print');
   if (canOpenSubPage([group], 'assignments')) pages.add('/projects/assignments');
   if (canOpenSubPage([group], 'schedule')) pages.add('/workpacks/schedule');
+  if (menuFor([group]).some((item) => item.to === '/workpacks')) pages.add('/workpacks/WP-000001'); // the detail, from the Work Packs list
+  if (menuFor([group]).some((item) => item.to === '/manpower')) pages.add('/manpower/E1021'); // the Worker page
+  if (group === 'leadership') pages.add('/projects/PRJ-139'); // the simulated project page: no backend read
   return [...pages];
 }
 

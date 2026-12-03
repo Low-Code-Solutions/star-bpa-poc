@@ -83,7 +83,10 @@ export function isLeadership(groups: string[]): boolean {
   return groups.includes('leadership');
 }
 
-/** The menu of a session, in order. Leadership has no tasks (the read is refused), so no My tasks item (BPA-145). */
+/**
+ * The menu of a session, in order. Leadership has no tasks (the read is refused), so no My tasks item (BPA-145). A user in several groups follows the first known group for the modules and gets no
+ * My tasks item if any group is leadership (plan BPA-145, Q6: kept as it was; the backend only restricts a user whose sole known group is leadership).
+ */
 export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
   return isLeadership(groups) ? [DASHBOARD, ...modules] : [DASHBOARD, MY_TASKS, ...modules];
