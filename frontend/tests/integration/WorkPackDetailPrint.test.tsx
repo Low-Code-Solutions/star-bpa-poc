@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '@/App';
+
+// BPA-146 CP5 (changed by Ahsan, 3 Dec 2026): the print of a Work Pack is part of the Work Pack detail, in a "Print" tab; there is no page that lists the prints and no option for it (no "Print Work
+// Packs" pill, no /workpacks/print route, no "Workpack prints" block on My tasks). Who may see the tab is who may read a print (time-method-analyst, production-planner, production-team; the backend's
+// 403 is the real check). The PDF is the backend's, in an iframe (C16, ADR 0004, ADR 0012), with the Checks panel and "Download PDF".
+const json = (status: number, body: unknown, type = 'application/json') =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': type } });
+const pdf = () =>
+  new Response(new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/pdf' },
+  });
+
+const SUMMARY = {
+  workpackNumber: 'WP-001201',
+  activityRef: 'A-2201',
+  drawingRef: 'DWG-121',
+  departmentRef: 'Fabrication',
+  projectRef: 'PRJ-139',
+  status: 'Released',
+  assignmentState: null,
+  plannedStartDate: '2026-11-03',
+  plannedEndDate: '2026-11-06',
+  approvedPct: null,
+  approvedWeekEnding: null,
+  earnedManhours: null,
+};
+const DETAIL = {
+  summary: SUMMARY,
+  overview: { completionDate: '2026-12-31', phases: [{ phase: 'Cutting', manhours: 80 }], materials: [] },
+  workers: [],
+  hours: { lines: [], totalHours: 0 },
+  progress: [],
+};
+
+function open(group: string, print: () => Response = pdf, path = '/workpacks/WP-001201') {
+  const calls = { print: 0, prints: 0 };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: Request) => {
+      const p = new URL(input.url).pathname;
+      if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
+      if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }]);
+      if (p === '/api/v1/workpacks') return json(200, [SUMMARY]);
+      if (p === '/api/v1/workpacks/WP-001201') return json(200, DETAIL);
+      if (p === '/api/v1/workpacks/WP-001201/history') return json(200, { items: [], total: 0 });
+      if (p === '/api/v1/workpacks/WP-001201/open-tasks') return json(200, []);
+      if (p === '/api/v1/workpacks/WP-001201/print') {
+        calls.print += 1;
+        return print();
+      }
+      if (p === '/api/v1/workpack-prints') {
+        calls.prints += 1;
+        return json(200, []);
+      }
+      if (p === '/api/v1/tasks') return json(200, []);
+      return json(200, []);
+    }),
+  );
+  window.history.pushState({}, '', path);
+  render(<App />);
+  return { calls, user: userEvent.setup() };
+}
+
+describe('BPA-146 the print of a Work Pack is in its detail', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    URL.createObjectURL = vi.fn(() => 'blob:print');
+    URL.revokeObjectURL = vi.fn();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.history.pushState({}, '', '/');
+  });
+
+  it.each(['time-method-analyst', 'production-planner', 'production-team'])(
+    'BPA146_theDetailOffersThePrintTabTo_%s',
+    async (group) => {
+      open(group);
+      expect(await screen.findByRole('tab', { name: 'Print' })).toBeInTheDocument();
+    },
+  );
+
+  it.each(['project-engineer', 'ppc-team', 'supervisor', 'workpack-owner', 'project-manager'])(
+    'BPA146_theDetailHasNoPrintTabFor_%s',
+    async (group) => {
+      open(group);
+      await screen.findByRole('tab', { name: 'Overview' });
+      expect(screen.queryByRole('tab', { name: 'Print' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('BPA146_thePrintTabShowsThePdfTheChecksAndDownload', async () => {
+    const { user, calls } = open('time-method-analyst');
+    await user.click(await screen.findByRole('tab', { name: 'Print' }));
+
+    const frame = await screen.findByTitle('Workpack print WP-001201');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame).toHaveAttribute('src', 'blob:print');
+    const checks = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(checks).getByText('Print available')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+    expect(calls.print).toBe(1);
+  });
+
+  it('BPA146_thePrintIsNotFetchedUntilTheTabIsOpened', async () => {
+    const { calls } = open('time-method-analyst');
+    await screen.findByRole('tab', { name: 'Print' });
+    expect(calls.print).toBe(0);
+  });
+
+  it('BPA146_aWorkPackThatIsNotScheduledSaysSoAndCannotBeDownloaded', async () => {
+    const { user } = open('time-method-analyst', () =>
+      json(404, { status: 404, title: 'Not Found', detail: 'Workpack print not available' }, 'application/problem+json'),
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Print' }));
+    expect(await screen.findByText('No print before the Work Pack is scheduled')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
+    expect(screen.queryByTitle('Workpack print WP-001201')).not.toBeInTheDocument();
+  });
+
+  it('BPA146_downloadShowsTheBanner', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { user } = open('time-method-analyst');
+    await user.click(await screen.findByRole('tab', { name: 'Print' }));
+    await user.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    expect(await screen.findByText('WP-001201 print downloaded (PDF).')).toBeInTheDocument();
+    expect(click).toHaveBeenCalledTimes(1);
+    click.mockRestore();
+  });
+
+  it('BPA146_aRefusalOfTheBackendShowsItsTextInTheTab', async () => {
+    const { user } = open('time-method-analyst', () =>
+      json(403, { status: 403, title: 'Forbidden', detail: 'Your groups do not allow this call' }, 'application/problem+json'),
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Print' }));
+    expect(await screen.findByText('Your groups do not allow this call')).toBeInTheDocument();
+  });
+
+  it('BPA146_thereIsNoPrintListNoPillAndNoBlockOnMyTasks', async () => {
+    const { calls } = open('time-method-analyst', pdf, '/workpacks');
+    await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
+    expect(screen.queryByRole('link', { name: 'Print Work Packs' })).not.toBeInTheDocument();
+    cleanup();
+    open('time-method-analyst', pdf, '/tasks');
+    await screen.findByRole('heading', { level: 1, name: 'My tasks' });
+    expect(screen.queryByRole('region', { name: 'Workpack prints' })).not.toBeInTheDocument();
+    expect(calls.prints).toBe(0);
+  });
+
+  it('BPA146_theOldPrintListRouteIsGone', async () => {
+    open('time-method-analyst', pdf, '/workpacks/print');
+    expect(screen.queryByRole('table', { name: 'Print Work Packs' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Print Work Packs' })).not.toBeInTheDocument();
+  });
+});
