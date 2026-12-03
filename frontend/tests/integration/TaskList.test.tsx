@@ -138,7 +138,7 @@ describe('TaskList', () => {
     await user.click(screen.getByRole('button', { name: 'Add material' }));
     await user.selectOptions(screen.getByLabelText('Material 1'), 'MAT-PIPE-06');
     await user.selectOptions(screen.getByLabelText('Material 1 phase'), 'Cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
     // The returned task opens by itself, showing the save step's message and what was entered.
     const alert = await screen.findByRole('alert');
@@ -150,9 +150,9 @@ describe('TaskList', () => {
 
     // Correct the second phase to Welding and its material line; the save goes to the returned task's key.
     await user.selectOptions(screen.getByLabelText('Phase 2'), 'Welding');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
-    expect(await screen.findByText('Task completed; the Work Pack is saved')).toBeInTheDocument();
+    expect(await screen.findByText('Work Pack created as Draft. Next step: Time & Method Analyst.')).toBeInTheDocument(); // BPA-146: the prototype hand-off text
     expect(completed.map((c) => c.key)).toEqual([FIRST, RETURNED]);
     expect(completed[1].variables.phases).toEqual([
       { phase: 'Cutting', manhours: 150 },
