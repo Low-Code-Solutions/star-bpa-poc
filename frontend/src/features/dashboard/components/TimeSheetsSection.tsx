@@ -1,9 +1,11 @@
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { SectionFilter, type FilterGroupDef } from '@/components/common/SectionFilter';
+import { Icon } from '@/components/common/Icon';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { LoadingState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
+import type { TaskSummary } from '@/types/api';
 import { showDate } from '@/utils/dates';
 import { useDashboardTimeSheets } from '../hooks/useDashboardReads';
 import { personaGroup } from '../sections';
@@ -23,7 +25,7 @@ const LABELS: Record<string, string> = { yardSupervisor: 'Yard Supervisor', stat
  * per value**, Time sheet status and Phase. Read from the backend since BPA-142 (no "Demo data" chip): the Yard Supervisor is the
  * supervisor of the Worker's yard (the yard table, ASSUMPTION), absent for a Worker with no yard, whose row is still listed; the values and counts are computed here from the rows and the filtering is client-side only. A filter that leaves no row shows the persona list text (C18) and the chips.
  */
-export function TimeSheetsSection() {
+export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSummary[]; onOpen: (task: TaskSummary) => void } }) {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardTimeSheets(persona);
@@ -60,7 +62,19 @@ export function TimeSheetsSection() {
   );
   const tableRows: ListRow[] = shown.map((r) => ({
     key: r.id,
-    cells: [shortId(r.id), r.workpackNumber, r.yardSupervisor ?? '–', showDate(r.workDate), `${r.hours} h`, r.status, ''],
+    cells: [shortId(r.id), r.workpackNumber, r.yardSupervisor ?? '–', showDate(r.workDate), `${r.hours} h`, r.status],
+    // BPA-146: the Supervisor's way into Book hours is an icon on the rows of a Work Pack that has an open Book hours task
+    action: bookHours?.tasks.some((t) => t.workpackNumber === r.workpackNumber) ? (
+      <button
+        type="button"
+        className="row-action row-action--icon"
+        aria-label={`Book hours ${r.workpackNumber}`}
+        title="Book hours"
+        onClick={() => bookHours.onOpen(bookHours.tasks.find((t) => t.workpackNumber === r.workpackNumber) as TaskSummary)}
+      >
+        <Icon name="clock" size={18} strokeWidth={1.8} />
+      </button>
+    ) : undefined,
   }));
 
   // the section (a region) appears once its read has answered, so the pill never opens on an empty list; until then a plain placeholder

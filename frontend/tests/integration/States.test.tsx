@@ -40,7 +40,7 @@ function json(status: number, body: unknown, type = 'application/json') {
 }
 
 /** A fetch stub: /me and /me/projects answer at once; `tasks` and `workpacks` answer through the given functions (called once per request). */
-function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: Answer }) {
+function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: Answer; timesheets?: Answer }) {
   const calls = { tasks: 0, workpacks: 0 };
   const fetchMock = vi.fn(async (input: Request) => {
     const path = new URL(input.url).pathname;
@@ -53,6 +53,9 @@ function fakeBackend(groups: string[], answers: { tasks?: Answer; workpacks?: An
     if (path === '/api/v1/tasks' && answers.tasks) {
       calls.tasks += 1;
       return answers.tasks();
+    }
+    if (path === '/api/v1/me/dashboard/time-sheets' && answers.timesheets) {
+      return answers.timesheets();
     }
     if (path === '/api/v1/workpacks' && answers.workpacks) {
       calls.workpacks += 1;
@@ -131,8 +134,9 @@ describe('BPA-137 loading, no-data and error states', () => {
   // Review fix (qa-reviewer, 30 Nov): after "Try again" on Time sheets the skeleton shows while the request is out, not the old error.
   it('BPA137_timesheetsTryAgainShowsLoadingWhilePending', async () => {
     let n = 0;
+    // BPA-146: the Time sheets page has one table, the real read of the time sheet lines; its error state and "Try again" are the ones tested
     fakeBackend(['supervisor'], {
-      tasks: () => (n++ === 0 ? serverError() : new Promise<Response>(() => {})),
+      timesheets: () => (n++ === 0 ? serverError() : new Promise<Response>(() => {})),
     });
     open('/timesheets');
 
