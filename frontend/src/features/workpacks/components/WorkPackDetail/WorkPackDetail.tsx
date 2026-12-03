@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
@@ -25,6 +25,15 @@ type Tab = (typeof BASE_TABS)[number] | 'Print';
  */
 export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
   const [tab, setTab] = useState<Tab>('Overview');
+  // "View print" opens the Print tab and scrolls it into view (BPA-146); a tab opened by hand does not scroll
+  const panel = useRef<HTMLDivElement>(null);
+  const [scrollToPrint, setScrollToPrint] = useState(false);
+  useEffect(() => {
+    if (scrollToPrint && tab === 'Print' && panel.current) {
+      panel.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      setScrollToPrint(false);
+    }
+  }, [scrollToPrint, tab]);
   const query = useWorkPack(api, workpackNumber);
   const data = query.isError ? undefined : query.data; // BPA-137: never the old Work Pack under an error
   const { me } = useAuth();
@@ -45,7 +54,13 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
         <h2>Work Pack {workpackNumber}</h2>
         {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
         {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
-          <Button className="button--primary work-pack-detail__print" onClick={() => setTab('Print')}>
+          <Button
+            className="button--primary work-pack-detail__print"
+            onClick={() => {
+              setTab('Print');
+              setScrollToPrint(true);
+            }}
+          >
             View print
           </Button>
         ) : null}
@@ -99,7 +114,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
                 </button>
               ))}
             </div>
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            <div ref={panel} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
               {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
               {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
               {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}

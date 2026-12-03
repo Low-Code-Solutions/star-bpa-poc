@@ -124,6 +124,22 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(await screen.findByTitle('Workpack print WP-001201')).toBeInTheDocument();
   });
 
+  it('BPA146_viewPrintScrollsDownToThePrintView', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll; // jsdom has no layout, so the call is what is checked
+    const printed = { ...DETAIL, overview: { ...DETAIL.overview, print: { generatedAt: '2026-12-03T08:00:00Z' } } };
+    const { user } = open('time-method-analyst', pdf, '/workpacks/WP-001201', printed);
+    await user.click(await screen.findByRole('button', { name: 'View print' }));
+    await screen.findByTitle('Workpack print WP-001201');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.mock.contexts[0] as HTMLElement).id).toBe('panel-Print'); // the print panel is what scrolls into view
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    // opening the tab by hand does not scroll
+    await user.click(screen.getByRole('tab', { name: 'Overview' }));
+    await user.click(screen.getByRole('tab', { name: 'Print' }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it('BPA146_theOverviewHasNoViewPrintButtonForAGroupWithoutThePrintTab', async () => {
     const printed = { ...DETAIL, overview: { ...DETAIL.overview, print: { generatedAt: '2026-12-03T08:00:00Z' } } };
     open('project-engineer', pdf, '/workpacks/WP-001201', printed);
