@@ -1,6 +1,7 @@
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { useTrail } from '@/features/navigation/TrailContext';
+import { useAssignmentFileEntries } from '@/features/assignment-files';
 import { TaskList } from '@/features/tasks';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import type { Api } from '@/services/apiClient';
@@ -17,12 +18,17 @@ export function MyTasksPage({ api }: { api: Api }) {
   useTrail([{ label: 'My tasks', to: '/tasks' }]);
   // BPA-137: no count while the list loads or after it failed (never "0 open" for a list that was not read).
   const tasks = query.isError ? undefined : query.data;
-  const waiting = tasks?.filter((t) => Date.now() - Date.parse(t.creationDate) > 2 * DAY_MS).length ?? 0;
+  // BPA-146: the Production Team's Work Packs that wait for an assignment file are rows of the table, so they count as open, and an overdue one as waiting
+  const files = useAssignmentFileEntries(api, me?.groups ?? []);
+  const open = (tasks?.length ?? 0) + files.entries.length;
+  const waiting =
+    (tasks?.filter((t) => Date.now() - Date.parse(t.creationDate) > 2 * DAY_MS).length ?? 0) +
+    files.entries.filter((f) => f.overdue).length;
   return (
     <>
       <PageHeader
         title="My tasks"
-        subtitle={tasks ? `${tasks.length} open · ${waiting} waiting more than 48 h` : undefined}
+        subtitle={tasks && !files.isPending ? `${open} open · ${waiting} waiting more than 48 h` : undefined}
         icon="tasks"
       />
       <TaskList api={api} groups={me?.groups ?? []} />

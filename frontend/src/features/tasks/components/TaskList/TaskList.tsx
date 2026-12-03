@@ -6,11 +6,11 @@ import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { QueryState } from '@/components/common/StateView';
 import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
-import { AssignmentFileTasks } from '@/features/assignment-files';
+import { useAssignmentFileEntries } from '@/features/assignment-files';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
-import { showInstantDate } from '@/utils/dates';
+import { showDate, showInstantDate } from '@/utils/dates';
 import { handOffMessage } from '@/utils/handOff';
 import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
@@ -43,6 +43,7 @@ export function TaskList({
   groups?: string[]; // BPA-146: the Start control moved to the Work Packs page; the groups decide the Production Team's section of Work Packs waiting for an assignment file
 }) {
   const query = useTasks(api);
+  const files = useAssignmentFileEntries(api, groups); // BPA-146: the Production Team's Work Packs that wait for an assignment file are rows of the table (a hook, so before any return)
   const { refetch } = query;
   const tasks = useMemo(() => query.data ?? [], [query.data]);
   const start = useStartWorkPack(api);
@@ -153,28 +154,69 @@ export function TaskList({
     );
   }
 
-  // BPA-146 (Ahsan, 4 Dec 2026): the tasks are a table like the other lists (the page header already says "My tasks", so no second heading), and an empty list says so in one line inside the table
-  // instead of the big "No data for this selection" card (BPA-137's text, which speaks of filters and date ranges this page does not have). The loading and the error states are BPA-137's.
-  const at = Math.min(page, Math.max(0, Math.ceil(tasks.length / PAGE_SIZE) - 1));
-  const rows: ListRow[] = tasks.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((t) => {
-    const label = `${DISPLAY_NAMES[t.elementId] ?? t.name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`;
-    return {
-      key: t.key,
-      cells: [DISPLAY_NAMES[t.elementId] ?? t.name, t.workpackNumber ?? '–', showInstantDate(t.creationDate)],
+  // BPA-146 (Ahsan, 4 Dec 2026): ONE table like the other lists (the page header already says "My tasks", so no second heading): the open tasks and, for the Production Team, the Work Packs that
+  // wait for an assignment file ("Submit Worker assignment"; there is no Camunda task for the file, so they are read from the Work Pack list). An empty list says so in one line inside the table
+  // instead of the big "No data for this selection" card (BPA-137's text speaks of filters and date ranges this page does not have). The loading and the error states are BPA-137's.
+  const all: ListRow[] = [
+    ...tasks.map((t) => {
+      const name = DISPLAY_NAMES[t.elementId] ?? t.name;
+      const old = Date.now() - Date.parse(t.creationDate) > 2 * 24 * 60 * 60 * 1000;
+      return {
+        key: t.key,
+        cells: [
+          name,
+          t.workpackNumber ?? '–',
+          showInstantDate(t.creationDate),
+          old ? (
+            <span key="s" className="list-table__warn">
+              Waiting more than 48 h
+            </span>
+          ) : (
+            'Open'
+          ),
+        ],
+        action: (
+          <button
+            type="button"
+            className="row-action row-action--icon"
+            aria-label={`${name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`}
+            title="Open"
+            disabled={!screenFor(t.elementId)}
+            onClick={() => setOpen(t)}
+          >
+            <Icon name="eye" size={18} strokeWidth={1.8} />
+          </button>
+        ),
+      };
+    }),
+    ...files.entries.map((f) => ({
+      key: `file-${f.workpackNumber}`,
+      cells: [
+        'Submit Worker assignment',
+        f.workpackNumber,
+        showDate(f.plannedStartDate),
+        f.overdue ? (
+          <span key="s" className="list-table__warn">
+            Overdue
+          </span>
+        ) : (
+          'Waiting for file'
+        ),
+      ],
       action: (
         <button
           type="button"
           className="row-action row-action--icon"
-          aria-label={label}
-          title="Open"
-          disabled={!screenFor(t.elementId)}
-          onClick={() => setOpen(t)}
+          aria-label={`Submit Worker assignment ${f.workpackNumber}`}
+          title="Submit Worker assignment"
+          onClick={() => navigate(`/workpacks/${f.workpackNumber}`, { state: { tab: 'Assignment file' } })}
         >
-          <Icon name="eye" size={18} strokeWidth={1.8} />
+          <Icon name="upload" size={18} strokeWidth={1.8} />
         </button>
       ),
-    };
-  });
+    })),
+  ];
+  const at = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1));
 
   return (
     <section aria-label="My tasks" className="tasks">
@@ -184,15 +226,19 @@ export function TaskList({
           <>
             <ListTable
               label="My tasks"
-              columns={['Task', 'Work Pack', 'Created']}
-              rows={rows}
+              columns={['Task', 'Work Pack', 'Date', 'Status']}
+              rows={all.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE)}
               empty="No open tasks. Tasks appear here when a Work Pack needs your action."
             />
-            <Pager page={at} total={tasks.length} onChange={setPage} />
+            {files.isError ? (
+              <p role="alert" className="notice notice--error">
+                The Work Packs waiting for an assignment file could not be loaded
+              </p>
+            ) : null}
+            <Pager page={at} total={all.length} onChange={setPage} />
           </>
         )}
       </QueryState>
-      <AssignmentFileTasks api={api} groups={groups} />
     </section>
   );
 }
