@@ -127,7 +127,7 @@ describe('ConfirmWorkPack', () => {
     const { user, completions } = await renderScreen({}, '2026-12-01');
     await waitFor(() => expect(screen.getByLabelText('Date to complete')).toHaveAttribute('min', '2026-12-01'));
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
 
     expect(shownMessages()).toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(0);
@@ -139,7 +139,7 @@ describe('ConfirmWorkPack', () => {
     const welding = screen.getByLabelText('Man hours 2');
     await user.clear(welding);
     await user.type(welding, '300');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
 
     expect(completions()).toHaveLength(1);
     const sent = completions()[0].body as Sent;
@@ -158,7 +158,7 @@ describe('ConfirmWorkPack', () => {
     await user.click(screen.getByRole('button', { name: 'Add material' }));
     await user.selectOptions(screen.getByLabelText('Material 2'), 'MAT-PLATE-12');
     await user.selectOptions(screen.getByLabelText('Material 2 phase'), 'Cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
 
     const sent = completions()[0].body as Sent;
     expect(sent.variables.materials).toEqual([
@@ -175,7 +175,7 @@ describe('ConfirmWorkPack', () => {
     const cutting = screen.getByLabelText('Man hours 1');
     await user.clear(cutting);
     await user.type(cutting, '0');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
 
     expect(shownMessages()).toContain('Man hours must be greater than 0');
     expect(completions()).toHaveLength(0);
@@ -202,7 +202,7 @@ describe('ConfirmWorkPack', () => {
         'Drawing is not approved (IFC or As-Built required)',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Complete task' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Confirm Work Pack' })).toBeEnabled();
   });
 
   // BPA-9: a decline by the Project Engineer comes back as the same `confirmMessage`, shown the same way as BPA-8's reason (D51).

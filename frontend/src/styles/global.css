@@ -2026,3 +2026,7 @@ textarea {
   font-size: 13px;
   color: #475467;
 }
+
+.create-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}

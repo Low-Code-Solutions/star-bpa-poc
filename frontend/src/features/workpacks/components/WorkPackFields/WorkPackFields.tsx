@@ -21,7 +21,7 @@ import type { MaterialRow, PhaseRow } from '../../workpacks.types';
  * context panel (D17), drawing, phases and man hours, materials with a phase from the entered phases (D16), department and
  * date to complete. Field spec: docs/form-specs/Form_CreateWorkPack.form and Form_ConfirmWorkPack.form.
  */
-export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkPackFormState; variant?: 'create' }) {
+export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkPackFormState; variant?: 'create' | 'confirm' }) {
   const activities = useActivities(api);
   const drawings = useDrawings(api);
   const materialList = useMaterials(api);
@@ -39,7 +39,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
   const setMaterial = (i: number, change: Partial<MaterialRow>) =>
     setMaterials((rows) => rows.map((row, n) => (n === i ? { ...row, ...change } : row)));
 
-  const create = variant === 'create';
+  const create = variant !== undefined; // the prototype's block layout (Create Work Pack and Confirm Work Pack)
   const title = (text: string) => (create ? <h3 className="block__title">{text}</h3> : null);
   const phasesLegend = create ? <h3 className="block__title">Estimate by phase (man-hours)</h3> : 'Phases and man hours';
   const materialsLegend = create ? <h3 className="block__title">Materials (one phase per material)</h3> : 'Materials';
@@ -154,7 +154,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
   if (create) {
     // BPA-146: the prototype's layout: the blocks on the left, the live "Checks" on the right. The Stories' fields and texts are unchanged.
     return (
-      <div className="create-grid">
+      <div className={variant === 'create' ? 'create-grid' : 'create-grid create-grid--single'}>
         <div className="create-grid__blocks">
           <section className="block">
             {title('Work Pack')}
@@ -168,7 +168,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
           <section className="block">{phasesGroup}</section>
           <section className="block">{materialsGroup}</section>
         </div>
-        <WorkPackChecks form={form} projectRef={projectRef} today={state.today} />
+        {variant === 'create' ? <WorkPackChecks form={form} projectRef={projectRef} today={state.today} /> : null}
       </div>
     );
   }

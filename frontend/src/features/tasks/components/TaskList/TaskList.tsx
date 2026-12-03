@@ -19,6 +19,12 @@ export function setRetryMs(ms: number) {
   RETRY_MS = ms;
 }
 
+/** The names the prototype gives its tasks (BPA-146); the BPMN names stay in the model. */
+const DISPLAY_NAMES: Record<string, string> = {
+  [USER_TASKS.confirmWorkPack]: 'Confirm Work Pack',
+  [USER_TASKS.signOffRelease]: 'Sign off Work Pack release',
+};
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
 
 /**
@@ -92,7 +98,7 @@ export function TaskList({
    * After a completion the save step either saves the Work Pack or sends the task back with its messages (BPMN error, G2).
    * The returned task (a new key on the same instance) reaches the search a moment later, so watch for it and reopen it.
    */
-  async function awaitSaveOutcome(done: TaskSummary) {
+  async function awaitSaveOutcome(done: TaskSummary, message?: string) {
     setOpen(null);
     setNotice('Task completed; checking the save');
     for (let attempt = 0; attempt < appConfig.taskPolling.attempts; attempt++) {
@@ -109,7 +115,7 @@ export function TaskList({
     }
     // ASSUMPTION: no returned task within ~5 s means the save step accepted the data.
     setNotice(
-      done.elementId === USER_TASKS.createWorkPack
+      (message ?? done.elementId === USER_TASKS.createWorkPack)
         ? handOffMessage('Work Pack created as Draft.', 'time-method-analyst') // BPA-146: the prototype's text (its Work Pack number is not known here: ASSUMPTION)
         : done.elementId === USER_TASKS.bookHours
           ? 'Hours sent to the Timekeeper' // BPA-53 (ASSUMPTION text)
@@ -131,7 +137,13 @@ export function TaskList({
   useTrailBack(open && Screen ? () => setOpen(null) : null); // BPA-126: the breadcrumb item before the open task closes it
   if (open && Screen) {
     return (
-      <Screen key={open.key} api={api} taskKey={open.key} onDone={() => awaitSaveOutcome(open)} onClose={() => setOpen(null)} />
+      <Screen
+        key={open.key}
+        api={api}
+        taskKey={open.key}
+        onDone={(message) => awaitSaveOutcome(open, message)}
+        onClose={() => setOpen(null)}
+      />
     );
   }
 
@@ -145,7 +157,7 @@ export function TaskList({
             {list.map((t) => (
               <li key={t.key}>
                 <Button onClick={() => setOpen(t)} disabled={!screenFor(t.elementId)}>
-                  {t.name}
+                  {DISPLAY_NAMES[t.elementId] ?? t.name}
                   {t.workpackNumber ? ` ${t.workpackNumber}` : ''}
                 </Button>
               </li>
