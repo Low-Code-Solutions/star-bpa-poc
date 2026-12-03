@@ -1,0 +1,263 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '@/App';
+
+// BPA-146 CP6 (changed by Ahsan, 3 Dec 2026, replaces the Assignments page): the Worker assignment file is uploaded in the Work Pack detail, one place. The Production Team sees an "Assignment file" tab
+// and, at the top right of the detail, "Upload assignment file" for a scheduled Work Pack that has no file; My tasks lists those Work Packs for the Production Team ("Submit Worker assignment", with a mark
+// when the planned start has passed) and opens the detail on that tab. There is no Assignments page and no "Worker assignments" pill. There is no Camunda user task for the file (BPA-12, D58: the process
+// waits for the file's message), so the entries are read from the Work Pack list, not from the task API. The upload, its result and the all-or-none rule are the Stories' (BPA-12, BPA-13).
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const wp = (
+  n: number,
+  status: string,
+  assignmentState: string | null,
+  start: string | null = '2026-11-25',
+  project = 'PRJ-139',
+) => ({
+  workpackNumber: `WP-${String(n).padStart(6, '0')}`,
+  activityRef: 'A-2201',
+  drawingRef: 'DWG-121',
+  departmentRef: 'Fabrication',
+  projectRef: project,
+  status,
+  assignmentState,
+  plannedStartDate: start,
+  plannedEndDate: start ? '2026-12-06' : null,
+  approvedPct: null,
+  approvedWeekEnding: null,
+  earnedManhours: null,
+});
+
+const ROWS = [
+  wp(1, 'Draft', null, null),
+  wp(2, 'Released', 'AwaitingFile', '2026-11-10'), // the planned start has passed (the business date below is 19-Nov-2026)
+  wp(3, 'Released', null, '2026-11-25', 'PRJ-140'),
+  wp(4, 'In Progress', 'Assigned', '2026-11-03'),
+  wp(5, 'Released', 'Assigning', '2026-11-04'),
+  wp(6, 'Released', null, null), // not scheduled
+];
+
+const detailOf = (row: ReturnType<typeof wp>) => ({
+  summary: row,
+  overview: { completionDate: '2026-12-31', phases: [{ phase: 'Cutting', manhours: 80 }], materials: [] },
+  workers: [],
+  hours: { lines: [], totalHours: 0 },
+  progress: [],
+});
+
+const result = (rows: Array<{ outcome: string; workpackNumber?: string }>) => ({
+  id: '3f0c7a52-9e1c-4d6e-8d52-0a1b2c3d4e5f',
+  fileName: 'assignment_WP-000002.xlsx',
+  receivedAt: '2026-11-19T06:00:00Z',
+  rows: rows.map((r, i) => ({
+    rowNumber: i + 2,
+    workpackNumber: r.workpackNumber ?? 'WP-000002',
+    badgeNo: `E10${i}`,
+    workerName: `Worker E10${i}`,
+    outcome: r.outcome,
+  })),
+});
+
+function open(
+  group: string,
+  path: string,
+  uploaded: unknown = result([{ outcome: 'Assigned' }, { outcome: 'Assigned' }]),
+  rows: ReturnType<typeof wp>[] = ROWS,
+) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: Request) => {
+      const p = new URL(input.url).pathname;
+      if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
+      if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
+      if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
+      if (p === '/api/v1/workpacks') return json(200, rows);
+      const m = /^\/api\/v1\/workpacks\/(WP-\d+)$/.exec(p);
+      if (m) {
+        const row = rows.find((r) => r.workpackNumber === m[1]);
+        return row ? json(200, detailOf(row)) : json(404, {});
+      }
+      if (/\/history$/.test(p)) return json(200, { items: [], total: 0 });
+      if (/\/open-tasks$/.test(p)) return json(200, []);
+      if (p === '/api/v1/assignment-files' && input.method === 'POST') return json(201, uploaded);
+      if (p === '/api/v1/assignment-files/template') return new Response(new Blob(['x']), { status: 200 });
+      if (p === '/api/v1/tasks') return json(200, []);
+      return json(200, []);
+    }),
+  );
+  window.history.pushState({}, '', path);
+  render(<App />);
+  return { user: userEvent.setup() };
+}
+
+const choose = async (user: ReturnType<typeof userEvent.setup>) => {
+  const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  await user.upload(await screen.findByLabelText('Assignment file'), file);
+  await user.click(screen.getByRole('button', { name: 'Upload' }));
+};
+const checkLabels = () =>
+  within(screen.getByRole('complementary', { name: 'Checks' }))
+    .getAllByRole('listitem')
+    .map((li) => li.querySelector('strong')?.textContent);
+
+describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('BPA146_theProductionTeamHasTheAssignmentFileTabAndNobodyElseDoes', async () => {
+    open('production-team', '/workpacks/WP-000002');
+    expect(await screen.findByRole('tab', { name: 'Assignment file' })).toBeInTheDocument();
+    cleanup();
+    for (const group of ['ppc-team', 'time-method-analyst', 'production-planner', 'project-engineer', 'supervisor']) {
+      open(group, '/workpacks/WP-000002');
+      await screen.findByRole('tab', { name: 'Overview' });
+      expect(screen.queryByRole('tab', { name: 'Assignment file' })).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it('BPA146_uploadAssignmentFileSitsAtTheTopRightForAScheduledWorkPackWithNoFile', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const { user } = open('production-team', '/workpacks/WP-000002');
+    const button = await screen.findByRole('button', { name: 'Upload assignment file' });
+    expect(button).toHaveClass('button--primary');
+    const head = button.closest('.work-pack-detail__head') as HTMLElement;
+    expect(within(head).getByRole('heading', { level: 2, name: 'Work Pack WP-000002' })).toBeInTheDocument();
+
+    await user.click(button);
+
+    expect(screen.getByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Assignment file')).toBeInTheDocument(); // the file input
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['WP-000004', 'WP-000005'])('BPA146_noUploadButtonOnceTheWorkPackHasAFileOrIsAssigning_%s', async (number) => {
+    open('production-team', `/workpacks/${number}`);
+    await screen.findByRole('tab', { name: 'Assignment file' });
+    expect(screen.queryByRole('button', { name: 'Upload assignment file' })).not.toBeInTheDocument();
+  });
+
+  it('BPA146_noUploadButtonForAWorkPackThatIsNotScheduled', async () => {
+    open('production-team', '/workpacks/WP-000006');
+    await screen.findByRole('tab', { name: 'Assignment file' });
+    expect(screen.queryByRole('button', { name: 'Upload assignment file' })).not.toBeInTheDocument();
+  });
+
+  it('BPA146_theChecksStartWithNoFile', async () => {
+    const { user } = open('production-team', '/workpacks/WP-000002');
+    await user.click(await screen.findByRole('tab', { name: 'Assignment file' }));
+    expect(checkLabels()).toEqual(['No file yet', '0 rows valid', '0 rows rejected']);
+    const aside = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(aside).getByText('No file yet').closest('li')).toHaveAttribute('data-state', 'fail');
+    expect(within(aside).getByText('Upload the Excel file')).toBeInTheDocument();
+  });
+
+  it('BPA146_aFileWithValidRowsShowsThemPassedAndHandsOffToTheSupervisor', async () => {
+    const { user } = open('production-team', '/workpacks/WP-000002');
+    await user.click(await screen.findByRole('tab', { name: 'Assignment file' }));
+    await choose(user);
+    await waitFor(() => expect(checkLabels()).toEqual(['assignment_WP-000002.xlsx', '2 rows valid', '0 rows rejected']));
+    const aside = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(aside).getByText('2 rows valid').closest('li')).toHaveAttribute('data-state', 'pass');
+    expect(within(aside).getByText('Work Pack moves to Assigning, then Assigned')).toBeInTheDocument();
+    expect(
+      await screen.findByText('WP-000002: 2 Workers assigned; Digital Time sheets ready. Next step: Supervisor.'),
+    ).toBeInTheDocument();
+  });
+
+  it('BPA146_rejectedRowsAreCountedWithTheirConsequenceAndNothingIsHandedOff', async () => {
+    const { user } = open(
+      'production-team',
+      '/workpacks/WP-000002',
+      result([{ outcome: 'Worker not in worker master data' }, { outcome: 'Worker listed twice for this Work Pack' }]),
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Assignment file' }));
+    await choose(user);
+    await waitFor(() => expect(checkLabels()).toEqual(['assignment_WP-000002.xlsx', '0 rows valid', '2 rows rejected']));
+    const aside = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(aside).getByText('2 rows rejected').closest('li')).toHaveAttribute('data-state', 'fail');
+    expect(within(aside).getByText('They get no Journal Line or time sheet; fix them and resend')).toBeInTheDocument();
+    expect(screen.queryByText(/Workers assigned/)).not.toBeInTheDocument();
+  });
+
+  it('BPA146_rowsStillPendingHandOffNothingUntilTheyAreDecided', async () => {
+    const { user } = open('production-team', '/workpacks/WP-000002', result([{ outcome: 'Pending' }, { outcome: 'Pending' }]));
+    await user.click(await screen.findByRole('tab', { name: 'Assignment file' }));
+    await choose(user);
+    await waitFor(() => expect(checkLabels()).toEqual(['assignment_WP-000002.xlsx', '0 rows valid', '0 rows rejected']));
+    expect(screen.queryByText(/Workers assigned/)).not.toBeInTheDocument();
+  });
+
+  it('BPA146_oneValidRowSaysOneWorker', async () => {
+    const { user } = open('production-team', '/workpacks/WP-000002', result([{ outcome: 'Assigned' }]));
+    await user.click(await screen.findByRole('tab', { name: 'Assignment file' }));
+    await choose(user);
+    expect(
+      await screen.findByText('WP-000002: 1 Worker assigned; Digital Time sheets ready. Next step: Supervisor.'),
+    ).toBeInTheDocument();
+  });
+
+  it('BPA146_myTasksListsTheScheduledWorkPacksWaitingForAFile', async () => {
+    open('production-team', '/tasks');
+    const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
+    const entries = within(section)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'));
+    expect(entries).toEqual(['Submit Worker assignment WP-000002', 'Submit Worker assignment WP-000003']);
+    expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('start 10-Nov-2026');
+    expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('Overdue'); // the planned start is before the business date
+    expect(within(section).getByText('WP-000003').closest('li')).toHaveTextContent('start 25-Nov-2026');
+    expect(within(section).getByText('WP-000003').closest('li')).not.toHaveTextContent('Overdue');
+  });
+
+  it('BPA146_anEntryOpensTheWorkPackOnTheAssignmentFileTab', async () => {
+    const { user } = open('production-team', '/tasks');
+    await user.click(await screen.findByRole('button', { name: 'Submit Worker assignment WP-000002' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/workpacks/WP-000002'));
+    expect(await screen.findByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Assignment file')).toBeInTheDocument();
+  });
+
+  it('BPA146_noEntriesMeansTheSectionSaysSo', async () => {
+    open('production-team', '/tasks', result([]), [wp(4, 'In Progress', 'Assigned', '2026-11-03')]);
+    const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
+    expect(within(section).getByText('No Work Pack is waiting for an assignment file')).toBeInTheDocument();
+  });
+
+  it('BPA146_otherGroupsHaveNoSectionOnMyTasks', async () => {
+    open('ppc-team', '/tasks');
+    await screen.findByRole('heading', { level: 1, name: 'My tasks' });
+    expect(screen.queryByRole('region', { name: 'Assignment files to submit' })).not.toBeInTheDocument();
+  });
+
+  it('BPA146_thereIsNoAssignmentsPageAndNoPill', async () => {
+    open('production-team', '/workpacks');
+    await screen.findByRole('table', { name: 'Work Packs' });
+    expect(screen.queryByRole('link', { name: 'Worker assignments' })).not.toBeInTheDocument();
+    cleanup();
+    open('production-team', '/workpacks/assignments');
+    await screen.findByRole('main');
+    expect(screen.queryByRole('heading', { level: 1, name: 'Assignments' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Assignments' })).not.toBeInTheDocument();
+  });
+
+  it('BPA146_theUploadIsNotOnMyTasksAnyMore', async () => {
+    open('production-team', '/tasks');
+    await screen.findByRole('region', { name: 'Assignment files to submit' });
+    expect(screen.queryByRole('region', { name: 'Assignment file upload' })).not.toBeInTheDocument();
+  });
+});
