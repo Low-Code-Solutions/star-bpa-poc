@@ -18,6 +18,18 @@ function open(group: string, path: string) {
         return json(200, { from: '2026-11-13', to: '2026-11-19', yardSupervisors: [], rows: [] });
       if (p === '/api/v1/me/dashboard/manpower')
         return json(200, { from: '2026-11-13', to: '2026-11-19', directHire: 0, rental: 0, positions: [] });
+      if (p === '/api/v1/me/dashboard/man-hours')
+        return json(200, {
+          from: '2026-11-13',
+          to: '2026-11-19',
+          workpacks: 0,
+          estimatedHours: 0,
+          plannedHours: 0,
+          earnedHours: 0,
+          actualHours: 0,
+          phases: [],
+        });
+      if (p === '/api/v1/me/dashboard/work-pack-hours') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
       if (p === '/api/v1/me/dashboard/workers') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
       if (p === '/api/v1/tasks') return json(200, []);
       return json(200, []);

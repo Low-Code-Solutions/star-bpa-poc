@@ -85,6 +85,7 @@ export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSumm
   return (
     <SectionPanel
       id="h-ts"
+      headless // BPA-146: the Time sheets page header already says it
       title="Time sheets"
       subtitle="Time sheets in the selected dates, by Yard Supervisor, status and phase."
       icon="clock"

@@ -484,7 +484,7 @@ export function PhaseSection() {
 }
 
 /** 9 Manpower: four tiles and the butterfly list by Position (Direct Hire left, Rental right), from the `manpower` read (WireMock until step 2). Filters: Position and Employee Type. */
-export function ManpowerSection() {
+export function ManpowerSection({ headless = false }: { headless?: boolean }) {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardManpower(persona);
@@ -517,6 +517,7 @@ export function ManpowerSection() {
   return (
     <SectionPanel
       id="h-mp"
+      headless={headless}
       title="Manpower"
       subtitle="Workers who booked hours on your Work Packs in the selected dates."
       icon="user"
