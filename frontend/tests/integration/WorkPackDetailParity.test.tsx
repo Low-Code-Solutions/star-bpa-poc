@@ -90,7 +90,7 @@ describe('BPA-146 the Work Pack detail matches the prototype', () => {
     open();
     const title = await screen.findByRole('heading', { level: 1, name: 'Work Pack WP-001201' });
     expect(title.closest('.page-header')).not.toBeNull();
-    expect(screen.getByText('PRJ-139 · In Progress')).toBeInTheDocument();
+    expect(await screen.findByText('PRJ-139 · In Progress')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
   });
 

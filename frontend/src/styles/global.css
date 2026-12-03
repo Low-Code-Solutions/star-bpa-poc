@@ -2035,14 +2035,51 @@ textarea {
   background: #b88a00;
 }
 
-/* The Work Pack detail header: the number on the left, "View print" floated to the right (BPA-146). */
-.work-pack-detail__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* The Hours summary tiles of the Work Pack detail (BPA-146; the prototype's "Hours summary"). */
+.hours-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  margin: var(--space-3) 0;
 }
 
-.work-pack-detail__print {
-  margin-left: auto;
+.hours-tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.hours-tile__label {
+  font-size: 12px;
+  color: #475467;
+}
+
+.hours-tile__value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* Phone width (390 px, BPA-146): the detail's side panel goes under the main column, the tabs scroll sideways and the tiles take two columns. */
+@media (max-width: 640px) {
+  .work-pack-detail__body {
+    flex-direction: column;
+  }
+
+  .work-pack-detail__main {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .hours-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

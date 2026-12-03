@@ -135,8 +135,8 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     const { user } = open('production-team', '/workpacks/WP-000002');
     const button = await screen.findByRole('button', { name: 'Upload assignment file' });
     expect(button).toHaveClass('button--primary');
-    const head = button.closest('.work-pack-detail__head') as HTMLElement;
-    expect(within(head).getByRole('heading', { level: 2, name: 'Work Pack WP-000002' })).toBeInTheDocument();
+    const head = button.closest('.page-header') as HTMLElement;
+    expect(within(head).getByRole('heading', { level: 1, name: 'Work Pack WP-000002' })).toBeInTheDocument();
 
     await user.click(button);
 

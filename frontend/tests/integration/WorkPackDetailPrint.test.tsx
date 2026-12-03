@@ -113,9 +113,9 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(await screen.findByText('Printed 03-Dec-2026')).toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'View print' });
     expect(button).toHaveClass('button--primary'); // solid, white text (the portal's primary button)
-    const head = button.closest('.work-pack-detail__head') as HTMLElement; // the header row: the number on the left, the button floated to the right
+    const head = button.closest('.page-header') as HTMLElement; // the page header: the number on the left, the button at the right
     expect(head).not.toBeNull();
-    expect(within(head).getByRole('heading', { level: 2, name: 'Work Pack WP-001201' })).toBeInTheDocument();
+    expect(within(head).getByRole('heading', { level: 1, name: 'Work Pack WP-001201' })).toBeInTheDocument();
     expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: 'View print' })).not.toBeInTheDocument(); // no longer in the Overview
     await user.click(screen.getByRole('tab', { name: 'Workers' }));
     expect(screen.getByRole('button', { name: 'View print' })).toBeInTheDocument(); // it stays on every tab

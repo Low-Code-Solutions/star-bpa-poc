@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Breadcrumb } from '@/components/common/Breadcrumb';
+import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/common/Button';
 import { AssignmentFilePanel } from '@/features/assignment-files/components/AssignmentFilePanel';
 import { useTrail } from '@/features/navigation/TrailContext';
@@ -14,7 +14,8 @@ import { PRINT_GROUPS } from '@/utils/constants';
 import { LifecycleBar } from '../LifecycleBar';
 import { OpenTasksPanel } from '../OpenTasksPanel';
 import { WorkPackPrintTab } from '../WorkPackPrintTab';
-import { EMPTY, HistoryTab, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
+import { EMPTY, HistoryTab, HoursSummary, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
+import { assignmentWord, stageOf } from './stage';
 
 const BASE_TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
 type Tab = (typeof BASE_TABS)[number] | 'Print' | 'Assignment file';
@@ -70,22 +71,27 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
 
   return (
     <section aria-label={`Work Pack ${workpackNumber}`} className="work-pack-detail">
-      <Breadcrumb />
-      <div className="work-pack-detail__head">
-        <h2>Work Pack {workpackNumber}</h2>
-        {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
-        {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
-          <Button className="button--primary work-pack-detail__print" onClick={() => open('Print')}>
-            View print
-          </Button>
-        ) : null}
-        {/* the Production Team's upload, one click from the top: a scheduled Work Pack that has no assignment file yet */}
-        {data && 'detail' in data && waitsForFile(data.detail.summary) && tabs.includes('Assignment file') ? (
-          <Button className="button--primary" onClick={() => open('Assignment file')}>
-            Upload assignment file
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title={`Work Pack ${workpackNumber}`}
+        subtitle={data && 'detail' in data ? `${data.detail.summary.projectRef} · ${data.detail.summary.status}` : undefined}
+        icon="wp"
+        actions={
+          <>
+            {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
+            {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
+              <Button className="button--primary" onClick={() => open('Print')}>
+                View print
+              </Button>
+            ) : null}
+            {/* the Production Team's upload, one click from the top: a scheduled Work Pack that has no assignment file yet */}
+            {data && 'detail' in data && waitsForFile(data.detail.summary) && tabs.includes('Assignment file') ? (
+              <Button className="button--primary" onClick={() => open('Assignment file')}>
+                Upload assignment file
+              </Button>
+            ) : null}
+          </>
+        }
+      />
       <p>
         <Link to="/workpacks">Back to the Work Packs list</Link>
       </p>
@@ -95,30 +101,37 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
       {data && 'detail' in data ? (
         <div className="work-pack-detail__body">
           <div className="work-pack-detail__main">
-            <dl className="context-panel">
-              <dt>Status</dt>
-              <dd>{data.detail.summary.status}</dd>
-              <dt>Assignment state</dt>
-              <dd>{data.detail.summary.assignmentState ?? EMPTY}</dd>
-              <dt>Activity</dt>
-              <dd>{data.detail.summary.activityRef}</dd>
-              <dt>Project</dt>
-              <dd>{data.detail.summary.projectRef}</dd>
-              <dt>Drawing</dt>
-              <dd>{data.detail.summary.drawingRef}</dd>
-              <dt>Department</dt>
-              <dd>{data.detail.summary.departmentRef}</dd>
-              <dt>Planned</dt>
-              <dd>
-                {data.detail.summary.plannedStartDate
-                  ? `${showDate(data.detail.summary.plannedStartDate)} to ${showDate(data.detail.summary.plannedEndDate ?? undefined)}`
-                  : EMPTY}
-              </dd>
-              <dt>Approved %</dt>
-              <dd>{two(data.detail.summary.approvedPct)}</dd>
-              <dt>Earned MH (activity)</dt>
-              <dd>{two(data.detail.summary.earnedManhours)}</dd>
-            </dl>
+            <section aria-label="Work Pack summary">
+              <dl className="context-panel">
+                <dt>Status</dt>
+                <dd>{data.detail.summary.status}</dd>
+                <dt>Stage</dt>
+                <dd>{stageOf(data.detail.summary, !!data.detail.overview.print)}</dd>
+                <dt>Assignment</dt>
+                <dd>{assignmentWord(data.detail.summary.assignmentState)}</dd>
+                <dt>Activity</dt>
+                <dd>{data.detail.summary.activityRef}</dd>
+                <dt>Project</dt>
+                <dd>{data.detail.summary.projectRef}</dd>
+                <dt>Drawing</dt>
+                <dd>{data.detail.summary.drawingRef}</dd>
+                <dt>Department</dt>
+                <dd>{data.detail.summary.departmentRef}</dd>
+                <dt>Date to complete</dt>
+                <dd>{data.detail.overview.completionDate ? showDate(data.detail.overview.completionDate) : EMPTY}</dd>
+                <dt>Planned</dt>
+                <dd>
+                  {data.detail.summary.plannedStartDate
+                    ? `${showDate(data.detail.summary.plannedStartDate)} to ${showDate(data.detail.summary.plannedEndDate ?? undefined)}`
+                    : EMPTY}
+                </dd>
+                <dt>Approved %</dt>
+                <dd>{two(data.detail.summary.approvedPct)}</dd>
+                <dt>Earned MH (activity)</dt>
+                <dd>{two(data.detail.summary.earnedManhours)}</dd>
+              </dl>
+            </section>
+            <HoursSummary detail={data.detail} />
             <LifecycleBar status={data.detail.summary.status} />
             <div role="tablist" aria-label="Work Pack sections" className="tabs">
               {tabs.map((t) => (
