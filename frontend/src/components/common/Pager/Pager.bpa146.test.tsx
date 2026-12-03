@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Pager } from './Pager';
 
 // BPA-146 CP1, row A21: the pager of the prototype: a navigation named "Pages" with "1–10 of 23" (an en dash), "‹" (aria "Previous page"), up to five numbered buttons (aria "Page n", the current
 // one aria-current) and "›" (aria "Next page"); ten rows a page; drawn only when there is more than one page.
+afterEach(cleanup);
+
 describe('BPA-146 Pager', () => {
   it('BPA146_pagerShowsTheRangeWithAnEnDashAndTheNumberedPages', () => {
     render(<Pager page={0} total={23} onChange={() => undefined} />);

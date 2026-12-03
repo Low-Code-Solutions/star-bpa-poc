@@ -1814,3 +1814,135 @@ textarea {
     align-items: flex-end;
   }
 }
+
+/* --- The prototype list toolbar, row action and pager (BPA-146) ------------------------------------------------------------- */
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+
+.list-tools__search {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  min-width: 14rem;
+}
+
+.project-picker {
+  position: relative;
+}
+
+.project-picker__button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1b7a99;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.project-picker__panel {
+  position: absolute;
+  z-index: 20;
+  top: 46px;
+  left: 0;
+  width: 18rem;
+  padding: 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+
+.project-picker__search {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.project-picker__actions {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.project-picker__link,
+.project-picker__name {
+  border: 0;
+  background: transparent;
+  color: #1b7a99;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.project-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.project-picker__none,
+.project-picker__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #475467;
+}
+
+.row-action--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1b7a99;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.pager__range {
+  margin-right: 8px;
+  font-size: 13px;
+  color: #475467;
+}
+
+.pager__btn {
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d2939;
+  cursor: pointer;
+}
+
+.pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pager__btn--current {
+  background: #1b7a99;
+  border-color: #1b7a99;
+  color: #ffffff;
+}

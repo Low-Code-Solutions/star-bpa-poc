@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/App';
 
@@ -149,8 +149,7 @@ describe('BPA-137 loading, no-data and error states', () => {
     open('/workpacks');
 
     expect(await screen.findByText('WP-001201')).toBeInTheDocument();
-    const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText('Status'), 'Released');
+    fireEvent.change(screen.getByLabelText('Week ending'), { target: { value: '2026-11-12' } }); // BPA-146: the status works on the rows already read; the week is the server filter that reads again
 
     expect(await screen.findByText(ERROR_TITLE)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('WP-001201')).not.toBeInTheDocument());

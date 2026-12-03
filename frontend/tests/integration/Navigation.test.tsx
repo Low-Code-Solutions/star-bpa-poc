@@ -193,7 +193,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
   it('BPA126_breadcrumbOnADetailScreen', async () => {
     const { user } = await open('/workpacks', ['production-planner']);
 
-    await user.click(await screen.findByRole('link', { name: 'WP-001201' }));
+    await user.click(await screen.findByRole('link', { name: 'View WP-001201' }));
     await screen.findByRole('heading', { name: 'Work Pack WP-001201' });
 
     expect(breadcrumb().textContent).toBe('Dashboard›Work Packs›WP-001201');

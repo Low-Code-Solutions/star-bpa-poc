@@ -74,6 +74,11 @@ export function canOpenSubPage(groups: string[], page: keyof typeof SUB_PAGES): 
   return groups.some((g) => SUB_PAGES[page].includes(g));
 }
 
+/** Who starts a Work Pack request: the Time & Method Analyst (D52; the "Create Work Pack" pill of the Work Packs page, BPA-146). */
+export function canStartWorkPack(groups: string[]): boolean {
+  return groups.includes('time-method-analyst');
+}
+
 /** The menu item that is current for a path: a sub-page keeps its parent highlighted (the template's `PARENT` map). */
 export function currentKey(pathname: string): string {
   if (pathname === '/tasks') {

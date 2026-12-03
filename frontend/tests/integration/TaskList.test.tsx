@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from '@tests/test-utils';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '@/services/apiClient';
 import { setRetryMs, TaskList } from '@/features/tasks';
+import { StartWorkPack } from '@/features/workpacks';
+
+const START = (projectRef: string) => ({ route: { pathname: '/tasks', state: { startProject: projectRef } } }); // BPA-146: the Create Work Pack pill of the Work Packs list sends the project here
 
 // BPA-6 portal flow (review finding): the Analyst starts a request, completes the Create Work Pack screen, the save step
 // rejects it and the task comes back under a new key; the portal reopens it with the messages and the data entered. Then the
@@ -119,9 +122,8 @@ describe('TaskList', () => {
     const { fetchMock, completed } = fakeBackend();
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-139'));
 
-    await user.click(await screen.findByRole('button', { name: 'Start Work Pack request' }));
     await screen.findByRole('option', { name: /Fabrication/ });
     await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
     await user.selectOptions(screen.getByLabelText('Drawing'), 'DWG-118');
@@ -164,7 +166,8 @@ describe('TaskList', () => {
     const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139'] });
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    const onStart = vi.fn();
+    render(<StartWorkPack api={apiClient()} onStart={onStart} />);
 
     const picker = await screen.findByLabelText('Project');
     expect(
@@ -174,6 +177,14 @@ describe('TaskList', () => {
     ).toEqual(['PRJ-139']);
     expect(within(picker).queryByRole('option', { name: 'PRJ-142' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start Work Pack request' }));
+    expect(onStart).toHaveBeenCalledWith('PRJ-139');
+    expect(started).toEqual([]); // the picker only chooses; the task list starts the request
+  });
+
+  it('BPA78_theStartCarriesTheProjectPicked', async () => {
+    const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139'] });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-139'));
 
     await screen.findByRole('option', { name: /Fabrication/ });
     expect(started).toEqual([{ projectRef: 'PRJ-139' }]);
@@ -183,13 +194,9 @@ describe('TaskList', () => {
     // the list was read while PRJ-142 was still assigned; the backend now refuses it with 403 and starts nothing
     const { fetchMock, started } = fakeBackend({ projects: ['PRJ-139', 'PRJ-142'], refuse: ['PRJ-142'] });
     vi.stubGlobal('fetch', fetchMock);
-    const user = userEvent.setup();
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-142'));
 
-    await user.selectOptions(await screen.findByLabelText('Project'), 'PRJ-142');
-    await user.click(screen.getByRole('button', { name: 'Start Work Pack request' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Project PRJ-142 is not assigned to you');
+    expect(await screen.findByText('Project PRJ-142 is not assigned to you')).toBeInTheDocument();
     expect(started).toEqual([{ projectRef: 'PRJ-142' }]);
     expect(screen.queryByLabelText('Project activity')).not.toBeInTheDocument(); // no Create Work Pack screen opened
   });
@@ -197,7 +204,7 @@ describe('TaskList', () => {
   it('noProjectMeansNoStart', async () => {
     const { fetchMock, started } = fakeBackend({ projects: [] });
     vi.stubGlobal('fetch', fetchMock);
-    render(<TaskList api={apiClient()} groups={['time-method-analyst']} />);
+    render(<StartWorkPack api={apiClient()} onStart={() => undefined} />);
 
     expect(await screen.findByText('No projects assigned. Ask the PPC Team.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();

@@ -4,7 +4,6 @@ import { Button } from '@/components/common/Button';
 import { QueryState } from '@/components/common/StateView';
 import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
-import { StartWorkPack } from '@/features/workpacks/components/StartWorkPack';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
@@ -25,7 +24,12 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
  * The user's open tasks through the backend task API (S14; BPA-26), and for the Time & Method Analyst the Work Pack request
  * start (BPA-6; D52). A task opens in place on its screen from taskScreens.ts; tasks without a screen stay disabled.
  */
-export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
+export function TaskList({
+  api,
+}: {
+  api: Api;
+  groups?: string[]; /* kept for callers; the Start control moved to the Work Packs page (BPA-146) */
+}) {
   const query = useTasks(api);
   const { refetch } = query;
   const tasks = useMemo(() => query.data ?? [], [query.data]);
@@ -35,7 +39,8 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
 
   // BPA-73: the Work Pack detail's "Open tasks" panel sends the user here with the task to open (navigation state); a task not in the user's list stays unopened.
   const navigate = useNavigate();
-  const wanted = (useLocation().state as { taskKey?: string } | null)?.taskKey;
+  const routeState = useLocation().state as { taskKey?: string; startProject?: string } | null;
+  const wanted = routeState?.taskKey;
   const handled = useRef<string | null>(null);
   useEffect(() => {
     const task = wanted && handled.current !== wanted ? tasks.find((t) => t.key === wanted) : undefined;
@@ -69,6 +74,18 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
     }
     setNotice('The Work Pack request was started; its task will appear in the list shortly');
   }
+
+  // BPA-146: the "Create Work Pack" pill of the Work Packs page (BPA-78: a project, then Start) sends the user here with the project; the request starts once and opens its Create task.
+  const startProject = routeState?.startProject;
+  const startedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (startProject && startedFor.current !== startProject) {
+      startedFor.current = startProject;
+      navigate('.', { replace: true, state: null });
+      void startRequest(startProject);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startProject]);
 
   /**
    * After a completion the save step either saves the Work Pack or sends the task back with its messages (BPMN error, G2).
@@ -118,7 +135,6 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
   return (
     <section aria-label="My tasks" className="tasks">
       <h2>My tasks</h2>
-      {groups.includes('time-method-analyst') && <StartWorkPack api={api} onStart={startRequest} />}
       <Toast message={notice} onDismiss={() => setNotice(null)} />
       <QueryState query={query} isEmpty={(list) => list.length === 0}>
         {(list) => (

@@ -266,11 +266,11 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
     const user = userEvent.setup();
     const workers = await region('Workers');
 
-    expect(await within(workers).findByText('1-10 of 12')).toBeInTheDocument();
+    expect(await within(workers).findByText('1–10 of 12')).toBeInTheDocument();
     expect(within(workers).queryByText('E2011')).not.toBeInTheDocument();
     await user.click(within(workers).getByRole('button', { name: 'Next page' }));
 
-    expect(within(workers).getByText('11-12 of 12')).toBeInTheDocument();
+    expect(within(workers).getByText('11–12 of 12')).toBeInTheDocument();
     expect(within(workers).getByText('E2011')).toBeInTheDocument();
   });
 });

@@ -201,7 +201,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
   });
 
   it('BPA146_eachRowHasAnEyeActionAndTheNumberIsPlainText', async () => {
-    const { user } = open('ppc-team');
+    open('ppc-team');
     const table = await screen.findByRole('table', { name: 'Work Packs' });
 
     const view = within(table).getByRole('link', { name: 'View WP-000003' });
@@ -210,8 +210,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
     expect(view.querySelector('svg')).not.toBeNull();
     expect(within(table).queryByRole('link', { name: 'WP-000003' })).not.toBeInTheDocument();
 
-    await user.click(view);
-    expect(window.location.pathname).toBe('/workpacks/WP-000003');
+    expect(view).toHaveAttribute('href', '/workpacks/WP-000003');
   });
 
   it('BPA146_theListPagesTenRowsAtATime', async () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProjectPicker } from './ProjectPicker';
 
@@ -12,6 +12,8 @@ function setup(selected = OPTIONS) {
   render(<ProjectPicker options={OPTIONS} selected={selected} onChange={onChange} />);
   return { onChange, user: userEvent.setup() };
 }
+
+afterEach(cleanup);
 
 describe('BPA-146 ProjectPicker', () => {
   it.each([
@@ -74,7 +76,7 @@ describe('BPA-146 ProjectPicker', () => {
   it('BPA146_theProjectNameShowsOnlyThatProject', async () => {
     const { user, onChange } = setup();
     await user.click(screen.getByRole('button', { name: /^Projects:/ }));
-    await user.click(screen.getByTitle('Show only this project', { selector: 'button' }) /* the first row */);
+    await user.click(screen.getAllByTitle('Show only this project')[0]); // the first row
     expect(onChange).toHaveBeenCalledWith(['PRJ-139']);
   });
 

@@ -18,7 +18,7 @@ describe('Pager', () => {
     const user = userEvent.setup();
     render(<Pager page={1} total={25} onChange={onChange} />);
 
-    expect(screen.getByText('11-20 of 25')).toBeInTheDocument();
+    expect(screen.getByText('11–20 of 25')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next page' }));
     await user.click(screen.getByRole('button', { name: 'Previous page' }));
 
@@ -40,7 +40,7 @@ describe('Pager', () => {
     const user = userEvent.setup();
     render(<Pager page={0} total={22} pageSize={8} onChange={onChange} />);
 
-    expect(screen.getByText('1-8 of 22')).toBeInTheDocument();
+    expect(screen.getByText('1–8 of 22')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next page' }));
 
     expect(onChange).toHaveBeenCalledWith(1);
