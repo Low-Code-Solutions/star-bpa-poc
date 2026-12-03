@@ -27,6 +27,9 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
   const [plannedStart, setPlannedStart] = useState('');
   const [plannedEnd, setPlannedEnd] = useState('');
   const lookAhead = useLookAhead(api, workpackNumber);
+  // The save step's messages for the dates the task came back with. The lead time (7 days, backend configuration D9) has no read, so the screen cannot check it live; the step's own text is shown in
+  // the "Dates valid" check until a date changes (Ahsan, 3 Dec 2026). A proposed read of the lead time would let the check run as the user types.
+  const [returned, setReturned] = useState<{ messages: string[]; start: string; end: string } | null>(null);
 
   function loaded(task: Task) {
     const v = (task.variables ?? {}) as Record<string, unknown>;
@@ -41,6 +44,11 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
     // A task sent back by the save step keeps what was entered.
     setPlannedStart(text(v.plannedStartDate));
     setPlannedEnd(text(v.plannedEndDate));
+    setReturned(
+      task.validationMessages?.length
+        ? { messages: task.validationMessages, start: text(v.plannedStartDate), end: text(v.plannedEndDate) }
+        : null,
+    );
   }
 
   const dates: Array<[string, string | undefined]> = lookAhead
@@ -55,7 +63,8 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
   const lateEnd = plannedEnd !== '' && details.completionDate !== '' && plannedEnd > details.completionDate;
 
   const endState: CheckItem['state'] = plannedEnd === '' ? 'fail' : lateEnd ? 'warn' : 'pass';
-  const datesValid = plannedStart !== '' && plannedEnd !== '' && plannedEnd >= plannedStart;
+  const refused = returned !== null && returned.start === plannedStart && returned.end === plannedEnd;
+  const datesValid = !refused && plannedStart !== '' && plannedEnd !== '' && plannedEnd >= plannedStart;
   const checks: CheckItem[] = [
     { label: 'Work Pack released', state: 'pass', detail: workpackNumber },
     {
@@ -63,7 +72,9 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
       state: datesValid ? 'pass' : 'fail',
       detail: datesValid
         ? `${showDate(plannedStart)} to ${showDate(plannedEnd)}`
-        : 'Enter a start and an end, the end not before the start',
+        : refused
+          ? returned.messages.join(' · ')
+          : 'Enter a start and an end, the end not before the start',
     },
     {
       label: 'Date to complete',

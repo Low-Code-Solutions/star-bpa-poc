@@ -11,7 +11,7 @@ const TASK = '2251799813691986';
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-function stub() {
+function stub(returned: string[] = []) {
   const bodies: unknown[] = [];
   vi.stubGlobal(
     'fetch',
@@ -25,8 +25,14 @@ function stub() {
           processInstanceKey: '1',
           workpackNumber: 'WP-000457',
           creationDate: '2026-10-21T06:00:00Z',
-          variables: { activityRef: 'A-2201', drawingRef: 'DWG-118', departmentRef: 'Fabrication', completionDate: '2026-11-06' },
-          validationMessages: [],
+          variables: {
+            activityRef: 'A-2201',
+            drawingRef: 'DWG-118',
+            departmentRef: 'Fabrication',
+            completionDate: '2026-11-06',
+            ...(returned.length ? { plannedStartDate: '2026-10-22', plannedEndDate: '2026-10-25' } : {}),
+          },
+          validationMessages: returned,
         });
       }
       if (path === '/api/v1/workpacks/WP-000457/look-ahead') {
@@ -48,8 +54,8 @@ function stub() {
   return bodies;
 }
 
-async function open() {
-  const bodies = stub();
+async function open(returned: string[] = []) {
+  const bodies = stub(returned);
   const onDone = vi.fn();
   const onClose = vi.fn();
   const user = userEvent.setup();
@@ -113,6 +119,17 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
     expect(state('Date to complete')).toBe('pass'); // the end on the date to complete passes
     enter('2026-11-04', '2026-11-07');
     expect(state('Date to complete')).toBe('warn'); // after it: a warning, not a block
+  });
+
+  it('BPA146_aReturnedTaskShowsTheSaveStepsMessageInTheDatesValidCheckUntilADateChanges', async () => {
+    // the lead time (7 days) is backend configuration with no read, so the screen cannot know it; the save step's own text is shown where the check is (Ahsan, 3 Dec 2026)
+    await open(['Date cannot be earlier than 28-Oct-2026']);
+    expect(screen.getByLabelText('Planned start')).toHaveValue('2026-10-22');
+    expect(state('Dates valid')).toBe('fail');
+    expect(item('Dates valid')?.textContent).toContain('Date cannot be earlier than 28-Oct-2026');
+    enter('2026-10-30', '2026-11-02');
+    expect(state('Dates valid')).toBe('pass');
+    expect(item('Dates valid')?.textContent).not.toContain('Date cannot be earlier than');
   });
 
   it('BPA146_theButtonsAreScheduleAndCancel', async () => {
