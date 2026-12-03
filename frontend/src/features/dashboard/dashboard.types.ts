@@ -4,6 +4,7 @@ import type {
   DashboardWorker,
   DashboardWorkers,
   DashboardRoleCard,
+  DashboardTimeSheets,
   DashboardStatusColumn,
   DashboardWork,
   DashboardWorkPackHours,
@@ -20,19 +21,9 @@ export type { DashboardWork, DashboardManHours };
 export type { DashboardManpower };
 export type PositionRow = NonNullable<DashboardManpower['positions']>[number];
 
-/** One time sheet of the demo "Time sheets" block (BPA-130). Its Yard Supervisor has no source in the POC: demo data only. */
-export type TimeSheetRow = {
-  id: string;
-  workpackNumber: string;
-  yardSupervisor: string;
-  workDate: string;
-  hours: number;
-  status: string;
-  phase: string;
-};
-
-/** `yardSupervisors` lists every Yard Supervisor, so one with no time sheet in the dates can still be picked (count 0). */
-export type DashboardTimeSheets = { from: string; to: string; yardSupervisors: string[]; rows: TimeSheetRow[] };
+/** The Time sheets read (BPA-142): the generated type. `yardSupervisors` lists every Yard Supervisor, so one with no time sheet in the dates can still be picked; a row's `yardSupervisor` is absent when its Worker's yard has none. */
+export type { DashboardTimeSheets };
+export type TimeSheetRow = DashboardTimeSheets['rows'][number];
 
 export type { DashboardWorkPackHours };
 
@@ -185,7 +176,6 @@ type PathItem<T> = {
 
 /** The `paths` of the mock client (openapi-fetch). */
 export interface DashboardPaths {
-  '/api/v1/me/dashboard/time-sheets': PathItem<DashboardTimeSheets>;
   '/api/v1/me/dashboard/projects': PathItem<DashboardProjects>;
   '/api/v1/me/dashboard/project': Omit<PathItem<DashboardProject>, 'get'> & { get: GetProject };
 }

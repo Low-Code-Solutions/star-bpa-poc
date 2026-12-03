@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { mockApiClient, type MockApi } from '@/services/mockApiClient';
+import { mockApiClient } from '@/services/mockApiClient';
 import { apiClient, type Api } from '@/services/apiClient';
 import type { DashboardQuery } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
@@ -16,17 +16,6 @@ import {
   getDashboardWorkers,
   listNotifications,
 } from '../services/dashboardService';
-
-/** The reads of the dashboard sections. Each is its own query, so one failure shows in its section only (BPA-127; StateView). */
-function useMockRead<T>(name: string, persona: string, read: (mock: MockApi, query: DashboardQuery) => Promise<T>) {
-  const { from, to, projects, ready } = useDashboardFilters();
-  const mock = useMemo(() => mockApiClient(), []);
-  return useQuery({
-    queryKey: ['dashboard', name, persona, from, to, projects],
-    queryFn: () => read(mock, { from, to, project: projects }),
-    enabled: ready && projects.length > 0 && from <= to, // an impossible range sends no read (the control shows its message)
-  });
-}
 
 /** A real read (BPA-140 on): the same filters and key, the real client. The persona stays in the key so a login as another persona reads again. */
 function useApiRead<T>(name: string, persona: string, read: (api: Api, query: DashboardQuery) => Promise<T>) {
@@ -47,7 +36,7 @@ export function useNotifications(api: Api, enabled = true) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
 }
 export const useDashboardTimeSheets = (persona: string) =>
-  useMockRead('time-sheets', persona, (m, q) => getDashboardTimeSheets(m, persona, q));
+  useApiRead('time-sheets', persona, (a, q) => getDashboardTimeSheets(a, q));
 export const useDashboardWorkPackHours = (persona: string) =>
   useApiRead('work-pack-hours', persona, (a, q) => getDashboardWorkPackHours(a, q));
 export const useDashboardWorkers = (persona: string) => useApiRead('workers', persona, (a, q) => getDashboardWorkers(a, q));

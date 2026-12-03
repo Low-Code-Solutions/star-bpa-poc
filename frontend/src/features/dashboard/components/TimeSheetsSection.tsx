@@ -9,7 +9,9 @@ import { useDashboardTimeSheets } from '../hooks/useDashboardReads';
 import { personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
 
-const STATUSES = ['With Timekeeper', 'With Production Supervisor', 'With PPC Team', 'Returned', 'Approved', 'Rejected'];
+// the contract's statuses (BPA-142): Draft is a real status of a line, Rejected is not listed by the read
+const STATUSES = ['Draft', 'With Timekeeper', 'With Production Supervisor', 'With PPC Team', 'Returned', 'Approved'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const PHASES = ['Engineering', 'Cutting', 'Welding', 'Finishing'];
 /** The list text of the persona templates when a filter leaves no row (C18), not the Leadership "No rows match". */
 const NOTHING_MATCHES = 'Nothing matches your search or filters. Clear filters or widen the date range.';
@@ -18,8 +20,8 @@ const LABELS: Record<string, string> = { yardSupervisor: 'Yard Supervisor', stat
 /**
  * The "Time sheets" block of the Time sheets page (BPA-130; docs/ui-prototype/03-Personas-all.html, the time-sheet list, and 02-Leadership-dashboard.html, the Time sheets section): the
  * template's table (Time sheet, Work Pack, Yard Supervisor, Work date, Hours, Status) with a section filter whose groups are **Yard Supervisor first and expanded, with a search box and a count
- * per value**, Time sheet status and Phase. The Yard Supervisor has no source in the POC (SOR Notes: myPeople, read-only; no column, no read), so the whole block is demo data from WireMock
- * ("Demo data"); the values and counts are computed here from the rows and the filtering is client-side only. A filter that leaves no row shows the persona list text (C18) and the chips.
+ * per value**, Time sheet status and Phase. Read from the backend since BPA-142 (no "Demo data" chip): the Yard Supervisor is the
+ * supervisor of the Worker's yard (the yard table, ASSUMPTION), absent for a Worker with no yard, whose row is still listed; the values and counts are computed here from the rows and the filtering is client-side only. A filter that leaves no row shows the persona list text (C18) and the chips.
  */
 export function TimeSheetsSection() {
   const { me } = useAuth();
@@ -30,6 +32,8 @@ export function TimeSheetsSection() {
   const rows = data?.rows ?? [];
 
   const countOf = (key: 'yardSupervisor' | 'status' | 'phase', value: string) => rows.filter((r) => r[key] === value).length;
+  // the read's id is the full line id (a UUID, the unique key): the cell shows "TS-" and its first 8 characters; any other id is shown as it is (BPA-142)
+  const shortId = (id: string) => (UUID.test(id) ? `TS-${id.slice(0, 8).toUpperCase()}` : id);
   const groups: FilterGroupDef[] = [
     {
       key: 'yardSupervisor',
@@ -47,7 +51,7 @@ export function TimeSheetsSection() {
   const sel = (key: string) => filter.selected[key] ?? [];
   const shown = rows.filter(
     (r) =>
-      (!sel('yardSupervisor').length || sel('yardSupervisor').includes(r.yardSupervisor)) &&
+      (!sel('yardSupervisor').length || (r.yardSupervisor !== undefined && sel('yardSupervisor').includes(r.yardSupervisor))) &&
       (!sel('status').length || sel('status').includes(r.status)) &&
       (!sel('phase').length || sel('phase').includes(r.phase)),
   );
@@ -56,7 +60,7 @@ export function TimeSheetsSection() {
   );
   const tableRows: ListRow[] = shown.map((r) => ({
     key: r.id,
-    cells: [r.id, r.workpackNumber, r.yardSupervisor, showDate(r.workDate), `${r.hours} h`, r.status, ''],
+    cells: [shortId(r.id), r.workpackNumber, r.yardSupervisor ?? '–', showDate(r.workDate), `${r.hours} h`, r.status, ''],
   }));
 
   // the section (a region) appears once its read has answered, so the pill never opens on an empty list; until then a plain placeholder
@@ -70,7 +74,6 @@ export function TimeSheetsSection() {
       title="Time sheets"
       subtitle="Time sheets in the selected dates, by Yard Supervisor, status and phase."
       icon="clock"
-      demo
       actions={
         data ? (
           <SectionFilter

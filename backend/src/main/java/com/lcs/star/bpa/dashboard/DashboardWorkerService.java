@@ -85,7 +85,7 @@ public class DashboardWorkerService {
         }
         List<DashboardWorkerTimeSheetsInner> sheets = new ArrayList<>();
         for (DashboardWorkerRepository.LineRow l : repository.lines(w.id(), projects)) {
-            String status = status(l);
+            String status = LineStatus.of(l.status(), l.stage());
             if (status != null) {
                 sheets.add(new DashboardWorkerTimeSheetsInner(l.id(), l.workDate(), l.workpackNumber(), l.phase(), l.hours(), DashboardWorkerTimeSheetsInner.StatusEnum.fromValue(status)));
             }
@@ -93,20 +93,6 @@ public class DashboardWorkerService {
         LocalDate today = LocalDate.ofInstant(clock.instant(), businessZone);
         return new DashboardWorker(w.badgeNo(), w.name(), w.role(), DashboardWorker.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.department(), repository.onLeaveOn(w.id(), today),
                 hours, sheets);
-    }
-
-    /** The contract's status of a line: a Submitted line is with the stage that holds it; a line Submitted at no open stage is not listed. */
-    private static String status(DashboardWorkerRepository.LineRow l) {
-        return switch (l.status()) {
-            case "Draft", "Returned", "Approved" -> l.status();
-            case "Submitted" -> l.stage() == null ? null : switch (l.stage()) {
-                case "Timekeeper" -> "With Timekeeper";
-                case "ProductionSupervisor" -> "With Production Supervisor";
-                case "Ppc" -> "With PPC Team";
-                default -> null;
-            };
-            default -> null;
-        };
     }
 
     private static ErrorResponseException problem(HttpStatus status, String detail) {

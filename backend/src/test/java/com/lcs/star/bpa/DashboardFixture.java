@@ -38,6 +38,24 @@ final class DashboardFixture {
                 workerRef);
     }
 
+    /**
+     * BPA-142: no yard rows, and the 12 Workers back in the reference seed's yards (Yard A: E1021, E1099, E1201, E1202, E1205, E1207; Yard B: the rest). Called only by the time sheets test class; reset() and
+     * resetWorkers() are shared with other classes and are not changed.
+     */
+    void resetYards() {
+        jdbc.execute("TRUNCATE bpa.yard");
+        jdbc.execute("UPDATE bpa.worker SET work_location = CASE WHEN employee_ref IN ('E1021','E1099','E1201','E1202','E1205','E1207') THEN 'Yard A' ELSE 'Yard B' END");
+    }
+
+    void yard(String location, String supervisorRef, String supervisorName) {
+        jdbc.update("INSERT INTO bpa.yard (work_location, supervisor_employee_ref, supervisor_name, created_by, updated_by) VALUES (?, ?, ?, 'test', 'test')", location, supervisorRef, supervisorName);
+    }
+
+    /** Sets the Worker's work location; null clears it. */
+    void workLocation(String workerRef, String locationOrNull) {
+        jdbc.update("UPDATE bpa.worker SET work_location = ? WHERE employee_ref = ?", locationOrNull, workerRef);
+    }
+
     /** A Work Pack on the activity (its project follows the activity's WBS). */
     void workpack(String number, String activity, String status, String assignmentState) {
         String drawing = activity.equals("A-2206") ? "DWG-140" : "DWG-118";
