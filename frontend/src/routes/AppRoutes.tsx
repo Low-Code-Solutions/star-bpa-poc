@@ -6,6 +6,7 @@ import { ManpowerPage } from '@/pages/ManpowerPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
+import { AssignmentsPage } from '@/pages/AssignmentsPage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
@@ -30,6 +31,9 @@ export function AppRoutes({ api }: { api: Api }) {
           <Route index element={<DashboardPage api={api} />} />
           <Route path="tasks" element={<MyTasksPage api={api} />} />
           <Route path="workpacks" element={<WorkPacksPage api={api} />} />
+          <Route element={<ModuleRoute subPage="workerAssignments" />}>
+            <Route path="workpacks/assignments" element={<AssignmentsPage api={api} />} />
+          </Route>
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
           </Route>

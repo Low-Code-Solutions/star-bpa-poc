@@ -133,7 +133,10 @@ describe('BPA-146 the Assignments page matches the prototype', () => {
     open('production-team', '/workpacks/assignments');
     expect(await screen.findByRole('heading', { level: 1, name: 'Assignments' })).toBeInTheDocument();
     expect(screen.getByText('Submit a Worker assignment file')).toBeInTheDocument(); // ASSUMPTION: the prototype adds "or replace", which is not built (no endpoint)
-    expect(screen.getByRole('searchbox', { name: 'Search Work Packs' })).toHaveAttribute('placeholder', 'Search Work Packs');
+    expect(await screen.findByRole('searchbox', { name: 'Search Work Packs' })).toHaveAttribute(
+      'placeholder',
+      'Search Work Packs',
+    );
   });
 
   it('BPA146_theTableListsTheScheduledWorkPacksWithTheirAssignment', async () => {

@@ -12,7 +12,7 @@ export function ModuleRoute({
   subPage,
 }: {
   module?: ModuleKey;
-  subPage?: 'schedule' | 'assignments' | 'print' | 'project';
+  subPage?: 'schedule' | 'assignments' | 'workerAssignments' | 'project';
 }) {
   const { me } = useAuth();
   const groups = me?.groups ?? [];

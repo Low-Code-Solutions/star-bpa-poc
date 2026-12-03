@@ -13,7 +13,7 @@ import type { Api } from '@/services/apiClient';
 /**
  * BPA-72: the Work Packs list, read only. BPA-126: the template's page header and breadcrumb. BPA-146: the subtitle counts the Work Packs of the user's projects ("Your assigned projects only · N
  * Work Packs"; the backend limits the list since BPA-79) and the tool pills of the prototype stand at the right: "Create Work Pack" (the Time & Method Analyst's Start control: a project, then Start;
- * the process starts and the Create task opens on My tasks) and "Schedule", each only for the persona that may open it. There is no "Print Work Packs" tool: the print is a tab of the Work Pack detail.
+ * the process starts and the Create task opens on My tasks) "Schedule" and "Worker assignments" (the Production Team's page for the assignment file), each only for the persona that may open it. There is no "Print Work Packs" tool: the print is a tab of the Work Pack detail.
  */
 export function WorkPacksPage({ api }: { api: Api }) {
   const { me } = useAuth();
@@ -29,6 +29,9 @@ export function WorkPacksPage({ api }: { api: Api }) {
   const pills = (
     <>
       {canStartWorkPack(groups) ? <ToolPill icon="plus" label="Create Work Pack" onClick={() => setCreating((c) => !c)} /> : null}
+      {canOpenSubPage(groups, 'workerAssignments') ? (
+        <ToolPill icon="upload" label="Worker assignments" to="/workpacks/assignments" />
+      ) : null}
       {canOpenSubPage(groups, 'schedule') ? <ToolPill icon="calendar" label="Schedule" to="/workpacks/schedule" /> : null}
     </>
   );
