@@ -2034,3 +2034,15 @@ textarea {
 .check--warn .check__dot {
   background: #b88a00;
 }
+
+/* The Work Pack detail header: the number on the left, "View print" floated to the right (BPA-146). */
+.work-pack-detail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.work-pack-detail__print {
+  margin-left: auto;
+}

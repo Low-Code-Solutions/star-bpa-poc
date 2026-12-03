@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
+import { Button } from '@/components/common/Button';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -40,7 +41,15 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
   return (
     <section aria-label={`Work Pack ${workpackNumber}`} className="work-pack-detail">
       <Breadcrumb />
-      <h2>Work Pack {workpackNumber}</h2>
+      <div className="work-pack-detail__head">
+        <h2>Work Pack {workpackNumber}</h2>
+        {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
+        {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
+          <Button className="work-pack-detail__print" onClick={() => setTab('Print')}>
+            View print
+          </Button>
+        ) : null}
+      </div>
       <p>
         <Link to="/workpacks">Back to the Work Packs list</Link>
       </p>
@@ -91,9 +100,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
               ))}
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === 'Overview' ? (
-                <OverviewTab detail={data.detail} onViewPrint={tabs.includes('Print') ? () => setTab('Print') : undefined} />
-              ) : null}
+              {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
               {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
               {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}
               {tab === 'Progress' ? (

@@ -107,10 +107,17 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(calls.print).toBe(1);
   });
 
-  it('BPA146_theOverviewLinksToThePrintTabWhenThereIsAPrint', async () => {
+  it('BPA146_viewPrintSitsAtTheTopRightBesideTheWorkPackNumberAndOpensThePrintTab', async () => {
     const printed = { ...DETAIL, overview: { ...DETAIL.overview, print: { generatedAt: '2026-12-03T08:00:00Z' } } };
     const { user } = open('time-method-analyst', pdf, '/workpacks/WP-001201', printed);
     expect(await screen.findByText('Printed 03-Dec-2026')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'View print' });
+    const head = button.closest('.work-pack-detail__head') as HTMLElement; // the header row: the number on the left, the button floated to the right
+    expect(head).not.toBeNull();
+    expect(within(head).getByRole('heading', { level: 2, name: 'Work Pack WP-001201' })).toBeInTheDocument();
+    expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: 'View print' })).not.toBeInTheDocument(); // no longer in the Overview
+    await user.click(screen.getByRole('tab', { name: 'Workers' }));
+    expect(screen.getByRole('button', { name: 'View print' })).toBeInTheDocument(); // it stays on every tab
     await user.click(screen.getByRole('button', { name: 'View print' }));
     expect(screen.getByRole('tab', { name: 'Print' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByTitle('Workpack print WP-001201')).toBeInTheDocument();

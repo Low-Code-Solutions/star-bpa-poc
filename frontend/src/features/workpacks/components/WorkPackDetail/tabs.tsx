@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/common/Button';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { QueryStatus } from '@/components/common/StateView';
@@ -13,7 +12,7 @@ export const EMPTY = '–';
 export const two = (value?: number | null) => (value == null ? EMPTY : Number(value).toFixed(2));
 
 /** The Overview tab (BPA-73): phases and man-hours, materials, the schedule and the print (shown as a date, no PDF button: the page stays read only). */
-export function OverviewTab({ detail, onViewPrint }: { detail: WorkPackDetail; onViewPrint?: () => void }) {
+export function OverviewTab({ detail }: { detail: WorkPackDetail }) {
   const { overview } = detail;
   const total = overview.phases.reduce((sum, p) => sum + Number(p.manhours), 0);
   return (
@@ -58,11 +57,6 @@ export function OverviewTab({ detail, onViewPrint }: { detail: WorkPackDetail; o
       </p>
       <h4>Workpack print</h4>
       <p>{overview.print ? `Printed ${showInstantDate(overview.print.generatedAt)}` : 'Not printed yet'}</p>
-      {overview.print && onViewPrint ? (
-        <p>
-          <Button onClick={onViewPrint}>View print</Button>
-        </p>
-      ) : null}
     </>
   );
 }
