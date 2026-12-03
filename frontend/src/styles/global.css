@@ -656,7 +656,7 @@ textarea:focus-visible {
 
 .task-sheet {
   grid-column: 1 / -1;
-  max-width: var(--measure);
+  max-width: none; /* BPA-146: every task screen uses the full page width, as the prototype forms do */
   display: grid;
   gap: var(--space-4);
   padding: var(--space-5);
@@ -1943,10 +1943,6 @@ textarea {
   display: flex;
   gap: 12px;
   margin-top: var(--space-2);
-}
-
-.task-sheet:has(.create-grid) {
-  max-width: none;
 }
 
 .create-grid {
