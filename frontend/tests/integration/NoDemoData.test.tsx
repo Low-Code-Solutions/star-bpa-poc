@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { App } from '@/App';
 
 // BPA-144 (plan intent/BPA-124-portal-ui-and-navigation/plans/BPA-144.md): no widget in the portal shows "Demo data" (decision of Ahsan, 3 Dec 2026). The project data (the Leadership project list and the
@@ -172,12 +172,17 @@ const ROUTE: Record<string, string> = {
   projects: '/projects',
 };
 
+/** The paths the portal asked for, so a test can wait for a read it knows the page makes. */
+let asked: string[] = [];
+
 function open(group: string, path: string) {
+  asked = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
       const url = new URL(input.url);
       const p = url.pathname;
+      asked.push(p);
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
@@ -193,9 +198,24 @@ function open(group: string, path: string) {
   render(<App />);
 }
 
-/** The page has drawn (a heading is there) and the stubbed reads have answered. */
-async function settled() {
+/**
+ * The page has drawn (a heading is there), the project reads it makes have been asked (they are the only place a chip could still appear, so the check never runs before them) and the stubbed
+ * answers have rendered.
+ */
+async function settled(group: string, route: string) {
   await screen.findAllByRole('heading');
+  // only leadership reads the simulated project data (the other personas' Projects page is the real master-data list)
+  const read =
+    group !== 'leadership'
+      ? null
+      : route === '/projects'
+        ? '/mock/api/v1/me/dashboard/projects'
+        : route.startsWith('/projects/')
+          ? '/mock/api/v1/me/dashboard/project'
+          : null;
+  if (read) {
+    await waitFor(() => expect(asked).toContain(read));
+  }
   await new Promise((resolve) => setTimeout(resolve, 300));
 }
 
@@ -218,8 +238,8 @@ describe('BPA-144 no "Demo data" anywhere', () => {
       for (const route of routes) {
         cleanup();
         open(group, route);
-        await settled();
-        expect(screen.queryByText('Demo data'), `${group} on ${route}`).not.toBeInTheDocument();
+        await settled(group, route);
+        expect(screen.queryByText(/demo data/i), `${group} on ${route}`).not.toBeInTheDocument();
       }
     },
     60_000,

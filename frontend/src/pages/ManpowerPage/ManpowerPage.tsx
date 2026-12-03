@@ -9,7 +9,7 @@ import { useTrail } from '@/features/navigation/TrailContext';
 
 /**
  * Manpower (BPA-126 header and columns; BPA-136, U-D100: the page opens like the Dashboard): the "Manpower" section (Direct Hire and Rental by position) first, then the Workers table
- * (docs/ui-prototype/03-Personas-all.html, the Manpower list), each row with its number of Work Packs. The section is the Dashboard's own component; The Workers table is read from the backend
+ * (docs/ui-prototype/03-Personas-all.html, the Manpower list), each row with its number of Work Packs. The section is the Dashboard's own component; the Workers table is read from the backend
  * (BPA-141). The route guard hides the page; the backend's 403 is the real check.
  */
 export function ManpowerPage() {
