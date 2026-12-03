@@ -45,7 +45,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
         <h2>Work Pack {workpackNumber}</h2>
         {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
         {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
-          <Button className="work-pack-detail__print" onClick={() => setTab('Print')}>
+          <Button className="button--primary work-pack-detail__print" onClick={() => setTab('Print')}>
             View print
           </Button>
         ) : null}

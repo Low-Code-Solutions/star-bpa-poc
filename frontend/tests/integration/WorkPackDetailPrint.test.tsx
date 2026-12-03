@@ -112,6 +112,7 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     const { user } = open('time-method-analyst', pdf, '/workpacks/WP-001201', printed);
     expect(await screen.findByText('Printed 03-Dec-2026')).toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'View print' });
+    expect(button).toHaveClass('button--primary'); // solid, white text (the portal's primary button)
     const head = button.closest('.work-pack-detail__head') as HTMLElement; // the header row: the number on the left, the button floated to the right
     expect(head).not.toBeNull();
     expect(within(head).getByRole('heading', { level: 2, name: 'Work Pack WP-001201' })).toBeInTheDocument();
