@@ -4,10 +4,12 @@ import { Link } from 'react-router';
 import { ChecksPanel } from '@/components/common/ChecksPanel';
 import { Icon } from '@/components/common/Icon';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Toast } from '@/components/common/Toast';
 import { QueryStatus } from '@/components/common/StateView';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { AccessDenied } from '@/pages/AccessDenied';
 import type { Api } from '@/services/apiClient';
+import { useWorkPackList } from '../../hooks/useWorkPackList';
 import { getWorkPackPrint, type PrintResult } from '../../services/workpackService';
 
 const NOT_AVAILABLE = 'Workpack print not available';
@@ -31,6 +33,8 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
     queryFn: () => getWorkPackPrint(api, workpackNumber),
     gcTime: 0, // a stored print never changes, but the blob must not outlive the screen
   });
+  const [notice, setNotice] = useState<string | null>(null);
+  const project = useWorkPackList(api, {}).data?.find((w) => w.workpackNumber === workpackNumber)?.projectRef;
   useTrail([
     { label: 'Work Packs', to: '/workpacks' },
     { label: 'Print Work Packs', to: '/workpacks/print' },
@@ -61,11 +65,17 @@ export function WorkPackPrintPreview({ api, workpackNumber }: { api: Api; workpa
     link.href = url;
     link.download = `${workpackNumber}.pdf`;
     link.click();
+    setNotice(`${workpackNumber} print downloaded (PDF).`); // the prototype's banner (BPA-146)
   };
 
   return (
     <>
-      <PageHeader title="Work Pack print" subtitle={`${workpackNumber} · PDF`} icon="wp" />
+      <PageHeader
+        title="Work Pack print"
+        subtitle={project ? `${workpackNumber} · ${project} · PDF` : `${workpackNumber} · PDF`}
+        icon="wp"
+      />
+      <Toast message={notice} onDismiss={() => setNotice(null)} />
       <QueryStatus query={query} isFailed={isFailure} />
       {result && !isFailure(result) && isNotFound(result) ? <p>{NOT_FOUND}</p> : null}
       {result && !isFailure(result) && !isNotFound(result) ? (

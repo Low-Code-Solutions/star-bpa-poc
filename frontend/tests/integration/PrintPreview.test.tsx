@@ -142,10 +142,13 @@ describe('BPA-134 Work Pack print preview', () => {
 
     const table = await screen.findByRole('table', { name: 'Print Work Packs' });
     const scheduled = within(table).getByText('WP-001201').closest('tr')!;
-    expect(within(scheduled).getByRole('link', { name: 'Print' })).toHaveAttribute('href', '/workpacks/print/WP-001201');
+    expect(within(scheduled).getByRole('link', { name: 'Print WP-001201' })).toHaveAttribute(
+      'href',
+      '/workpacks/print/WP-001201',
+    );
     const unscheduled = within(table).getByText('WP-001210').closest('tr')!;
     expect(within(unscheduled).getByText('Not scheduled · no print yet')).toBeInTheDocument();
-    expect(within(unscheduled).queryByRole('link', { name: 'Print' })).not.toBeInTheDocument();
+    expect(within(unscheduled).queryByRole('link', { name: /^Print/ })).not.toBeInTheDocument();
   });
 
   it('BPA134_breadcrumbAndBack', async () => {
