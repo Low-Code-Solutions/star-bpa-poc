@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { App } from '@/App';
+
+// BPA-146 CP7 (rows H1 to H5, H9, J3, I6): the Work Pack detail matches docs/ui-prototype where the Stories allow: the page header (tile, "Work Pack <number>", sub-title "<project> · <status>", the
+// buttons at the right), the Stage and the words of the Assignment, "Date to complete", and the "Hours summary" tiles (Estimated, Earned, Approved actual, Waiting for approval). The Stories' tabs, history and
+// open tasks stay (C-J); the prototype's single page is not copied. Phone width: the stylesheet collapses the detail, the tabs and the tiles at 640 px (jsdom has no layout, so the rules are read).
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const SUMMARY = {
+  workpackNumber: 'WP-001201',
+  activityRef: 'A-2201',
+  drawingRef: 'DWG-121',
+  departmentRef: 'Fabrication',
+  projectRef: 'PRJ-139',
+  status: 'In Progress',
+  assignmentState: 'Assigned',
+  plannedStartDate: '2026-11-03',
+  plannedEndDate: '2026-11-06',
+  approvedPct: 30,
+  approvedWeekEnding: '2026-11-12',
+  earnedManhours: 150,
+};
+const DETAIL = {
+  summary: SUMMARY,
+  overview: {
+    completionDate: '2026-12-31',
+    phases: [
+      { phase: 'Cutting', manhours: 80 },
+      { phase: 'Welding', manhours: 120.5 },
+    ],
+    materials: [],
+    schedule: { plannedStartDate: '2026-11-03', plannedEndDate: '2026-11-06', scheduledBy: 'production-planner' },
+    print: { generatedAt: '2026-11-02T08:00:00Z' },
+  },
+  workers: [],
+  hours: {
+    lines: [
+      { badgeNo: 'E1', workDate: '2026-11-04', phase: 'Cutting', hours: 8, status: 'Approved' },
+      { badgeNo: 'E1', workDate: '2026-11-05', phase: 'Cutting', hours: 6.5, status: 'Approved' },
+      { badgeNo: 'E2', workDate: '2026-11-05', phase: 'Welding', hours: 4, status: 'Submitted', step: 'Timekeeper' },
+      { badgeNo: 'E2', workDate: '2026-11-06', phase: 'Welding', hours: 2, status: 'Draft' },
+      { badgeNo: 'E3', workDate: '2026-11-06', phase: 'Welding', hours: 9, status: 'Rejected' },
+    ],
+    totalHours: 20.5,
+  },
+  progress: [],
+};
+
+function open(detail: unknown = DETAIL, group = 'ppc-team') {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: Request) => {
+      const p = new URL(input.url).pathname;
+      if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
+      if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }]);
+      if (p === '/api/v1/workpacks') return json(200, [SUMMARY]);
+      if (p === '/api/v1/workpacks/WP-001201') return json(200, detail);
+      if (p === '/api/v1/workpacks/WP-001201/history') return json(200, { items: [], total: 0 });
+      if (p === '/api/v1/workpacks/WP-001201/open-tasks') return json(200, []);
+      return json(200, []);
+    }),
+  );
+  window.history.pushState({}, '', '/workpacks/WP-001201');
+  render(<App />);
+}
+
+const withSummary = (over: Record<string, unknown>, overview: Record<string, unknown> = {}) => ({
+  ...DETAIL,
+  summary: { ...SUMMARY, ...over },
+  overview: { ...DETAIL.overview, ...overview },
+});
+const value = (term: string) =>
+  within(screen.getByRole('region', { name: 'Work Pack summary' })).getByText(term, { selector: 'dt' }).nextElementSibling
+    ?.textContent;
+
+describe('BPA-146 the Work Pack detail matches the prototype', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('BPA146_theHeaderIsAPageHeaderWithTheProjectAndStatusAsSubtitle', async () => {
+    open();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Work Pack WP-001201' });
+    expect(title.closest('.page-header')).not.toBeNull();
+    expect(screen.getByText('PRJ-139 · In Progress')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
+  });
+
+  it('BPA146_theHeaderButtonsAreAtTheRightOfThePageHeader', async () => {
+    open(DETAIL, 'time-method-analyst');
+    const button = await screen.findByRole('button', { name: 'View print' });
+    expect(button.closest('.page-header__actions')).not.toBeNull();
+  });
+
+  it('BPA146_theSummaryShowsTheStageAndTheDateToCompleteAndTheAssignmentInWords', async () => {
+    open();
+    await screen.findByRole('region', { name: 'Work Pack summary' });
+    expect(value('Stage')).toBe('In Progress · Workers assigned · hours being booked');
+    expect(value('Assignment')).toBe('Assigned');
+    expect(value('Date to complete')).toBe('31-Dec-2026');
+    expect(value('Planned')).toBe('03-Nov-2026 to 06-Nov-2026');
+    expect(value('Status')).toBe('In Progress');
+  });
+
+  it.each([
+    ['AwaitingFile', 'Awaiting file'],
+    [null, '–'],
+  ])('BPA146_theAssignmentWordFor_%s', async (state, word) => {
+    open(withSummary({ status: 'Released', assignmentState: state }));
+    await screen.findByRole('region', { name: 'Work Pack summary' });
+    expect(value('Assignment')).toBe(word);
+    expect(value('Stage')).toBe('Released · scheduled and printed · waiting for assignment file');
+  });
+
+  it('BPA146_aDraftWorkPackSaysItIsToConfirmAndHasNoDateToCompleteGap', async () => {
+    open(
+      withSummary(
+        { status: 'Draft', assignmentState: null, plannedStartDate: null, plannedEndDate: null },
+        { schedule: null, print: null },
+      ),
+    );
+    await screen.findByRole('region', { name: 'Work Pack summary' });
+    expect(value('Stage')).toBe('Draft · to confirm');
+    expect(value('Planned')).toBe('–');
+  });
+
+  it('BPA146_theHoursSummaryTilesAddUpTheLines', async () => {
+    open();
+    const tiles = await screen.findByRole('region', { name: 'Hours summary' });
+    const tile = (label: string) => within(tiles).getByText(label).closest('.hours-tile')?.textContent;
+    expect(tile('Estimated')).toContain('200.50'); // 80 + 120.5
+    expect(tile('Earned')).toContain('150.00');
+    expect(tile('Approved actual')).toContain('14.50'); // the two Approved lines
+    expect(tile('Waiting for approval')).toContain('4.00'); // the Submitted line; Draft and Rejected are in neither
+  });
+
+  it('BPA146_theHoursSummaryHasZerosWhenNothingIsBooked', async () => {
+    open(withSummary({ earnedManhours: null }, {}), 'ppc-team');
+    // no lines: the Approved and Waiting tiles read 0.00, the Earned tile the dash of an empty cell
+    cleanup();
+    open({ ...withSummary({ earnedManhours: null }), hours: { lines: [], totalHours: 0 } });
+    const tiles = await screen.findByRole('region', { name: 'Hours summary' });
+    const tile = (label: string) => within(tiles).getByText(label).closest('.hours-tile')?.textContent;
+    expect(tile('Approved actual')).toContain('0.00');
+    expect(tile('Waiting for approval')).toContain('0.00');
+    expect(tile('Earned')).toContain('–');
+  });
+
+  it('BPA146_theStoriesTabsAndHistoryStay', async () => {
+    open();
+    await screen.findByRole('region', { name: 'Work Pack summary' });
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Workers', 'Hours', 'Progress', 'History']);
+  });
+});
+
+describe('BPA-146 the phone layout (390 px) is in the stylesheet', () => {
+  const css = readFileSync('src/styles/global.css', 'utf8').replace(/\r\n/g, '\n');
+  const phone = css
+    .split('@media (max-width: 640px) {')
+    .slice(1)
+    .map((chunk) => chunk.slice(0, chunk.indexOf('\n}\n') + 3))
+    .join('\n');
+
+  it.each(['.work-pack-detail__body', '.tabs', '.hours-summary'])('BPA146_phone_%s', (selector) => {
+    expect(phone).toContain(selector);
+  });
+});
