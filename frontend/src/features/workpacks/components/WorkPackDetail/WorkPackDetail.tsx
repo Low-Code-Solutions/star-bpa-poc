@@ -91,7 +91,9 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
               ))}
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
+              {tab === 'Overview' ? (
+                <OverviewTab detail={data.detail} onViewPrint={tabs.includes('Print') ? () => setTab('Print') : undefined} />
+              ) : null}
               {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
               {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}
               {tab === 'Progress' ? (

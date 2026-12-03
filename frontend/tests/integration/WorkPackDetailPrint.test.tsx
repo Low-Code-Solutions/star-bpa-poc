@@ -36,7 +36,7 @@ const DETAIL = {
   progress: [],
 };
 
-function open(group: string, print: () => Response = pdf, path = '/workpacks/WP-001201') {
+function open(group: string, print: () => Response = pdf, path = '/workpacks/WP-001201', detail: unknown = DETAIL) {
   const calls = { print: 0, prints: 0 };
   vi.stubGlobal(
     'fetch',
@@ -45,7 +45,7 @@ function open(group: string, print: () => Response = pdf, path = '/workpacks/WP-
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }]);
       if (p === '/api/v1/workpacks') return json(200, [SUMMARY]);
-      if (p === '/api/v1/workpacks/WP-001201') return json(200, DETAIL);
+      if (p === '/api/v1/workpacks/WP-001201') return json(200, detail);
       if (p === '/api/v1/workpacks/WP-001201/history') return json(200, { items: [], total: 0 });
       if (p === '/api/v1/workpacks/WP-001201/open-tasks') return json(200, []);
       if (p === '/api/v1/workpacks/WP-001201/print') {
@@ -105,6 +105,22 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(within(checks).getByText('Print available')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
     expect(calls.print).toBe(1);
+  });
+
+  it('BPA146_theOverviewLinksToThePrintTabWhenThereIsAPrint', async () => {
+    const printed = { ...DETAIL, overview: { ...DETAIL.overview, print: { generatedAt: '2026-12-03T08:00:00Z' } } };
+    const { user } = open('time-method-analyst', pdf, '/workpacks/WP-001201', printed);
+    expect(await screen.findByText('Printed 03-Dec-2026')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View print' }));
+    expect(screen.getByRole('tab', { name: 'Print' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByTitle('Workpack print WP-001201')).toBeInTheDocument();
+  });
+
+  it('BPA146_theOverviewHasNoViewPrintButtonForAGroupWithoutThePrintTab', async () => {
+    const printed = { ...DETAIL, overview: { ...DETAIL.overview, print: { generatedAt: '2026-12-03T08:00:00Z' } } };
+    open('project-engineer', pdf, '/workpacks/WP-001201', printed);
+    expect(await screen.findByText('Printed 03-Dec-2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View print' })).not.toBeInTheDocument();
   });
 
   it('BPA146_thePrintIsNotFetchedUntilTheTabIsOpened', async () => {
