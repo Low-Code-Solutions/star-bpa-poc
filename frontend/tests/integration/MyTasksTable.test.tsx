@@ -65,7 +65,7 @@ describe('BPA-146 the My tasks page', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Task', 'Work Pack', 'Created', 'Action']);
+    ).toEqual(['Task', 'Work Pack', 'Date', 'Status', 'Action']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>

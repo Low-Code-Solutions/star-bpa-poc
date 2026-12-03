@@ -211,24 +211,28 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     ).toBeInTheDocument();
   });
 
-  it('BPA146_myTasksListsTheScheduledWorkPacksWaitingForAFileInATable', async () => {
+  it('BPA146_myTasksHasOneTableWithTheWorkPacksWaitingForAFileAsRows', async () => {
     open('production-team', '/tasks');
-    const table = await screen.findByRole('table', { name: 'Assignment files to submit' });
+    const table = await screen.findByRole('table', { name: 'My tasks' });
+    await within(table).findByText('WP-000002');
+    expect(screen.getAllByRole('table')).toHaveLength(1); // one table, not a tasks table and an assignment files table
+    expect(screen.queryByRole('table', { name: 'Assignment files to submit' })).not.toBeInTheDocument();
     expect(
       within(table)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Work Pack', 'Project', 'Start', 'Status', 'Action']);
+    ).toEqual(['Task', 'Work Pack', 'Date', 'Status', 'Action']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>
         within(r)
           .getAllByRole('cell')
+          .slice(0, 4)
           .map((c) => c.textContent),
       ),
     ).toEqual([
-      ['WP-000002', 'PRJ-139', '10-Nov-2026', 'Overdue', ''], // the planned start is before the business date (ASSUMPTION: the Stories give no overdue rule)
-      ['WP-000003', 'PRJ-140', '25-Nov-2026', 'Waiting for file', ''],
+      ['Submit Worker assignment', 'WP-000002', '10-Nov-2026', 'Overdue'], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
+      ['Submit Worker assignment', 'WP-000003', '25-Nov-2026', 'Waiting for file'],
     ]);
     expect(within(rows[0]).getByText('Overdue')).toHaveClass('list-table__warn');
     const action = within(rows[0]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
@@ -237,10 +241,10 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(action.querySelector('svg')).not.toBeNull();
   });
 
-  it('BPA146_theTableOfWaitingWorkPacksPagesTenRowsAtATime', async () => {
+  it('BPA146_theOneTablePagesTenRowsAtATime', async () => {
     const many = Array.from({ length: 12 }, (_, i) => wp(i + 1, 'Released', 'AwaitingFile', '2026-11-25'));
     open('production-team', '/tasks', result([]), many);
-    const table = await screen.findByRole('table', { name: 'Assignment files to submit' });
+    const table = await screen.findByRole('table', { name: 'My tasks' });
     await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(11));
     expect(screen.getByText('1–10 of 12')).toBeInTheDocument();
   });
@@ -253,16 +257,21 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(screen.getByLabelText('Assignment file', { selector: 'input' })).toBeInTheDocument();
   });
 
-  it('BPA146_noEntriesMeansTheSectionSaysSo', async () => {
+  it('BPA146_noTasksAndNoWorkPackWaitingForAFileSaysSoInOneLine', async () => {
     open('production-team', '/tasks', result([]), [wp(4, 'In Progress', 'Assigned', '2026-11-03')]);
-    const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
-    expect(await within(section).findByText('No Work Pack is waiting for an assignment file')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'My tasks' });
+    expect(
+      await within(table).findByText('No open tasks. Tasks appear here when a Work Pack needs your action.'),
+    ).toBeInTheDocument();
   });
 
-  it('BPA146_otherGroupsHaveNoSectionOnMyTasks', async () => {
+  it('BPA146_otherGroupsGetNoWorkPackRowsOnMyTasks', async () => {
     open('ppc-team', '/tasks');
-    await screen.findByRole('heading', { level: 1, name: 'My tasks' });
-    expect(screen.queryByRole('region', { name: 'Assignment files to submit' })).not.toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'My tasks' });
+    expect(
+      await within(table).findByText('No open tasks. Tasks appear here when a Work Pack needs your action.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit Worker assignment/ })).not.toBeInTheDocument();
   });
 
   it('BPA146_thereIsNoAssignmentsPageAndNoPill', async () => {
@@ -278,7 +287,14 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
 
   it('BPA146_theUploadIsNotOnMyTasksAnyMore', async () => {
     open('production-team', '/tasks');
-    await screen.findByRole('region', { name: 'Assignment files to submit' });
+    await screen.findByRole('table', { name: 'My tasks' });
     expect(screen.queryByRole('region', { name: 'Assignment file upload' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Assignment files to submit' })).not.toBeInTheDocument();
+  });
+
+  it('BPA146_theHeaderCountsTheTasksAndTheWorkPacksWaitingForAFile', async () => {
+    open('production-team', '/tasks');
+    // two Work Packs wait for a file (one overdue) and there is no task: "2 open · 1 waiting more than 48 h"
+    expect(await screen.findByText('2 open · 1 waiting more than 48 h')).toBeInTheDocument();
   });
 });

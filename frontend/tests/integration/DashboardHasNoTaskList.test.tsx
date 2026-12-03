@@ -102,7 +102,8 @@ describe('BPA-146 the Dashboard has no task tables', () => {
   it('BPA146_myTasksStillHasTheTaskTableAndTheAssignmentFilesForTheProductionTeam', async () => {
     open('production-team', '/tasks');
     expect(await screen.findByRole('region', { name: 'My tasks' })).toBeInTheDocument();
-    expect(await screen.findByRole('table', { name: 'Assignment files to submit' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'My tasks' })).toBeInTheDocument();
+    expect(screen.getAllByRole('table')).toHaveLength(1); // one table: the tasks and the Work Packs waiting for a file together
   });
 
   it('BPA146_theOpenTasksPanelOpensTheTaskOnMyTasks', async () => {
