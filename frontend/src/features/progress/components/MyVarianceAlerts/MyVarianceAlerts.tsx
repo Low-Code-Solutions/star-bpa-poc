@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import type { Api } from '@/services/apiClient';
-import { VARIANCE_ALERT_GROUPS } from '@/utils/constants';
+import { can } from '@/features/navigation/navigation';
 import { listMyVarianceAlerts } from '../../services/progressService';
 
 /**
@@ -10,7 +10,7 @@ import { listMyVarianceAlerts } from '../../services/progressService';
  * the session user's own alerts.
  */
 export function MyVarianceAlerts({ api, groups }: { api: Api; groups: string[] }) {
-  if (!groups.some((group) => VARIANCE_ALERT_GROUPS.includes(group))) {
+  if (!can(groups, 'varianceAlerts')) {
     return null;
   }
   return <AlertsSection api={api} />;

@@ -34,6 +34,9 @@ screen, use the `new-task-screen` skill.
 - **Field specs** for each screen are in `docs/form-specs/` (field list, required flags, display conditions). Variable
   names follow `docs/data-model.md` and the contract, which win over the form-spec keys.
 - **`ProtectedRoute` only hides screens.** The backend's 403 is the real check (ADR 0004).
+- **Persona access lives only in `src/features/navigation/navigation.ts`** (BPA-145): the sidebar, the route guards and every page action (`can(groups, action)`) read it; never hard-code a group
+  in a page. A hidden item is not rendered at all. `src/features/navigation/backendAccess.json` is the backend's rule per read; the BPA-145 tests fail when a page or menu item of a persona calls
+  a read it refuses or one the file does not list. Keep it in step with `SecurityConfig` and the contract's `x-groups`.
 - **Business dates are Asia/Riyadh** (`src/utils/dates.ts`, 09 S9).
 - **Tests:** one React test per screen condition (ADR 0014, S14). A scenario test is named `BPA<n>_<camelCaseScenario>` and
   is shown failing before the code (L15). Feature components are rendered with `render` from `@tests/test-utils`.

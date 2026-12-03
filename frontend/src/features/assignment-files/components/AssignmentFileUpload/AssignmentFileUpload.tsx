@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { can } from '@/features/navigation/navigation';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import type { Api } from '@/services/apiClient';
@@ -11,8 +12,6 @@ import {
   uploadAssignmentFile,
 } from '../../services/assignmentFileService';
 
-const GROUP = 'production-team';
-
 /**
  * BPA-12: the "Assignment file" section on the home page for the Production Team (D58; there is no user task for the upload, so no
  * task screen). The user downloads the template, fills it in and uploads it; the result is every row with its outcome, or one
@@ -21,7 +20,7 @@ const GROUP = 'production-team';
  * backend. Only the production-team group sees it; the backend enforces the same (403, 09 S6).
  */
 export function AssignmentFileUpload({ api, groups }: { api: Api; groups: string[] }) {
-  if (!groups.includes(GROUP)) {
+  if (!can(groups, 'uploadAssignmentFile')) {
     return null;
   }
   return <UploadSection api={api} />;

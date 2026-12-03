@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/App';
 
@@ -419,18 +419,14 @@ describe('BPA-131 Leadership project on one page', () => {
     }
   });
 
-  it('BPA131_aWorkerRowOpensTheWorkerDetailWithTheProjectInTheTrail', async () => {
+  it('BPA131_theProjectPageOffersNoWorkerLinkForLeadership', async () => {
+    // BPA-145 (changed from "a Worker row opens the Worker detail with the project in the trail"; decision of Ahsan, 3 Dec 2026): the Worker page is a Manpower page and its read is refused for
+    // leadership, which has no Manpower item, so the Workers section lists the Workers and offers no link to them. The Jira Gherkin of BPA-131 needs amending.
     open('leadership', '/projects/PRJ-139');
-    const user = userEvent.setup();
 
     const workers = await region('Workers');
-    await user.click(within(workers).getByRole('link', { name: 'View Worker E3001' }));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Worker E3001' })).toBeInTheDocument();
-    const crumbs = await trail();
-    await waitFor(() => expect(crumbs.getByRole('link', { name: 'Project PRJ-139' })).toBeInTheDocument());
-    expect(crumbs.getByRole('link', { name: 'Projects' })).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/manpower/E3001');
+    expect(within(workers).getByText('Worker E3001')).toBeInTheDocument();
+    expect(within(workers).queryByRole('link', { name: 'View Worker E3001' })).not.toBeInTheDocument();
   });
 
   it('BPA131_theLeadershipProjectListHasTheTemplateColumns', async () => {

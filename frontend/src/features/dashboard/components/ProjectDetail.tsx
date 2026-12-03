@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { canOpenModule } from '@/features/navigation/navigation';
 import { KpiTile } from '@/components/common/KpiTile';
 import { ListTable } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -211,7 +212,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
                 w.workpackPhase,
                 h(w.hours),
               ],
-              action: (
+              action: canOpenModule(me?.groups ?? [], 'mp') && (
                 <Link
                   className="row-action"
                   to={`/manpower/${w.badgeNo}`}

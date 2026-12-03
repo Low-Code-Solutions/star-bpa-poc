@@ -186,7 +186,7 @@ TMA 1–8 (the prototype: wait, prog, pw, tp, mh, ph); PE 1–6; PP, PPC Team, P
 | PPC Team | all seven | BPA-136 sc.1 (Man-hours for `pc.user`) matches |
 | Project Manager | Dashboard, My tasks, Work Packs, Manpower, Man-hours, Projects | not stated |
 | Cost Controller | Dashboard, My tasks, Man-hours, Projects | not stated |
-| Leadership | Dashboard, Tasks pending, Work Packs, Time sheets, Manpower, Man-hours, Projects | matches BPA-126 sc.2 |
+| Leadership | Dashboard, Projects | **BPA-145 (3 Dec 2026, decision of Ahsan):** the backend refuses every read of Tasks pending, Work Packs, Time sheets, Manpower and Man-hours for leadership (`LeadershipScopeFilter`, BPA-118/122), so the sidebar does not offer them and a hidden item is not rendered. BPA-126 sc.2 (Jira) lists them and needs amending. Persona access (sidebar, route guards, page actions) lives only in `frontend/src/features/navigation/navigation.ts`; `backendAccess.json` there is the backend's rule per read |
 
 The U-D87 per-role table is not available, so eight rows are **not verifiable**. Q19 asks for it.
 

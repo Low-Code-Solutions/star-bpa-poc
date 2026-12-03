@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import type { Api } from '@/services/apiClient';
-import { PRINT_GROUPS } from '@/utils/constants';
+import { can } from '@/features/navigation/navigation';
 import { showDate } from '@/utils/dates';
 import { useWorkPackPrints } from '../../hooks/useWorkPackPrints';
 import { getWorkPackPrint } from '../../services/workpackService';
@@ -14,7 +14,7 @@ type Shown = { workpackNumber: string; url: string };
  * is the browser's PDF viewer (09 S4, ADR 0004). Only the groups allowed to read a print see it; the backend enforces the same (403).
  */
 export function WorkPackPrints({ api, groups }: { api: Api; groups: string[] }) {
-  if (!groups.some((group) => PRINT_GROUPS.includes(group))) {
+  if (!can(groups, 'printList')) {
     return null;
   }
   return <PrintsSection api={api} />;

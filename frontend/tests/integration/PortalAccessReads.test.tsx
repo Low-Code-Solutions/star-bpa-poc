@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { cleanup, render, screen } from '@testing-library/react';
-import { load } from 'js-yaml';
 import { App } from '@/App';
 import { canOpenSubPage, menuFor } from '@/features/navigation/navigation';
 import access from '@/features/navigation/backendAccess.json';
@@ -75,7 +74,7 @@ function open(group: string, path: string) {
 
 async function settled() {
   await screen.findAllByRole('heading');
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await new Promise((resolve) => setTimeout(resolve, 150));
 }
 
 /** The pages to open for a persona: the Dashboard, its menu items and the action pages it may open. */
@@ -119,16 +118,18 @@ describe('BPA-145 no page or menu item leads to a read the backend refuses', () 
   );
 
   it('BPA145_backendAccessJsonAgreesWithTheContractGroups', () => {
-    // the nine paths of api/openapi.yaml that carry x-groups must match the JSON exactly
-    const spec = load(readFileSync('../api/openapi.yaml', 'utf8')) as {
-      paths: Record<string, { get?: Record<string, unknown> }>;
-    };
+    // the paths of api/openapi.yaml that carry x-groups (a one-line list under their GET) must match the JSON exactly; read by a line scan, so no YAML package is needed
+    const lines = readFileSync('../api/openapi.yaml', 'utf8').split(/\r?\n/);
+    let path = '';
     let checked = 0;
-    for (const [path, item] of Object.entries(spec.paths)) {
-      const groups = item.get?.['x-groups'] as string[] | undefined;
-      if (!groups) continue;
-      const key = `GET ${path.replace('{projectRef}', '{ref}')}`;
+    for (const line of lines) {
+      const pathMatch = line.match(/^ {2}(\/api\/v1\/\S+):\s*$/);
+      if (pathMatch) path = pathMatch[1];
+      const groupsMatch = line.match(/^\s+x-groups: \[(.*)\]\s*$/);
+      if (!groupsMatch || !path) continue;
       if (path.includes('/me/dashboard/projects')) continue; // leadership only, simulated, no backend read
+      const groups = groupsMatch[1].split(',').map((g) => g.trim());
+      const key = `GET ${path.replace('{projectRef}', '{ref}')}`;
       expect([...((RULES[key] as string[] | undefined) ?? [])].sort(), key).toEqual([...groups].sort());
       checked += 1;
     }

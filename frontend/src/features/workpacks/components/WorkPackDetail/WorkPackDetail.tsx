@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { can } from '@/features/navigation/navigation';
 import { Link, useLocation } from 'react-router';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { useTrail } from '@/features/navigation/TrailContext';
@@ -95,7 +96,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
                   detail={data.detail}
                   api={api}
                   workpackNumber={workpackNumber}
-                  canReopen={(me?.groups ?? []).includes('project-manager')}
+                  canReopen={can(me?.groups ?? [], 'reopenWeek')}
                 />
               ) : null}
               {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}

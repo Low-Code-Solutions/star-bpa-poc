@@ -4,6 +4,10 @@ import type { IconName } from '@/components/common/Icon';
  * The one menu (BPA-126; docs/ui-prototype/03-Personas-all.html, `menuDef` and `NAVR`): Dashboard and My tasks for everyone, then the modules a persona has, always in the
  * order Work Packs, Time sheets, Manpower, Man-hours, Projects. ASSUMPTION: the U-D87 per-role table is not in the repo (Q19); this is the prototype's table. Hiding an item is not
  * security: the backend's 403 is the real check (ADR 0004, ADR 0005).
+ *
+ * BPA-145 (decision of Ahsan, 3 Dec 2026): this file is the ONE place that says which persona may open what: the sidebar (`menuFor`), the route guards (`canOpenModule`, `canOpenSubPage`) and every page
+ * action (`can`) read it. A hidden item is not rendered at all. Where the prototype shows an item the backend refuses (leadership with Work Packs, Time sheets, Manpower and Man-hours) the backend wins
+ * and the item is not offered. `backendAccess.json` holds the backend's rule per read; the tests fail when a page or menu item of a persona calls a read that file refuses.
  */
 export type ModuleKey = 'wps' | 'sheets' | 'mp' | 'mh' | 'projects';
 
@@ -19,10 +23,10 @@ const MODULES: Record<ModuleKey, MenuItem> = {
 
 const DASHBOARD: MenuItem = { key: 'home', label: 'Dashboard', to: '/', icon: 'dash' };
 const MY_TASKS: MenuItem = { key: 'tasks', label: 'My tasks', to: '/tasks', icon: 'tasks' };
-/** The Leadership label for the tasks item (BPA-126 scenario 2); it scrolls to the Dashboard's Tasks pending section (BPA-127). */
-const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/#tasks-pending', icon: 'tasks' };
-
-/** The modules of each persona (Camunda group), after Dashboard and My tasks. The `leadership` group exists since BPA-122 (personas.yaml); its menu is stubbed in the tests. */
+/**
+ * The modules of each persona (Camunda group), after Dashboard and My tasks. `leadership` (BPA-122) has Projects only: every other read of the other four modules is refused for it by
+ * `LeadershipScopeFilter`, and it has no tasks (BPA-145). Its Dashboard and its project pages are its own.
+ */
 const MODULES_OF: Record<string, ModuleKey[]> = {
   'time-method-analyst': ['wps', 'mh', 'projects'],
   'project-engineer': ['wps', 'projects'],
@@ -35,17 +39,38 @@ const MODULES_OF: Record<string, ModuleKey[]> = {
   'ppc-team': ['wps', 'sheets', 'mp', 'mh', 'projects'],
   'project-manager': ['wps', 'mp', 'mh', 'projects'],
   'cost-controller': ['mh', 'projects'],
-  leadership: ['wps', 'sheets', 'mp', 'mh', 'projects'],
+  leadership: ['projects'],
 };
 
 /** A persona whose group is not in the table still gets Dashboard, My tasks and Projects. */
 const FALLBACK: ModuleKey[] = ['projects'];
 
+/** The page actions: who may use each (BPA-145; ASSUMPTION until Khitaba confirms, each row also matches the backend's rule for the read or write behind it). */
+export type ActionKey =
+  | 'createWorkPack'
+  | 'printWorkPacks'
+  | 'printList'
+  | 'uploadAssignmentFile'
+  | 'projectAssignments'
+  | 'bookHours'
+  | 'reopenWeek'
+  | 'varianceAlerts';
+const ACTIONS_OF: Record<ActionKey, string[]> = {
+  createWorkPack: ['time-method-analyst'], // POST /workpacks
+  printWorkPacks: ['time-method-analyst'], // the link on the Work Packs page (the backend also lets production-planner and production-team print: hidden by design)
+  printList: ['time-method-analyst', 'production-planner', 'production-team'], // the prints list on the Dashboard
+  uploadAssignmentFile: ['production-team'],
+  projectAssignments: ['ppc-team'],
+  bookHours: ['supervisor'], // U-D104: only the Supervisor books
+  reopenWeek: ['project-manager'],
+  varianceAlerts: ['cost-controller', 'project-manager'],
+};
+
 /** Sub-pages that are an action of a parent page: who may open them (the template's tools; ASSUMPTION for Schedule: production-planner only, Q-S). */
 const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
-  assignments: ['ppc-team'],
-  print: ['time-method-analyst'],
+  assignments: ACTIONS_OF.projectAssignments,
+  print: ACTIONS_OF.printWorkPacks,
   project: ['leadership'], // BPA-131: a project on one page, read only
 };
 
@@ -58,10 +83,10 @@ export function isLeadership(groups: string[]): boolean {
   return groups.includes('leadership');
 }
 
-/** The menu of a session, in order. */
+/** The menu of a session, in order. Leadership has no tasks (the read is refused), so no My tasks item (BPA-145). */
 export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
-  return isLeadership(groups) ? [DASHBOARD, TASKS_PENDING, ...modules] : [DASHBOARD, MY_TASKS, ...modules];
+  return isLeadership(groups) ? [DASHBOARD, ...modules] : [DASHBOARD, MY_TASKS, ...modules];
 }
 
 /** Whether a persona has this module (the route guard of the module pages). */
@@ -72,6 +97,11 @@ export function canOpenModule(groups: string[], module: ModuleKey): boolean {
 /** Whether a persona may open this sub-page (Work Packs › Schedule, Projects › Project assignments). */
 export function canOpenSubPage(groups: string[], page: keyof typeof SUB_PAGES): boolean {
   return groups.some((g) => SUB_PAGES[page].includes(g));
+}
+
+/** Whether a persona may use this page action (the button or link is not rendered otherwise). */
+export function can(groups: string[], action: ActionKey): boolean {
+  return groups.some((g) => ACTIONS_OF[action].includes(g));
 }
 
 /** The menu item that is current for a path: a sub-page keeps its parent highlighted (the template's `PARENT` map). */

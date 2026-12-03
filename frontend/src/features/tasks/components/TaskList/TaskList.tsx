@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { can } from '@/features/navigation/navigation';
 import { useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { QueryState } from '@/components/common/StateView';
@@ -117,7 +118,7 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
   return (
     <section aria-label="My tasks" className="tasks">
       <h2>My tasks</h2>
-      {groups.includes('time-method-analyst') && <StartWorkPack api={api} onStart={startRequest} />}
+      {can(groups, 'createWorkPack') && <StartWorkPack api={api} onStart={startRequest} />}
       {notice && <p role="status">{notice}</p>}
       <QueryState query={query} isEmpty={(list) => list.length === 0}>
         {(list) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { can } from '@/features/navigation/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
@@ -16,7 +17,6 @@ import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
 
 const EMPTY = '–';
-const SUPERVISOR = 'supervisor';
 /** The template's empty text of a list (03-Personas-all.html :341). */
 const NOTHING = 'Nothing matches your search or filters. Clear filters or widen the date range.';
 
@@ -56,7 +56,7 @@ export function TimesheetsPage({ api }: { api: Api }) {
     );
   }
 
-  const supervisor = me?.groups.includes(SUPERVISOR) ?? false;
+  const supervisor = can(me?.groups ?? [], 'bookHours');
   const tasks = read.data?.ok ? read.data.tasks.filter((t) => t.elementId === USER_TASKS.bookHours) : [];
   const rows: ListRow[] = supervisor
     ? tasks.map((t) => ({

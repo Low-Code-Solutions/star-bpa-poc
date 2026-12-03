@@ -179,15 +179,9 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     await open('/', ['leadership']); // "leader.user"
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
 
-    expect(menuLabels()).toEqual([
-      'Dashboard',
-      'Tasks pending',
-      'Work Packs',
-      'Time sheets',
-      'Manpower',
-      'Man-hours',
-      'Projects',
-    ]);
+    // BPA-145 (changed; decision of Ahsan, 3 Dec 2026, which overrides BPA-126 scenario 2): leadership's menu is Dashboard and Projects. The backend refuses every read of Tasks pending, Work Packs,
+    // Time sheets, Manpower and Man-hours for leadership (LeadershipScopeFilter, BPA-118/122), so the sidebar does not offer them. The Jira Gherkin needs amending.
+    expect(menuLabels()).toEqual(['Dashboard', 'Projects']);
   });
 
   it('BPA126_breadcrumbOnADetailScreen', async () => {
