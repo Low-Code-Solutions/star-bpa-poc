@@ -2211,3 +2211,41 @@ textarea {
 .breadcrumb__back:hover {
   background: #e9f5fa;
 }
+
+/* The Projects page (BPA-146): the master data tabs and tables in the same look as the Work Pack detail. */
+.project-master-data .tabs [role='tab'] {
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #475467;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.project-master-data .tabs [role='tab'][aria-selected='true'] {
+  border-bottom: 3px solid #289cc1;
+  color: #1b7a99;
+  font-weight: 600;
+}
+
+.project-master-data .sign-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.project-master-data .sign-table th,
+.project-master-data .sign-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2f4f7;
+  text-align: left;
+  font-size: 14px;
+}
+
+.project-master-data .sign-table th {
+  background: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475467;
+}

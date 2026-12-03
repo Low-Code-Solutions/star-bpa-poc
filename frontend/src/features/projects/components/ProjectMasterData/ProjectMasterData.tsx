@@ -127,7 +127,7 @@ export function ProjectMasterData({ api }: { api: Api }) {
   const result = master.data;
   return (
     <section aria-label="Projects and master data" className="project-master-data">
-      <form className="filters" onSubmit={(e) => e.preventDefault()}>
+      <form className="list-tools" onSubmit={(e) => e.preventDefault()}>
         <Field label="Project">
           <select value={selected} onChange={(e) => setPicked(e.target.value)}>
             {projects.data.map((p) => (
@@ -143,7 +143,7 @@ export function ProjectMasterData({ api }: { api: Api }) {
         <ErrorMessage text={result.detail ?? `The master data could not be loaded (${result.status})`} />
       ) : null}
       {result && result.ok ? (
-        <>
+        <div className="detail-card detail-card--tabs">
           <div role="tablist" aria-label="Master data sections" className="tabs">
             {TABS.map((t) => (
               <button
@@ -162,7 +162,7 @@ export function ProjectMasterData({ api }: { api: Api }) {
           <div role="tabpanel" id={`panel-${slug(tab)}`} aria-labelledby={`tab-${slug(tab)}`}>
             {panelOf(tab, result.data)}
           </div>
-        </>
+        </div>
       ) : null}
     </section>
   );
