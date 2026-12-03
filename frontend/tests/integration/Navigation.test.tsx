@@ -322,4 +322,53 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     expect(await screen.findByRole('heading', { name: 'Schedule Work Pack' })).toBeInTheDocument();
     expect(breadcrumb().textContent).toBe('Dashboard›Work Packs›Schedule›Schedule Work Pack');
   });
+
+  // BPA-146 (Ahsan, 4 Dec 2026): a back chevron above the breadcrumb on every page that is below a top-level page (Dashboard › Page › Where you are), instead of a "Back to ..." text link.
+  describe('the back chevron', () => {
+    it('BPA146_aWorkPackDetailHasABackChevronAboveTheBreadcrumbAndNoTextLink', async () => {
+      await open('/workpacks/WP-001201', ['production-planner']);
+      const back = await screen.findByRole('link', { name: 'Back to Work Packs' });
+      expect(back).toHaveAttribute('href', '/workpacks');
+      expect(back).toHaveAttribute('title', 'Back');
+      expect(back.querySelector('svg')).not.toBeNull();
+      // above the breadcrumb: it comes first in the page header
+      expect(back.compareDocumentPosition(breadcrumb()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Back to the Work Packs list' })).not.toBeInTheDocument();
+    });
+
+    it('BPA146_theChevronGoesBackToTheParentPage', async () => {
+      const { user } = await open('/workpacks/WP-001201', ['production-planner']);
+      await user.click(await screen.findByRole('link', { name: 'Back to Work Packs' }));
+      expect(await screen.findByRole('table', { name: 'Work Packs' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/workpacks');
+    });
+
+    it('BPA146_aSubPageHasItToo', async () => {
+      await open('/workpacks/schedule', ['production-planner']);
+      const back = await screen.findByRole('link', { name: 'Back to Work Packs' });
+      expect(back).toHaveAttribute('href', '/workpacks');
+    });
+
+    it('BPA146_aTopLevelPageHasNoChevron', async () => {
+      await open('/workpacks', ['production-planner']);
+      await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
+      expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Back to/ })).not.toBeInTheDocument();
+    });
+
+    it('BPA146_theDashboardHasNoChevron', async () => {
+      await open('/', ['supervisor']);
+      await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
+      expect(screen.queryByRole('link', { name: /^Back to/ })).not.toBeInTheDocument();
+    });
+
+    it('BPA146_aTaskOpenedInPlaceHasAChevronThatClosesItLikeTheBreadcrumbItem', async () => {
+      const { user } = await open('/timesheets', ['supervisor']);
+      await user.click(await screen.findByRole('button', { name: /Book hours/ }));
+      await screen.findByRole('heading', { name: 'Book daily hours' });
+      await user.click(screen.getByRole('button', { name: 'Back to Time sheets' }));
+      expect(await screen.findByRole('button', { name: /Book hours/ })).toBeInTheDocument(); // the Time sheets list again
+      expect(screen.queryByRole('heading', { name: 'Book daily hours' })).not.toBeInTheDocument();
+    });
+  });
 });
