@@ -8,7 +8,7 @@ import type { IconName } from '@/components/common/Icon';
 export const SECTION_PAGE_SIZE = 8;
 
 /**
- * One section of the project page (BPA-131): a SectionPanel (heading id = the anchor the side menu scrolls to, "Demo data" chip: the figures are WireMock data) with the template's
+ * One section of the project page (BPA-131): a SectionPanel (heading id = the anchor the side menu scrolls to: the figures are synthetic WireMock data, with no chip) with the template's
  * table, eight rows a page and the pager "x-y of n".
  */
 export function ProjectSection({
@@ -28,7 +28,7 @@ export function ProjectSection({
   const page = Math.min(requested, Math.max(0, Math.ceil(rows.length / SECTION_PAGE_SIZE) - 1));
   const shown = rows.slice(page * SECTION_PAGE_SIZE, (page + 1) * SECTION_PAGE_SIZE);
   return (
-    <SectionPanel id={id} title={title} icon={icon} demo>
+    <SectionPanel id={id} title={title} icon={icon}>
       <ListTable label={title} columns={columns} rows={shown} empty="No rows" />
       <Pager page={page} total={rows.length} pageSize={SECTION_PAGE_SIZE} onChange={setPage} />
     </SectionPanel>

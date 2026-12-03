@@ -12,7 +12,7 @@ import type {
 } from '@/types/api';
 
 // BPA-139 (S1 of BPA-138): the nine dashboard reads of the PR #85 contract are named in src/types/api.ts, from the generated schema (npm run gen:api). A type-level test: `tsc --noEmit`
-// fails when a name is missing or a field is not in the contract. No behaviour changes in this Story: dashboard.types.ts and every SOURCES entry stay as they are.
+// fails when a name is missing or a field is not in the contract. No behaviour changes in this Story: dashboard.types.ts and every read stay as they are (the SOURCES table was deleted in BPA-144).
 describe('dashboard contract types (BPA-139)', () => {
   it('BPA139_theNineDashboardReadsAreNamedFromTheGeneratedContract', () => {
     expectTypeOf<DashboardWork>().toHaveProperty('statuses');

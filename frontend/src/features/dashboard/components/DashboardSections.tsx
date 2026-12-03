@@ -276,7 +276,7 @@ export function ProjectsSection({ api }: Props) {
   const navigate = useNavigate();
   const { list, rows: allRows } = useScoped(api);
   const statuses = ['Draft', 'Released', 'In Progress', 'Completed'];
-  // BPA-130: the section filter, Work Pack status (real data: the counts come from the Work Pack list, no "Demo data"). Discipline is not offered: the list row has no discipline.
+  // BPA-130: the section filter, Work Pack status (the counts come from the Work Pack list). Discipline is not offered: the list row has no discipline.
   const filter = useSectionFilter('projects');
   const chosen = filter.selected.status ?? [];
   const rows = chosen.length ? allRows.filter((r) => chosen.includes(r.status)) : allRows;

@@ -27,24 +27,15 @@ describe('dashboard widgets', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('KpiTileShowsTheDemoChipOnlyWhenFedFromWireMock', () => {
-    const { rerender } = render(<KpiTile label="Gained last week" value="+12 pts" demo />);
-    expect(screen.getByText('Demo data')).toBeInTheDocument();
-
-    rerender(<KpiTile label="Gained last week" value="+12 pts" />);
-    expect(screen.queryByText('Demo data')).not.toBeInTheDocument();
-  });
-
-  it('SectionPanelIsARegionNamedByItsHeadingAndShowsTheDemoChip', () => {
+  it('SectionPanelIsARegionNamedByItsHeading', () => {
     render(
-      <SectionPanel id="h-x" title="Manpower" subtitle="A line" icon="user" demo>
+      <SectionPanel id="h-x" title="Manpower" subtitle="A line" icon="user">
         <p>content</p>
       </SectionPanel>,
     );
 
     expect(screen.getByRole('region', { name: 'Manpower' })).toHaveTextContent('content');
     expect(screen.getByRole('heading', { level: 2, name: 'Manpower' })).toBeInTheDocument();
-    expect(screen.getByText('Demo data')).toBeInTheDocument();
   });
 
   it('DonutCardShowsTheTotalAndOneRowPerType', async () => {

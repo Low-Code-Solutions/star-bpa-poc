@@ -40,7 +40,6 @@ export function WorkPackHoursTable() {
       searchLabel="Search Work Packs"
       query={read}
       items={items}
-      demo={false}
     />
   );
 }

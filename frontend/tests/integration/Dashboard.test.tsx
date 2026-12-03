@@ -6,7 +6,7 @@ import { App } from '@/App';
 // BPA-127: the role dashboard (docs/ui-prototype/03-Personas-all.html, the nine home sections; plan intent/BPA-124-portal-ui-and-navigation/plans/BPA-127.md). The Jira user names
 // ("pe.user", "cc.user", "pc.user", "tk.user", "pm.user") are the prototype's; the portal's personas are the Camunda groups (docs/04), so "pe.user" is `project-engineer` here (C8).
 // Figures with an endpoint (tasks, projects, Work Packs, notifications) come from the backend stub; the ones with none come from WireMock through the same-origin path /mock
-// (decision of Ahsan, 30 Nov 2026) and show "Demo data". The WireMock answer is a stub here, shaped like the draft schemas of the plan.
+// (decision of Ahsan, 30 Nov 2026); since BPA-144 (3 Dec 2026) no widget shows a "Demo data" chip. The WireMock answer is a stub here, shaped like the draft schemas of the plan.
 const TITLES = [
   'Summary',
   'Needs attention',

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PAGE_SIZE, Pager } from '@/components/common/Pager';
-import { DemoChip } from '@/components/common/SectionPanel';
 import { QueryStatus } from '@/components/common/StateView';
 
 /** The template's empty text of a list (03-Personas-all.html :341; C18). */
@@ -11,7 +10,7 @@ export type PagedItem = ListRow & { text: string };
 
 /**
  * The table block of the Man-hours and Manpower pages (BPA-136; 03-Personas-all.html list screens): a toolbar with the search box, the table and the pager "x-y of n", in a region named
- * by the caller. Its rows come from a WireMock read (no endpoint exists, C20), so it carries the "Demo data" chip. The search is client-side; a search of only spaces is no filter (BPA-129).
+ * by the caller. The search is client-side; a search of only spaces is no filter (BPA-129).
  * A failing read shows its error here only: the sections above it are separate reads.
  */
 export function PagedList({
@@ -22,7 +21,6 @@ export function PagedList({
   searchLabel,
   query,
   items,
-  demo = true,
 }: {
   region: string;
   tone: 'hours' | 'workers';
@@ -31,8 +29,6 @@ export function PagedList({
   searchLabel: string;
   query: Parameters<typeof QueryStatus>[0]['query'];
   items: PagedItem[] | undefined;
-  /** The "Demo data" chip: on unless the rows come from the backend (the Work Pack hours since BPA-140). */
-  demo?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [requested, setPage] = useState(0);
@@ -53,7 +49,6 @@ export function PagedList({
             setPage(0);
           }}
         />
-        {demo ? <DemoChip /> : null}
       </div>
       <QueryStatus query={query} cards={1} />
       {items ? <ListTable label={tableLabel} columns={columns} rows={shown} empty={NOTHING} /> : null}

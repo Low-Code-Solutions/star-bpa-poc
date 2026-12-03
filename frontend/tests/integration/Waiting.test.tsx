@@ -5,7 +5,7 @@ import { App } from '@/App';
 
 // BPA-128: "Where is work waiting?" (docs/ui-prototype/03-Personas-all.html, section 3; plan intent/BPA-124-portal-ui-and-navigation/plans/BPA-128.md). BPA-127 built the section; these
 // tests prove the four scenarios. Jira's user names ("tk.user") are the prototype's; the portal's personas are the Camunda groups (C8), so "tk.user" is `timekeeper`. The figures come
-// from the WireMock `work` read (a fetch stub here) and carry "Demo data" until the real read exists. Which tests passed before the code (guards) is in the plan.
+// from the `work` read (a fetch stub here; real since BPA-140, no "Demo data" chip). Which tests passed before the code (guards) is in the plan.
 type Role = {
   group: string;
   task: string;

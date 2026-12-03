@@ -5,8 +5,8 @@ import { personaGroup } from '../sections';
 import { PagedList, type PagedItem } from './PagedList';
 
 /**
- * The Workers table of the Manpower page (BPA-136; 03-Personas-all.html, the Manpower list): Badge No., Worker, Position, Type, Work Packs, Hours and Leave. Workers are myPeople data and no
- * read exists (C20), so the rows are WireMock demo data. "Work Packs" shows the number of Work Packs, never their list (the read carries only the count). The Badge No. (employee_ref, D59) is the
+ * The Workers table of the Manpower page (BPA-136; 03-Personas-all.html, the Manpower list): Badge No., Worker, Position, Type, Work Packs, Hours and Leave. The rows are read from the backend (BPA-141).
+ * "Work Packs" shows the number of Work Packs, never their list (the read carries only the count). The Badge No. (employee_ref, D59) is the
  * row's key and first cell, and its "View" action opens the Worker detail (BPA-133, `/manpower/<badgeNo>`). Type and Leave rest on ASSUMPTIONS C11 and worker_leave.
  */
 export function WorkersTable() {
@@ -45,7 +45,6 @@ export function WorkersTable() {
       searchLabel="Search Workers"
       query={read}
       items={items}
-      demo={false}
     />
   );
 }

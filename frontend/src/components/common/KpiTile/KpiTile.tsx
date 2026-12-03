@@ -1,10 +1,8 @@
-import { DemoChip } from '@/components/common/SectionPanel';
-
 export type Tone = 'neutral' | 'good' | 'bad';
 
 /**
  * The KPI tile of the dashboard sections (BPA-127; reused by BPA-133 and 136): a label with a colour dot, a large value and a sub-line. With `onOpen` the whole tile is one button that opens
- * the next screen (no icon inside it, U-D91); without it the tile is a plain group. A tile fed from WireMock carries the "Demo data" chip.
+ * the next screen (no icon inside it, U-D91); without it the tile is a plain group.
  */
 export function KpiTile({
   label,
@@ -12,7 +10,6 @@ export function KpiTile({
   sub,
   tone = 'neutral',
   dot,
-  demo = false,
   onOpen,
 }: {
   label: string;
@@ -20,7 +17,6 @@ export function KpiTile({
   sub?: string;
   tone?: Tone;
   dot?: string;
-  demo?: boolean;
   onOpen?: () => void;
 }) {
   const body = (
@@ -31,7 +27,6 @@ export function KpiTile({
       </span>
       <strong className="kpi__value">{value}</strong>
       {sub ? <span className={`kpi__sub kpi__sub--${tone}`}>{sub}</span> : null}
-      {demo ? <DemoChip /> : null}
     </>
   );
   return onOpen ? (
