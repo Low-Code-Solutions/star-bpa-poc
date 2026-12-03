@@ -667,31 +667,20 @@ textarea:focus-visible {
   box-shadow: var(--shadow-card);
 }
 
-/* The job tag: a stamped, punched fabrication tag (the one bold element). */
+/* The form heading of a task screen, in the theme of the prototype (BPA-146: the yellow stamped tag is retired by Ahsan's decision, 3 Dec 2026): a plain heading with a divider. */
 .task-tag {
-  justify-self: start;
-  position: relative;
-  margin: 0 0 var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
-  background: var(--marking-paint);
-  color: var(--steel-ink);
-  font-size: var(--step-2);
-  font-weight: 700;
-  line-height: 1.15;
-  clip-path: polygon(0.9rem 0, 100% 0, 100% 100%, 0.9rem 100%, 0 50%);
+  margin: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid #e4e7ec;
+  color: var(--text-strong);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-.task-tag::before {
-  content: '';
-  position: absolute;
-  left: 1.2rem;
-  top: 50%;
-  width: 0.7rem;
-  height: 0.7rem;
-  margin-top: -0.35rem;
-  border-radius: 50%;
-  background: var(--sheet);
-  box-shadow: inset 0 0 0 2px var(--steel-ink);
+.task-sheet .block,
+.task-sheet .create-checks {
+  font-family: inherit;
 }
 
 .field {

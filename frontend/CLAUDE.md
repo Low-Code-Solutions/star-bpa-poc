@@ -43,7 +43,7 @@ screen, use the `new-task-screen` skill.
   - New visuals follow the frontend-design plugin, which covers visual design only. The rules in this file and the root
     CLAUDE.md come first.
   - Styling adds class names; it never changes an element, role, label or text that a story or test states.
-  - The marking-paint yellow is kept for the job tag and keyboard focus.
+  - The task-screen heading (`.task-tag`) is a plain themed heading since BPA-146 (Ahsan, 3 Dec 2026); the marking-paint yellow is no longer drawn.
 
 ## Running locally
 
