@@ -194,7 +194,7 @@ describe('CreateWorkPack', () => {
     expect(contextValue('Baseline start')).toBe('');
     expect(contextValue('Baseline end')).toBe('');
     expect(contextValue('Budgeted units')).toBe('');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(completions()).toHaveLength(1);
     expect((completions()[0].body as { variables: { activityRef: string } }).variables.activityRef).toBe('A-2299');
     expect(onDone).toHaveBeenCalled();
@@ -203,7 +203,7 @@ describe('CreateWorkPack', () => {
   it('BPA6_requiredFields', async () => {
     const { user, completions } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
     expect(shownMessages()).toEqual(
       expect.arrayContaining([
@@ -217,7 +217,7 @@ describe('CreateWorkPack', () => {
 
     await addPhase(user, 'Cutting', '');
     await addMaterial(user, 'MAT-PIPE-06', '');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
     expect(shownMessages()).toEqual(expect.arrayContaining(['Select a phase for each material', 'Assign Manhour to each phase']));
     expect(completions()).toHaveLength(0);
@@ -241,12 +241,12 @@ describe('CreateWorkPack', () => {
     await fillValid(user);
 
     setDate('2026-10-20');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(0);
 
     setDate('2026-10-21');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).not.toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(1);
 
@@ -257,7 +257,7 @@ describe('CreateWorkPack', () => {
     const late = await renderScreen();
     await fillValid(late.user);
     setDate('2026-10-21');
-    await late.user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await late.user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).not.toContain('Date to complete cannot be in the past');
     expect(late.completions()).toHaveLength(1);
 
@@ -265,7 +265,7 @@ describe('CreateWorkPack', () => {
     // screen that used UTC or the browser's zone would let it through. The date picker's minimum is the Riyadh date too.
     expect(screen.getByLabelText('Date to complete')).toHaveAttribute('min', '2026-10-21');
     setDate('2026-10-20');
-    await late.user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await late.user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).toContain('Date to complete cannot be in the past');
     expect(late.completions()).toHaveLength(1);
   });
@@ -280,12 +280,12 @@ describe('CreateWorkPack', () => {
     await waitFor(() => expect(dateMin()).toHaveAttribute('min', '2026-12-01'));
 
     setDate('2026-11-30');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(0);
 
     setDate('2026-12-01');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).not.toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(1);
   });
@@ -297,7 +297,7 @@ describe('CreateWorkPack', () => {
 
     // 16 Oct is past by the browser's clock (21 Oct) but not by the backend's date
     setDate('2026-10-16');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).not.toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(1);
   });
@@ -309,12 +309,12 @@ describe('CreateWorkPack', () => {
     await waitFor(() => expect(dateMin()).toHaveAttribute('min', '2026-10-21'));
 
     setDate('2026-10-20');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(shownMessages()).toContain('Date to complete cannot be in the past');
     expect(completions()).toHaveLength(0);
 
     setDate('2026-10-21');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(completions()).toHaveLength(1);
   });
 
@@ -334,7 +334,7 @@ describe('CreateWorkPack', () => {
       await user.clear(cutting);
       await user.type(cutting, hours);
 
-      await user.click(screen.getByRole('button', { name: 'Complete task' }));
+      await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
       if (message) {
         expect(shownMessages(), hours).toContain(message);

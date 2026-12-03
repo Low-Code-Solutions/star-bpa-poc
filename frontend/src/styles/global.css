@@ -1946,3 +1946,98 @@ textarea {
   border-color: #1b7a99;
   color: #ffffff;
 }
+
+/* --- Create Work Pack as the prototype draws it (BPA-146) ------------------------------------------------------------------ */
+
+.task-sheet__actions {
+  justify-self: start;
+  display: flex;
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.task-sheet:has(.create-grid) {
+  max-width: none;
+}
+
+.create-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.create-grid__blocks {
+  display: grid;
+  gap: 16px;
+}
+
+.block {
+  display: grid;
+  gap: var(--space-3);
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.block__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.block__hint {
+  margin: 0;
+  font-size: 13px;
+  color: #475467;
+}
+
+.create-checks {
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.create-checks ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.check__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.check--pass .check__dot {
+  background: #2e9a5e;
+}
+
+.check--fail .check__dot {
+  background: #d64545;
+}
+
+.check__detail {
+  font-size: 13px;
+  color: #475467;
+}

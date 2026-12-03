@@ -7,6 +7,7 @@ import { appConfig } from '@/config/app.config';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
+import { handOffMessage } from '@/utils/handOff';
 import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
 import { screenFor } from '../../taskScreens';
@@ -108,19 +109,21 @@ export function TaskList({
     }
     // ASSUMPTION: no returned task within ~5 s means the save step accepted the data.
     setNotice(
-      done.elementId === USER_TASKS.bookHours
-        ? 'Hours sent to the Timekeeper' // BPA-53 (ASSUMPTION text)
-        : done.elementId === USER_TASKS.validateHours ||
-            done.elementId === USER_TASKS.approveHoursProduction ||
-            done.elementId === USER_TASKS.approveHoursPpc
-          ? 'Decision recorded' // BPA-53 (ASSUMPTION text)
-          : done.elementId === USER_TASKS.sendHoursToFms
-            ? 'Hand-off recorded' // BPA-58 (ASSUMPTION text)
-            : done.elementId === USER_TASKS.uploadCompletionReport
-              ? 'Completion report sent' // BPA-59 (ASSUMPTION text)
-              : done.elementId === USER_TASKS.approveCompletion
-                ? 'Completion % approved' // BPA-60 (ASSUMPTION text)
-                : 'Task completed; the Work Pack is saved',
+      done.elementId === USER_TASKS.createWorkPack
+        ? handOffMessage('Work Pack created as Draft.', 'time-method-analyst') // BPA-146: the prototype's text (its Work Pack number is not known here: ASSUMPTION)
+        : done.elementId === USER_TASKS.bookHours
+          ? 'Hours sent to the Timekeeper' // BPA-53 (ASSUMPTION text)
+          : done.elementId === USER_TASKS.validateHours ||
+              done.elementId === USER_TASKS.approveHoursProduction ||
+              done.elementId === USER_TASKS.approveHoursPpc
+            ? 'Decision recorded' // BPA-53 (ASSUMPTION text)
+            : done.elementId === USER_TASKS.sendHoursToFms
+              ? 'Hand-off recorded' // BPA-58 (ASSUMPTION text)
+              : done.elementId === USER_TASKS.uploadCompletionReport
+                ? 'Completion report sent' // BPA-59 (ASSUMPTION text)
+                : done.elementId === USER_TASKS.approveCompletion
+                  ? 'Completion % approved' // BPA-60 (ASSUMPTION text)
+                  : 'Task completed; the Work Pack is saved',
     );
   }
 
