@@ -211,15 +211,38 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     ).toBeInTheDocument();
   });
 
-  it('BPA146_myTasksListsTheScheduledWorkPacksWaitingForAFile', async () => {
+  it('BPA146_myTasksListsTheScheduledWorkPacksWaitingForAFileInATable', async () => {
     open('production-team', '/tasks');
-    const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
-    const entries = (await within(section).findAllByRole('button')).map((b) => b.getAttribute('aria-label'));
-    expect(entries).toEqual(['Submit Worker assignment WP-000002', 'Submit Worker assignment WP-000003']);
-    expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('start 10-Nov-2026');
-    expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('Overdue'); // the planned start is before the business date
-    expect(within(section).getByText('WP-000003').closest('li')).toHaveTextContent('start 25-Nov-2026');
-    expect(within(section).getByText('WP-000003').closest('li')).not.toHaveTextContent('Overdue');
+    const table = await screen.findByRole('table', { name: 'Assignment files to submit' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Work Pack', 'Project', 'Start', 'Status', 'Action']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(
+      rows.map((r) =>
+        within(r)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
+      ['WP-000002', 'PRJ-139', '10-Nov-2026', 'Overdue', ''], // the planned start is before the business date (ASSUMPTION: the Stories give no overdue rule)
+      ['WP-000003', 'PRJ-140', '25-Nov-2026', 'Waiting for file', ''],
+    ]);
+    expect(within(rows[0]).getByText('Overdue')).toHaveClass('list-table__warn');
+    const action = within(rows[0]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
+    expect(action).toHaveAttribute('title', 'Submit Worker assignment');
+    expect(action).toHaveClass('row-action--icon');
+    expect(action.querySelector('svg')).not.toBeNull();
+  });
+
+  it('BPA146_theTableOfWaitingWorkPacksPagesTenRowsAtATime', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => wp(i + 1, 'Released', 'AwaitingFile', '2026-11-25'));
+    open('production-team', '/tasks', result([]), many);
+    const table = await screen.findByRole('table', { name: 'Assignment files to submit' });
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(11));
+    expect(screen.getByText('1–10 of 12')).toBeInTheDocument();
   });
 
   it('BPA146_anEntryOpensTheWorkPackOnTheAssignmentFileTab', async () => {
