@@ -13,6 +13,7 @@ import {
 import type { Api } from '@/services/apiClient';
 import { PHASES } from '@/utils/constants';
 import { showDate } from '@/utils/dates';
+import { ChecksAside, type CheckItem } from '../ChecksAside';
 import type { WorkPackFormState } from '../../hooks/useWorkPackForm';
 import type { MaterialRow, PhaseRow } from '../../workpacks.types';
 
@@ -187,8 +188,6 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
   );
 }
 
-type Check = { label: string; pass: boolean; detail: string };
-
 /**
  * The prototype's "Checks" aside of Create Work Pack (BPA-146): five live checks, each passed or not yet, with a line of detail. Display only: the screen's field checks and the save step decide
  * (09 S14); these read the same rules (man hours > 0, 2 decimals, at most 99,999.99; the date not before the business date).
@@ -203,45 +202,32 @@ function WorkPackChecks({ form, projectRef, today }: { form: WorkPackFormState['
   const total = hours.filter((h) => !Number.isNaN(h)).reduce((sum, h) => sum + h, 0);
   const materialsOk = form.materials.length > 0 && form.materials.every((m) => m.materialRef !== '' && m.phase !== '');
   const dateOk = form.completionDate !== '' && (!today || form.completionDate >= today);
-  const checks: Check[] = [
-    { label: 'Assigned project', pass: projectRef !== '', detail: projectRef || 'No project on this request' },
+  const state = (ok: boolean) => (ok ? 'pass' : 'fail') as 'pass' | 'fail';
+  const checks: CheckItem[] = [
+    { label: 'Assigned project', state: state(projectRef !== ''), detail: projectRef || 'No project on this request' },
     {
       label: 'Activity and drawing',
-      pass: form.activityRef !== '' && form.drawingRef !== '',
+      state: state(form.activityRef !== '' && form.drawingRef !== ''),
       detail:
         form.activityRef && form.drawingRef ? `${form.activityRef} · ${form.drawingRef}` : 'Choose an activity and a drawing',
     },
     {
       label: 'Materials',
-      pass: materialsOk,
+      state: state(materialsOk),
       detail: materialsOk
         ? `${form.materials.length} ${form.materials.length === 1 ? 'material' : 'materials'}, each with a phase`
         : 'Add a material with a phase',
     },
-    { label: 'Man hours', pass: hoursOk, detail: hoursOk ? `Total ${total} h` : 'Enter man hours above 0 for every phase' },
+    {
+      label: 'Man hours',
+      state: state(hoursOk),
+      detail: hoursOk ? `Total ${total} h` : 'Enter man hours above 0 for every phase',
+    },
     {
       label: 'Date to complete',
-      pass: dateOk,
+      state: state(dateOk),
       detail: dateOk ? showDate(form.completionDate) : 'Choose a date, not before today',
     },
   ];
-  return (
-    <aside aria-label="Checks" className="create-checks">
-      <h4 className="block__title">Checks</h4>
-      <ul>
-        {checks.map((c) => (
-          <li key={c.label} data-state={c.pass ? 'pass' : 'fail'} className={c.pass ? 'check check--pass' : 'check check--fail'}>
-            <span className="check__dot" aria-hidden="true" />
-            <div>
-              <strong>{c.label}</strong>
-              <div className="check__detail">
-                <span className="visually-hidden">{c.pass ? 'Passed: ' : 'Not yet: '}</span>
-                {c.detail}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </aside>
-  );
+  return <ChecksAside checks={checks} />;
 }

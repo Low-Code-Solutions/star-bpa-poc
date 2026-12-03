@@ -122,7 +122,7 @@ describe('ScheduleWorkPack', () => {
     expect(within(details).getByText('06-Nov-2026')).toBeInTheDocument();
 
     enter('2026-11-03', '2026-11-06');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
 
     expect(completions()).toHaveLength(1);
     expect(completions()[0].body).toEqual({ variables: { plannedStartDate: '2026-11-03', plannedEndDate: '2026-11-06' } });
@@ -139,7 +139,7 @@ describe('ScheduleWorkPack', () => {
 
     expect(screen.getByText('Planned end is after the date to complete (06-Nov-2026)')).toBeInTheDocument();
     // Non-blocking: the task still completes with those dates (D26).
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(completions()[0].body).toEqual({ variables: { plannedStartDate: '2026-11-03', plannedEndDate: '2026-11-12' } });
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
@@ -162,7 +162,7 @@ describe('ScheduleWorkPack', () => {
     expect(screen.queryByRole('region', { name: 'Look-Ahead PPC plan dates' })).not.toBeInTheDocument();
     // "And I can still enter planned dates and complete the task"
     enter('2026-11-03', '2026-11-06');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(completions()).toHaveLength(1);
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
@@ -175,7 +175,7 @@ describe('ScheduleWorkPack', () => {
     expect(screen.queryByRole('region', { name: 'Look-Ahead PPC plan dates' })).not.toBeInTheDocument();
     expect(screen.queryByText(/No Look-Ahead plan dates/)).not.toBeInTheDocument();
     enter('2026-11-03', '2026-11-06');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(completions()).toHaveLength(1);
   });
 
@@ -192,7 +192,7 @@ describe('ScheduleWorkPack', () => {
   it('blocks a completion with a missing date (ASSUMPTION texts)', async () => {
     const { user, completions } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
 
     expect(shownMessages()).toEqual(['Planned start is required', 'Planned end is required']);
     expect(completions()).toHaveLength(0);
@@ -218,7 +218,7 @@ describe('ScheduleWorkPack', () => {
     expect(screen.getByLabelText('Planned start')).toHaveValue('2026-10-27');
     expect(screen.getByLabelText('Planned end')).toHaveValue('2026-11-06');
     // A date before today + lead time is not blocked here: the screen does not know the lead time (D9, config on the backend).
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
     expect(completions()).toHaveLength(1);
   });
 });

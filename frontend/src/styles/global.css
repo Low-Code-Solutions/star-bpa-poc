@@ -2030,3 +2030,7 @@ textarea {
 .create-grid--single {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.check--warn .check__dot {
+  background: #b88a00;
+}

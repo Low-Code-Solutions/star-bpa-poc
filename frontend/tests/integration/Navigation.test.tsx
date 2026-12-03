@@ -312,11 +312,11 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     expect(await screen.findByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();
   });
 
-  it('Work Packs › Schedule lists the Released Work Packs and its Schedule action opens the task', async () => {
+  it('Work Packs › Schedule lists the Released and In Progress Work Packs and its Schedule action opens the task', async () => {
     const { user } = await open('/workpacks/schedule', ['production-planner']);
 
     const row = (await screen.findByText('WP-000480')).closest('tr') as HTMLElement;
-    expect(screen.queryByText('WP-001201')).not.toBeInTheDocument(); // not Released
+    expect(screen.getByText('WP-001201')).toBeInTheDocument(); // BPA-146: In Progress Work Packs are listed too (the prototype), with "View"
     await user.click(within(row).getByRole('button', { name: /Schedule/ }));
 
     expect(await screen.findByRole('heading', { name: 'Schedule Work Pack' })).toBeInTheDocument();
