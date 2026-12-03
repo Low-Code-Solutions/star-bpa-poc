@@ -9,8 +9,8 @@ const age = (iso: string) => {
 };
 
 /**
- * BPA-73: the open user tasks on this Work Pack, from every group, as a side panel. A task of one of the user's own groups is a button that opens it on the
- * Home page; the others are listed, for their group, with nothing to open them with (the backend answers 403 to anyone else anyway). If the process engine
+ * BPA-73: the open user tasks on this Work Pack, from every group, as a side panel. A task of one of the user's own groups is a button that opens it on My tasks
+ * (BPA-146; it was the Home page); the others are listed, for their group, with nothing to open them with (the backend answers 403 to anyone else anyway). If the process engine
  * cannot be read, only this panel says so: the rest of the page does not depend on it.
  */
 export function OpenTasksPanel({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
@@ -27,7 +27,7 @@ export function OpenTasksPanel({ api, workpackNumber }: { api: Api; workpackNumb
           {tasks.map((t) => (
             <li key={t.key}>
               {t.canOpen ? (
-                <button type="button" onClick={() => navigate('/', { state: { taskKey: t.key } })}>
+                <button type="button" onClick={() => navigate('/tasks', { state: { taskKey: t.key } })}>
                   Open {t.name}
                 </button>
               ) : (

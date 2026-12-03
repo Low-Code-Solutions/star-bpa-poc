@@ -222,7 +222,7 @@ function open(group: string, options: Options = {}) {
 
 const headings = () =>
   screen
-    .getAllByRole('heading', { level: 2 })
+    .queryAllByRole('heading', { level: 2 }) // BPA-146: none at all when the Dashboard holds no section (it has no task list any more)
     .map((h) => h.textContent ?? '')
     .filter((t) => TITLES.includes(t));
 const section = (title: string) => screen.getByRole('region', { name: title });
