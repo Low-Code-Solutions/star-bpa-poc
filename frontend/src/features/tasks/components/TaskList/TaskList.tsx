@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { QueryState } from '@/components/common/StateView';
 import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
+import { AssignmentFileTasks } from '@/features/assignment-files';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
@@ -33,9 +34,10 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
  */
 export function TaskList({
   api,
+  groups = [],
 }: {
   api: Api;
-  groups?: string[]; /* kept for callers; the Start control moved to the Work Packs page (BPA-146) */
+  groups?: string[]; // BPA-146: the Start control moved to the Work Packs page; the groups decide the Production Team's section of Work Packs waiting for an assignment file
 }) {
   const query = useTasks(api);
   const { refetch } = query;
@@ -165,6 +167,7 @@ export function TaskList({
           </ul>
         )}
       </QueryState>
+      <AssignmentFileTasks api={api} groups={groups} />
     </section>
   );
 }

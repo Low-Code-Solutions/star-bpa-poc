@@ -45,7 +45,6 @@ const FALLBACK: ModuleKey[] = ['projects'];
 const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
   assignments: ['ppc-team'],
-  workerAssignments: ['production-team'], // BPA-146: Work Packs › Assignments, the Worker assignment file
   project: ['leadership'], // BPA-131: a project on one page, read only
 };
 

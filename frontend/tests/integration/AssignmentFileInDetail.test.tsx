@@ -97,7 +97,7 @@ const choose = async (user: ReturnType<typeof userEvent.setup>) => {
   const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  await user.upload(await screen.findByLabelText('Assignment file'), file);
+  await user.upload(await screen.findByLabelText('Assignment file', { selector: 'input' }), file);
   await user.click(screen.getByRole('button', { name: 'Upload' }));
 };
 const checkLabels = () =>
@@ -141,7 +141,7 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     await user.click(button);
 
     expect(screen.getByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Assignment file')).toBeInTheDocument(); // the file input
+    expect(screen.getByLabelText('Assignment file', { selector: 'input' })).toBeInTheDocument(); // the file input
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
@@ -214,9 +214,7 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
   it('BPA146_myTasksListsTheScheduledWorkPacksWaitingForAFile', async () => {
     open('production-team', '/tasks');
     const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
-    const entries = within(section)
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('aria-label'));
+    const entries = (await within(section).findAllByRole('button')).map((b) => b.getAttribute('aria-label'));
     expect(entries).toEqual(['Submit Worker assignment WP-000002', 'Submit Worker assignment WP-000003']);
     expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('start 10-Nov-2026');
     expect(within(section).getByText('WP-000002').closest('li')).toHaveTextContent('Overdue'); // the planned start is before the business date
@@ -229,13 +227,13 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     await user.click(await screen.findByRole('button', { name: 'Submit Worker assignment WP-000002' }));
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks/WP-000002'));
     expect(await screen.findByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Assignment file')).toBeInTheDocument();
+    expect(screen.getByLabelText('Assignment file', { selector: 'input' })).toBeInTheDocument();
   });
 
   it('BPA146_noEntriesMeansTheSectionSaysSo', async () => {
     open('production-team', '/tasks', result([]), [wp(4, 'In Progress', 'Assigned', '2026-11-03')]);
     const section = await screen.findByRole('region', { name: 'Assignment files to submit' });
-    expect(within(section).getByText('No Work Pack is waiting for an assignment file')).toBeInTheDocument();
+    expect(await within(section).findByText('No Work Pack is waiting for an assignment file')).toBeInTheDocument();
   });
 
   it('BPA146_otherGroupsHaveNoSectionOnMyTasks', async () => {

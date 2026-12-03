@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { Button } from '@/components/common/Button';
+import { AssignmentFilePanel } from '@/features/assignment-files/components/AssignmentFilePanel';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -16,31 +17,51 @@ import { WorkPackPrintTab } from '../WorkPackPrintTab';
 import { EMPTY, HistoryTab, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
 
 const BASE_TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
-type Tab = (typeof BASE_TABS)[number] | 'Print';
+type Tab = (typeof BASE_TABS)[number] | 'Print' | 'Assignment file';
+const ASSIGNMENT_GROUP = 'production-team';
 
 /**
- * BPA-73: the Work Pack as one case view, read only. A summary panel and the lifecycle bar, five tabs (Overview, Workers, Hours, Progress, History; BPA-146: and Print for the groups that may read a print) and a side
+ * BPA-73: the Work Pack as one case view, read only. A summary panel and the lifecycle bar, five tabs (Overview, Workers, Hours, Progress, History; BPA-146: and Print for the groups that may read a print and Assignment file for the Production Team) and a side
  * panel of the open tasks from every group. Nothing here changes the Work Pack: the actions stay on each group's task screens. An unknown number says
  * "Work Pack not found". Since BPA-79 a Work Pack of a project the user does not have is refused by the backend (403): the page shows its text and nothing else.
  */
+/** A Work Pack waits for its assignment file when it is Released or In Progress, scheduled (a planned start) and has no assignment state or "AwaitingFile" (BPA-12, BPA-13). */
+function waitsForFile(summary: { status: string; plannedStartDate?: string | null; assignmentState?: string | null }): boolean {
+  return (
+    (summary.status === 'Released' || summary.status === 'In Progress') &&
+    !!summary.plannedStartDate &&
+    (summary.assignmentState == null || summary.assignmentState === 'AwaitingFile')
+  );
+}
+
 export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
-  const [tab, setTab] = useState<Tab>('Overview');
-  // "View print" opens the Print tab and scrolls it into view (BPA-146); a tab opened by hand does not scroll
+  const { me } = useAuth();
+  const groups = me?.groups ?? [];
+  // BPA-146: the print of the Work Pack and, for the Production Team, its assignment file are tabs of its detail (the backend's 403 is the real check)
+  const tabs: Tab[] = [
+    ...BASE_TABS,
+    ...(groups.some((g) => PRINT_GROUPS.includes(g)) ? (['Print'] as const) : []),
+    ...(groups.includes(ASSIGNMENT_GROUP) ? (['Assignment file'] as const) : []),
+  ];
+  const routeState = useLocation().state as { from?: string; tab?: string } | null;
+  const [tab, setTab] = useState<Tab>(tabs.find((t) => t === routeState?.tab) ?? 'Overview'); // My tasks opens the detail on a tab (BPA-146)
+  // "View print" and "Upload assignment file" open their tab and scroll it into view (BPA-146); a tab opened by hand does not scroll
   const panel = useRef<HTMLDivElement>(null);
-  const [scrollToPrint, setScrollToPrint] = useState(false);
+  const [scrollTo, setScrollTo] = useState<Tab | null>(null);
   useEffect(() => {
-    if (scrollToPrint && tab === 'Print' && panel.current) {
+    if (scrollTo && tab === scrollTo && panel.current) {
       panel.current.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-      setScrollToPrint(false);
+      setScrollTo(null);
     }
-  }, [scrollToPrint, tab]);
+  }, [scrollTo, tab]);
   const query = useWorkPack(api, workpackNumber);
   const data = query.isError ? undefined : query.data; // BPA-137: never the old Work Pack under an error
-  const { me } = useAuth();
-  // BPA-146: the print of the Work Pack is a tab of its detail for the groups that may read it (the backend's 403 is the real check)
-  const tabs: Tab[] = (me?.groups ?? []).some((g) => PRINT_GROUPS.includes(g)) ? [...BASE_TABS, 'Print'] : [...BASE_TABS];
+  const open = (t: Tab) => {
+    setTab(t);
+    setScrollTo(t);
+  };
   // BPA-126: Dashboard › Work Packs › WP-… (from the list) or Dashboard › Work Packs › Schedule › WP-… (from the Schedule page, carried in the router state)
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const from = routeState?.from;
   useTrail([
     { label: 'Work Packs', to: '/workpacks' },
     ...(from === 'schedule' ? [{ label: 'Schedule', to: '/workpacks/schedule' }] : []),
@@ -54,14 +75,14 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
         <h2>Work Pack {workpackNumber}</h2>
         {/* BPA-146: the print is one click from the top of the detail, whatever tab is open (shown when the Work Pack has a print and the user may read it) */}
         {data && 'detail' in data && data.detail.overview.print && tabs.includes('Print') ? (
-          <Button
-            className="button--primary work-pack-detail__print"
-            onClick={() => {
-              setTab('Print');
-              setScrollToPrint(true);
-            }}
-          >
+          <Button className="button--primary work-pack-detail__print" onClick={() => open('Print')}>
             View print
+          </Button>
+        ) : null}
+        {/* the Production Team's upload, one click from the top: a scheduled Work Pack that has no assignment file yet */}
+        {data && 'detail' in data && waitsForFile(data.detail.summary) && tabs.includes('Assignment file') ? (
+          <Button className="button--primary" onClick={() => open('Assignment file')}>
+            Upload assignment file
           </Button>
         ) : null}
       </div>
@@ -105,16 +126,21 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
                   key={t}
                   type="button"
                   role="tab"
-                  id={`tab-${t}`}
+                  id={`tab-${t.replace(/ /g, '-')}`}
                   aria-selected={tab === t}
-                  aria-controls={tab === t ? `panel-${t}` : undefined}
+                  aria-controls={tab === t ? `panel-${t.replace(/ /g, '-')}` : undefined}
                   onClick={() => setTab(t)}
                 >
                   {t}
                 </button>
               ))}
             </div>
-            <div ref={panel} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            <div
+              ref={panel}
+              role="tabpanel"
+              id={`panel-${tab.replace(/ /g, '-')}`}
+              aria-labelledby={`tab-${tab.replace(/ /g, '-')}`}
+            >
               {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
               {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
               {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}
@@ -128,6 +154,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
               ) : null}
               {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}
               {tab === 'Print' ? <WorkPackPrintTab api={api} workpackNumber={workpackNumber} /> : null}
+              {tab === 'Assignment file' ? <AssignmentFilePanel api={api} groups={groups} /> : null}
             </div>
           </div>
           <OpenTasksPanel api={api} workpackNumber={workpackNumber} />
