@@ -34,7 +34,7 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n} h`;
 /**
  * A project on one page (BPA-131, U-D92; docs/ui-prototype/02-Leadership-dashboard.html, the project detail, whose tabs the story replaces by one page and a side menu): the header,
  * four totals and nine sections, each with eight rows a page. No endpoint reads a project (C20) and every real read that could feed it is refused for the leadership persona, so the
- * whole page is WireMock demo data. A detail ignores the dates, the projects and the filters (U-D92): no filter control is drawn and the read takes the project reference only.
+ * whole page is synthetic WireMock data (no project endpoint is built, decision of Ahsan, 3 Dec 2026), with no chip. A detail ignores the dates, the projects and the filters (U-D92): no filter control is drawn and the read takes the project reference only.
  * A project that is not live shows its stage, Facility Type and CRPO No. and "No POC activity ...", with no totals and no section (ASSUMPTION: the template's totals would be empty).
  * ASSUMPTIONS: the health text is the stub's (no rule, no source); no Yard Supervisor (no source).
  */
@@ -79,7 +79,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
         ) : null}
       </div>
       {project && !live ? (
-        <SectionPanel id="pd-no-live-data" title={NO_LIVE_DATA} icon="folder" demo>
+        <SectionPanel id="pd-no-live-data" title={NO_LIVE_DATA} icon="folder">
           <ListTable
             label="Stage, Facility Type and CRPO No."
             columns={['Item', 'Value']}

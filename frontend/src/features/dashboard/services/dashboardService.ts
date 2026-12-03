@@ -15,18 +15,8 @@ import type {
   DashboardWorkers,
 } from '../dashboard.types';
 
-/** Where each read comes from: the real backend ('api') or WireMock ('mock', drawn as "Demo data"). One table, so step 2 swaps a read by changing one word. */
-export const SOURCES = {
-  work: 'api',
-  manHours: 'api',
-  manpower: 'api',
-  timeSheets: 'api',
-  workPackHours: 'api',
-  workers: 'api',
-  worker: 'api',
-  projects: 'mock',
-  project: 'mock',
-} as const;
+// Every dashboard read is the real backend (through `apiClient`, `readApi`) except the two project reads, `getDashboardProjects` and `getDashboardProject`: the project data stays simulated from WireMock
+// through `/mock` (`mockApiClient`, `VITE_DASHBOARD_MOCK`), no project endpoint is built, and no widget shows a "Demo data" chip (decision of Ahsan, 3 Dec 2026, BPA-144).
 
 /** A real read (BPA-140 on): the session cookie, no persona header; a failed call throws and the section shows "Try again". */
 async function readApi<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {

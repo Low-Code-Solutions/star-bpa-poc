@@ -72,17 +72,6 @@
   cursor: pointer;
 }
 
-.demo-chip {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--primary-tint-2);
-  color: var(--primary-dark);
-  border: 1px dashed var(--primary);
-}
-
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

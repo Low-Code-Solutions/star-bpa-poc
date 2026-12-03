@@ -15,7 +15,7 @@ const NO_SHEETS = 'No time sheets';
 
 /**
  * The Worker detail (BPA-133, U-D98; docs/ui-prototype/03-Personas-all.html `wkd` for the blocks and columns, 02-Leadership-dashboard.html for the four tiles): a read-only Worker block,
- * the four tiles, "Hours by Work Pack and phase" and "Time sheets". No endpoint reads a Worker, his leave or his hours by approval stage (C20), so every block is WireMock demo data. A
+ * the four tiles, "Hours by Work Pack and phase" and "Time sheets". Every block is read from the backend since BPA-141. A
  * detail ignores the dates, the projects and the section filters (U-D92): its read takes the badge number only, and no filter control is drawn. The trail is Dashboard › Manpower › name, or the
  * page it was opened from (router state `from`, set by the page that links here, e.g. a project's Workers section, BPA-131).
  * ASSUMPTIONS: hours "in approval" are the lines With Timekeeper, With Production Supervisor or With PPC Team (the template of the persona app; Draft, Returned and Rejected are in neither).

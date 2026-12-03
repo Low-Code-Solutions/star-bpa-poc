@@ -1,1 +1,1 @@
-export { DemoChip, SectionPanel } from './SectionPanel';
+export { SectionPanel } from './SectionPanel';
