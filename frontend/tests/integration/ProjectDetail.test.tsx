@@ -380,10 +380,11 @@ describe('BPA-131 Leadership project on one page', () => {
   });
 
   // Extras (plan section 6).
-  it('BPA131_everyBlockSaysDemoData', async () => {
+  it('BPA131_noBlockSaysDemoData', async () => {
+    // BPA-144 (changed from "every block says Demo data"; decision of Ahsan, 3 Dec 2026): the project data is still simulated from WireMock and carries no chip
     open('leadership', '/projects/PRJ-139');
     for (const title of SECTIONS) {
-      expect(within(await region(title)).getByText('Demo data')).toBeInTheDocument();
+      expect(within(await region(title)).queryByText('Demo data')).not.toBeInTheDocument();
     }
   });
 
