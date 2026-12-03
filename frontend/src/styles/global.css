@@ -475,26 +475,121 @@ input[readonly] {
 }
 
 .button {
-  min-height: 2.5rem;
-  padding: var(--space-1) var(--space-4);
+  min-height: 2.75rem;
+  padding: 0 20px;
   border: 1px solid var(--border-input);
-  border-radius: var(--radius-control);
+  border-radius: 8px;
   background: var(--sheet);
   color: var(--primary-dark);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
+/* The prototype's disabled button: faded, not allowed, no other change (BPA-146). */
 .button:disabled {
-  border-color: var(--rule);
-  color: var(--mill-scale);
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+/* The prototype's button kinds (BPA-146; Personas A()): pri, sec (the default above), warn, bad. */
 .button--primary {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background: #289cc1;
+  border-color: #289cc1;
   color: #ffffff;
+}
+
+.button--warn {
+  background: #ffffff;
+  border-color: #b88a00;
+  color: #b54708;
+}
+
+.button--bad {
+  background: #ffffff;
+  border-color: #d64545;
+  color: #b42318;
+}
+
+/* The tool pill of a page toolbar (BPA-146; Personas "tool buttons"): 40 px, icon and label. */
+.tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2.5rem;
+  padding: 0 16px;
+  border: 1px solid #289cc1;
+  border-radius: 999px;
+  background: #e9f5fa;
+  color: #1b7a99;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* A status as coloured bold text (BPA-146; Personas pill()). */
+.status-pill {
+  font-weight: 600;
+}
+
+.status-pill--draft {
+  color: #b54708;
+}
+
+.status-pill--released {
+  color: #1b7a99;
+}
+
+.status-pill--in-progress {
+  color: #1f4e79;
+}
+
+.status-pill--completed {
+  color: #1f6b42;
+}
+
+.status-pill--open {
+  color: #1f6b42;
+}
+
+.status-pill--closed {
+  color: #475467;
+}
+
+.status-pill--locked {
+  color: #475467;
+}
+
+.status-pill--other {
+  color: #1d2939;
+}
+
+/* The hand-off banner (BPA-146; Personas toast). */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e8f5ee;
+  color: #1f6b42;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toast__text {
+  flex: 1;
+}
+
+.toast__dismiss {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* Keyboard focus: the templates' ring, 2 px of #289CC1 with a 2 px offset (it replaces the marking-paint ring of BPA-23). */

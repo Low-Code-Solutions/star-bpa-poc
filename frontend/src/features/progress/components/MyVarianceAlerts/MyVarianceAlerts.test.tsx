@@ -10,14 +10,14 @@ const ALERTS = [
     weekEnding: '2026-11-26',
     cbsCodeRef: 'CBS-139-PIP-01',
     alertType: 'Manhour',
-    message: 'Man-hours on CBS-139-PIP-01 are 25.00% over the Current Forecast (1250.00 of 1000.00 MH), week ending 26 Nov 2026',
+    message: 'Man-hours on CBS-139-PIP-01 are 25.00% over the Current Forecast (1250.00 of 1000.00 MH), week ending 26-Nov-2026',
     sentAt: '2026-11-27T07:00:00Z',
   },
   {
     weekEnding: '2026-11-19',
     cbsCodeRef: 'CBS-139-PIP-01',
     alertType: 'Manhour',
-    message: 'Man-hours on CBS-139-PIP-01 are 20.00% over the Current Forecast (1200.00 of 1000.00 MH), week ending 19 Nov 2026',
+    message: 'Man-hours on CBS-139-PIP-01 are 20.00% over the Current Forecast (1200.00 of 1000.00 MH), week ending 19-Nov-2026',
     sentAt: '2026-11-20T07:00:00Z',
   },
 ];
@@ -47,8 +47,8 @@ describe('MyVarianceAlerts', () => {
     expect(await screen.findByText(ALERTS[0].message)).toBeInTheDocument();
     expect(screen.getByText(ALERTS[1].message)).toBeInTheDocument();
     const texts = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
-    expect(texts[0]).toContain('26 Nov 2026');
-    expect(texts[1]).toContain('19 Nov 2026');
+    expect(texts[0]).toContain('26-Nov-2026');
+    expect(texts[1]).toContain('19-Nov-2026');
   });
 
   // BPA-65: a daily close cost alert belongs to no week (weekEnding is absent) and carries its alert date; it is listed with its text like the others.
@@ -57,7 +57,7 @@ describe('MyVarianceAlerts', () => {
       alertDate: '2026-11-28',
       cbsCodeRef: 'CBS-139-PIP-01',
       alertType: 'Cost',
-      message: 'Cost on CBS-139-PIP-01 is 20.00% over the Revised Budget (300000.00 of 250000.00 SAR), 28 Nov 2026',
+      message: 'Cost on CBS-139-PIP-01 is 20.00% over the Revised Budget (300000.00 of 250000.00 SAR), 28-Nov-2026',
       sentAt: '2026-11-28T03:00:00Z',
     };
     stub(200, [daily, ...ALERTS]);

@@ -149,7 +149,7 @@ describe('ValidateHours', () => {
   it('BPA53_amendingALineSendsTheHoursAndReason', async () => {
     const { user, calls } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Amend E1099 16 Nov 2026 Cutting' }));
+    await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.clear(within(panel).getByLabelText('Hours'));
     await user.type(within(panel).getByLabelText('Hours'), '7.5');
@@ -164,7 +164,7 @@ describe('ValidateHours', () => {
   it('BPA53_amendingWithoutAReasonIsBlockedOnTheScreen', async () => {
     const { user, calls } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Amend E1099 16 Nov 2026 Cutting' }));
+    await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.click(within(panel).getByRole('button', { name: 'Save amendment' }));
 
@@ -175,7 +175,7 @@ describe('ValidateHours', () => {
   it('BPA53_theServersAmendmentRefusalIsShown', async () => {
     const { user } = await renderScreen({ amendStatus: 400, amendDetail: 'Phase Cutting budget of 300 h would be exceeded' });
 
-    await user.click(screen.getByRole('button', { name: 'Amend E1099 16 Nov 2026 Cutting' }));
+    await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.clear(within(panel).getByLabelText('Hours'));
     await user.type(within(panel).getByLabelText('Hours'), '8');

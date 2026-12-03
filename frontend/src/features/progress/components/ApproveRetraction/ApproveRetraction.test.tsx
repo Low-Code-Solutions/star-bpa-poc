@@ -79,7 +79,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<ApproveRetraction api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19 Nov 2026');
+  await screen.findByText('Week ending 19-Nov-2026');
   await screen.findByText('WP-000457');
   return { ...backend, user, onDone };
 }

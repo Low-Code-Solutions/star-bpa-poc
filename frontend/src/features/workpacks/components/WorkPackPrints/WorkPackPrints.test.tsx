@@ -75,7 +75,7 @@ describe('WorkPackPrints', () => {
     expect(await within(section).findByText('WP-000461')).toBeInTheDocument();
     expect(within(section).getByText('WP-000457')).toBeInTheDocument();
     expect(within(section).getByText('DWG-118')).toBeInTheDocument();
-    expect(within(section).getByText('03 Nov 2026 to 06 Nov 2026')).toBeInTheDocument();
+    expect(within(section).getByText('03-Nov-2026 to 06-Nov-2026')).toBeInTheDocument();
     expect(within(section).getByRole('button', { name: 'Print PDF WP-000457' })).toBeInTheDocument();
     expect(within(section).getByRole('button', { name: 'Print PDF WP-000461' })).toBeInTheDocument();
   });

@@ -140,7 +140,7 @@ describe('SignOffRelease', () => {
       'A-2201',
       'DWG-118',
       'Fabrication',
-      '06 Nov 2026',
+      '06-Nov-2026',
       'Cutting',
       '150',
       'Welding',

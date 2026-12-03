@@ -144,8 +144,8 @@ describe('WorkPacksPage', () => {
       .map((c) => c.textContent);
     expect(cells).toContain('In Progress');
     expect(cells).toContain('Assigned');
-    expect(cells).toContain('03 Nov 2026');
-    expect(cells).toContain('06 Nov 2026');
+    expect(cells).toContain('03-Nov-2026');
+    expect(cells).toContain('06-Nov-2026');
     expect(within(table).getByRole('row', { name: /WP-000461/ })).toHaveTextContent('Completed');
     expect(within(table).getByRole('row', { name: /WP-000480/ })).toHaveTextContent('Released');
   });

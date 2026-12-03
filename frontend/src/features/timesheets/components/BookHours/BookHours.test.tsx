@@ -120,7 +120,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   render(<BookHours api={apiClient()} taskKey={TASK} onDone={vi.fn()} />);
   // The grid has loaded once the first Worker's row is there
-  await screen.findByRole('button', { name: /E1021 Cutting 17 Nov 2026/ });
+  await screen.findByRole('button', { name: /E1021 Cutting 17-Nov-2026/ });
   return { ...backend, user };
 }
 
@@ -130,7 +130,7 @@ const cell = (badge: string, phase: string, date: string) =>
 describe('BookHours', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-18T06:00:00Z')); // Background: today is 18 Nov 2026 (Asia/Riyadh)
+    vi.setSystemTime(new Date('2026-11-18T06:00:00Z')); // Background: today is 18-Nov-2026 (Asia/Riyadh)
   });
 
   afterEach(() => {
@@ -147,18 +147,18 @@ describe('BookHours', () => {
       .getAllByRole('columnheader')
       .map((h) => h.textContent);
     expect(days).toEqual(
-      expect.arrayContaining(['13 Nov 2026', '14 Nov 2026', '15 Nov 2026', '16 Nov 2026', '17 Nov 2026', '18 Nov 2026']),
+      expect.arrayContaining(['13-Nov-2026', '14-Nov-2026', '15-Nov-2026', '16-Nov-2026', '17-Nov-2026', '18-Nov-2026']),
     );
-    expect(days).not.toContain('12 Nov 2026');
-    expect(days).not.toContain('19 Nov 2026');
-    expect(cell('E1021', 'Cutting', '17 Nov 2026')).toHaveTextContent('8');
-    expect(cell('E1099', 'Welding', '18 Nov 2026')).toBeInTheDocument();
+    expect(days).not.toContain('12-Nov-2026');
+    expect(days).not.toContain('19-Nov-2026');
+    expect(cell('E1021', 'Cutting', '17-Nov-2026')).toHaveTextContent('8');
+    expect(cell('E1099', 'Welding', '18-Nov-2026')).toBeInTheDocument();
   });
 
   it('BPA50_savingACellBooksALine', async () => {
     const { user, saves } = await renderScreen();
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     await user.type(screen.getByLabelText('Hours'), '8');
     await user.type(screen.getByLabelText('Remarks'), 'Night shift');
     await user.click(screen.getByRole('button', { name: 'Save line' }));
@@ -171,7 +171,7 @@ describe('BookHours', () => {
   it('BPA50_changingADraftLinePutsTheNewHours', async () => {
     const { user, saves } = await renderScreen({ lines: [draft()] });
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     const hours = screen.getByLabelText('Hours');
     expect(hours).toHaveValue('8');
     await user.clear(hours);
@@ -186,7 +186,7 @@ describe('BookHours', () => {
   it('BPA50_deleteIsOfferedOnlyOnDraftLinesAndAsksToConfirm', async () => {
     const { user, saves } = await renderScreen({ lines: [draft()] });
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     await user.click(screen.getByRole('button', { name: 'Delete line' }));
     expect(screen.getByText('Delete this line?')).toBeInTheDocument();
     expect(saves('DELETE')).toHaveLength(0); // nothing is deleted before the confirmation
@@ -201,7 +201,7 @@ describe('BookHours', () => {
   it('BPA50_aSubmittedLineCannotBeChangedOrDeleted', async () => {
     const { user, saves } = await renderScreen({ lines: [draft({ status: 'Submitted' })] });
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
 
     expect(screen.getByText('Line is not editable (status Submitted)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save line' })).not.toBeInTheDocument();
@@ -210,10 +210,10 @@ describe('BookHours', () => {
   });
 
   it('BPA50_theServersMessageIsShown', async () => {
-    const detail = 'Hours already booked for E1021 on 17 Nov 2026 for phase Cutting';
+    const detail = 'Hours already booked for E1021 on 17-Nov-2026 for phase Cutting';
     const { user } = await renderScreen({ saveStatus: 400, saveDetail: detail });
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     await user.type(screen.getByLabelText('Hours'), '2');
     await user.click(screen.getByRole('button', { name: 'Save line' }));
 
@@ -223,7 +223,7 @@ describe('BookHours', () => {
   it('BPA50_aRemarkOver250CharactersIsStoppedBeforeTheCall', async () => {
     const { user, saves } = await renderScreen();
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     await user.type(screen.getByLabelText('Hours'), '8');
     await user.click(screen.getByLabelText('Remarks'));
     await user.paste('x'.repeat(251));
@@ -237,7 +237,7 @@ describe('BookHours', () => {
     await renderScreen({ secondStatus: 'Cancelled' });
 
     expect(screen.getByText('E1099: time sheet Cancelled, no hours can be booked')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /E1099 Cutting 17 Nov 2026/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /E1099 Cutting 17-Nov-2026/ })).not.toBeInTheDocument();
   });
 
   it('BPA50_backToMyTasksLeavesTheScreenWithoutCompleting', async () => {
@@ -247,7 +247,7 @@ describe('BookHours', () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
     render(<BookHours api={apiClient()} taskKey={TASK} onDone={onDone} onClose={onClose} />);
-    await screen.findByRole('button', { name: /E1021 Cutting 17 Nov 2026/ });
+    await screen.findByRole('button', { name: /E1021 Cutting 17-Nov-2026/ });
 
     await user.click(screen.getByRole('button', { name: 'Back to my tasks' }));
 
@@ -296,7 +296,7 @@ describe('BookHours', () => {
   it('BPA53_aReturnedLineCanBeDeleted', async () => {
     const { user, saves } = await renderScreen({ lines: [draft({ status: 'Returned' })] });
 
-    await user.click(cell('E1021', 'Cutting', '17 Nov 2026'));
+    await user.click(cell('E1021', 'Cutting', '17-Nov-2026'));
     await user.click(screen.getByRole('button', { name: 'Delete line' }));
     await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
 

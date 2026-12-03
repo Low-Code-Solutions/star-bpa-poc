@@ -114,7 +114,7 @@ describe('ConfirmWorkPack', () => {
   beforeEach(() => {
     document.cookie = 'XSRF-TOKEN=token-123';
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-10-21T06:00:00Z')); // Background: today is 21 Oct 2026 (Asia/Riyadh)
+    vi.setSystemTime(new Date('2026-10-21T06:00:00Z')); // Background: today is 21-Oct-2026 (Asia/Riyadh)
   });
   afterEach(() => {
     cleanup();

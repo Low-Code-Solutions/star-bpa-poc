@@ -83,7 +83,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<UploadCompletionReport api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19 Nov 2026');
+  await screen.findByText('Week ending 19-Nov-2026');
   return { ...backend, user, onDone };
 }
 

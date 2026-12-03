@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { showDate } from '@/utils/dates';
 import { Field } from '@/components/common/Field';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
 import type { Task, TaskScreenProps } from '@/features/tasks/tasks.types';
@@ -22,7 +23,6 @@ const MONTHS = [
   'November',
   'December',
 ];
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "2026-11-01" as "November 2026". */
 function monthLabel(periodMonth: string): string {
@@ -30,10 +30,9 @@ function monthLabel(periodMonth: string): string {
   return `${MONTHS[Number(month) - 1] ?? month} ${year}`;
 }
 
-/** "2026-11-19" as "19 Nov 2026". */
+/** "2026-11-19" as "19-Nov-2026" (the one date format of the portal, BPA-146). */
 function dateLabel(date: string): string {
-  const [year, month, day] = date.split('-');
-  return `${Number(day)} ${SHORT_MONTHS[Number(month) - 1] ?? month} ${year}`;
+  return showDate(date);
 }
 
 function isFile(value: unknown): value is FmsFile {

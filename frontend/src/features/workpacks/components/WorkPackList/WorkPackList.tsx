@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StatusPill } from '@/components/common/StatusPill';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { EmptyState, QueryState } from '@/components/common/StateView';
@@ -116,7 +117,9 @@ export function WorkPackList({ api }: { api: Api }) {
                   <td>{r.activityRef}</td>
                   <td>{r.drawingRef}</td>
                   <td>{r.departmentRef}</td>
-                  <td>{r.status}</td>
+                  <td>
+                    <StatusPill status={r.status} />
+                  </td>
                   <td>{r.assignmentState ?? EMPTY}</td>
                   <td>{r.plannedStartDate ? showDate(r.plannedStartDate) : EMPTY}</td>
                   <td>{r.plannedEndDate ? showDate(r.plannedEndDate) : EMPTY}</td>

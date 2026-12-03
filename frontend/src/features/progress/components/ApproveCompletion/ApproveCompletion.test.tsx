@@ -91,7 +91,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<ApproveCompletion api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19 Nov 2026');
+  await screen.findByText('Week ending 19-Nov-2026');
   if (options.weekStatus === undefined || options.weekStatus === 200) {
     await screen.findByText('WP-000457');
   }
@@ -175,7 +175,7 @@ describe('ApproveCompletion', () => {
   });
 
   it('BPA60_theServersRefusalIsShown', async () => {
-    const detail = 'Week ending 12 Nov 2026 must be locked first';
+    const detail = 'Week ending 12-Nov-2026 must be locked first';
     const { user, onDone } = await renderScreen({ completeStatus: 409, completeDetail: detail });
 
     await user.click(screen.getByRole('button', { name: 'Complete task' }));

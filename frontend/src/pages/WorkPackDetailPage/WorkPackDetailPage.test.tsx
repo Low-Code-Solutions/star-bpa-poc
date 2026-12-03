@@ -222,8 +222,8 @@ describe('WorkPackDetailPage', () => {
     const phases = within(within(overview).getByRole('table', { name: 'Phases and man-hours' }));
     expect(phases.getByText('Cutting')).toBeInTheDocument();
     expect(phases.getByText('Welding')).toBeInTheDocument();
-    expect(within(overview).getByText(/03 Nov 2026/)).toBeInTheDocument();
-    expect(within(overview).getByText(/06 Nov 2026/)).toBeInTheDocument();
+    expect(within(overview).getByText(/03-Nov-2026/)).toBeInTheDocument();
+    expect(within(overview).getByText(/06-Nov-2026/)).toBeInTheDocument();
   });
 
   it('BPA73_workersTabShowsKeptWorker', async () => {
@@ -257,7 +257,7 @@ describe('WorkPackDetailPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Progress' }));
 
-    const row = within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19 Nov 2026/ });
+    const row = within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19-Nov-2026/ });
     expect(row).toHaveTextContent('Locked');
     expect(row).toHaveTextContent('35.00');
     expect(row).toHaveTextContent('175.00');
@@ -331,7 +331,7 @@ describe('WorkPackDetailPage', () => {
     await user.click(screen.getByRole('tab', { name: 'History' }));
 
     const panel = screen.getByRole('tabpanel', { name: 'History' });
-    expect(await within(panel).findByText('05 Nov 2026')).toBeInTheDocument();
+    expect(await within(panel).findByText('05-Nov-2026')).toBeInTheDocument();
   });
 
   it('showMoreReadsTheNextPageOfTheHistory', async () => {
@@ -393,7 +393,7 @@ describe('WorkPackDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Reopen' }));
 
     const row = await within(screen.getByRole('tabpanel', { name: 'Progress' })).findByRole('row', {
-      name: /19 Nov 2026.*Reopened/,
+      name: /19-Nov-2026.*Reopened/,
     });
     expect(row).toBeInTheDocument();
     const posts = fetchMock.mock.calls.map(([r]) => r as Request).filter((r) => r.method === 'POST');
@@ -412,7 +412,7 @@ describe('WorkPackDetailPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Enter a reason to reopen the week');
     expect(
-      within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19 Nov 2026/ }),
+      within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19-Nov-2026/ }),
     ).toHaveTextContent('Locked');
   });
 
@@ -423,7 +423,7 @@ describe('WorkPackDetailPage', () => {
     await user.click(screen.getByRole('tab', { name: 'Progress' }));
 
     expect(
-      within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19 Nov 2026/ }),
+      within(screen.getByRole('tabpanel', { name: 'Progress' })).getByRole('row', { name: /19-Nov-2026/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reopen week/ })).not.toBeInTheDocument();
   });

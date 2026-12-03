@@ -109,7 +109,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<ApproveWeeklyProgress api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19 Nov 2026');
+  await screen.findByText('Week ending 19-Nov-2026');
   await screen.findAllByText(/^WP-0004(57|61)$/);
   return { ...backend, user, onDone };
 }

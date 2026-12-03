@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { QueryState } from '@/components/common/StateView';
+import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
 import { StartWorkPack } from '@/features/workpacks/components/StartWorkPack';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
@@ -118,7 +119,7 @@ export function TaskList({ api, groups }: { api: Api; groups: string[] }) {
     <section aria-label="My tasks" className="tasks">
       <h2>My tasks</h2>
       {groups.includes('time-method-analyst') && <StartWorkPack api={api} onStart={startRequest} />}
-      {notice && <p role="status">{notice}</p>}
+      <Toast message={notice} onDismiss={() => setNotice(null)} />
       <QueryState query={query} isEmpty={(list) => list.length === 0}>
         {(list) => (
           <ul className="register">

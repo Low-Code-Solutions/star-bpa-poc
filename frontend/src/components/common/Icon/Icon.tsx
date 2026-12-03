@@ -14,6 +14,11 @@ export const ICON_PATHS = {
   lock: 'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z',
   warn: 'M12 3l10 18H2zM12 10v4M12 17v.5',
   empty: 'M3 7h7l2 2h9v11H3zM9 14h6',
+  // BPA-146 CP0: the toolbar icons of the prototype (its `add`, `print`, `cal` and `up`)
+  plus: 'M12 5v14M5 12h14',
+  print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
+  calendar: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

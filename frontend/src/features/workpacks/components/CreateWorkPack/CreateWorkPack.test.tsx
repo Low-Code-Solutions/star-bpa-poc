@@ -158,7 +158,7 @@ describe('CreateWorkPack', () => {
   beforeEach(() => {
     document.cookie = 'XSRF-TOKEN=token-123';
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-10-21T06:00:00Z')); // Background: today is 21 Oct 2026 (Asia/Riyadh)
+    vi.setSystemTime(new Date('2026-10-21T06:00:00Z')); // Background: today is 21-Oct-2026 (Asia/Riyadh)
   });
   afterEach(() => {
     cleanup();
@@ -179,8 +179,8 @@ describe('CreateWorkPack', () => {
     expect(contextValue('FAC Type')).toBe('Module');
     expect(contextValue('FAC Name')).toBe('M-01');
     expect(contextValue('Discipline')).toBe('Piping');
-    expect(contextValue('Baseline start')).toBe('01 Nov 2026');
-    expect(contextValue('Baseline end')).toBe('30 Nov 2026');
+    expect(contextValue('Baseline start')).toBe('01-Nov-2026');
+    expect(contextValue('Baseline end')).toBe('30-Nov-2026');
     expect(contextValue('Budgeted units')).toBe('1200');
     // Read-only: the panel holds text, not inputs.
     expect(within(screen.getByRole('region', { name: 'Activity context' })).queryAllByRole('textbox')).toHaveLength(0);
