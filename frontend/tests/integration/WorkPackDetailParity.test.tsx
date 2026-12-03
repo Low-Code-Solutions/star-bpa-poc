@@ -154,6 +154,35 @@ describe('BPA-146 the Work Pack detail matches the prototype', () => {
     expect(tile('Earned')).toContain('–');
   });
 
+  it('BPA146_theSummaryIsACardOfFactsInAGridWithTheStageAcrossTheWidth', async () => {
+    open();
+    const summary = await screen.findByRole('region', { name: 'Work Pack summary' });
+    expect(summary).toHaveClass('detail-card');
+    const facts = summary.querySelector('dl') as HTMLElement;
+    expect(facts).toHaveClass('detail-facts');
+    expect(facts).not.toHaveClass('context-panel'); // the old class drew the facts as one stacked column
+    const fact = (term: string) => within(summary).getByText(term, { selector: 'dt' }).closest('.detail-fact') as HTMLElement;
+    expect(fact('Stage')).toHaveClass('detail-fact--wide');
+    expect(within(fact('Status')).getByText('In Progress', { selector: 'dd' })).toBeInTheDocument();
+    expect(fact('Planned')).not.toHaveClass('detail-fact--wide');
+    expect(facts.querySelectorAll('.detail-fact').length).toBe(facts.querySelectorAll('dt').length); // every term has its own fact box
+  });
+
+  it('BPA146_theTabsAndTheirPanelShareOneCard', async () => {
+    open();
+    const list = await screen.findByRole('tablist', { name: 'Work Pack sections' });
+    const card = list.closest('.detail-card') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(within(card).getByRole('tabpanel')).toBeInTheDocument();
+  });
+
+  it('BPA146_theOpenTasksPanelIsACardBesideTheMainColumn', async () => {
+    open();
+    const aside = await screen.findByRole('complementary', { name: 'Open tasks' });
+    expect(aside).toHaveClass('open-tasks');
+    expect(aside.closest('.work-pack-detail__body')).not.toBeNull();
+  });
+
   it('BPA146_theStoriesTabsAndHistoryStay', async () => {
     open();
     await screen.findByRole('region', { name: 'Work Pack summary' });
@@ -171,5 +200,37 @@ describe('BPA-146 the phone layout (390 px) is in the stylesheet', () => {
 
   it.each(['.work-pack-detail__body', '.tabs', '.hours-summary'])('BPA146_phone_%s', (selector) => {
     expect(phone).toContain(selector);
+  });
+
+  const rule = (selector: string) => {
+    const start = css.indexOf(`
+${selector} {`);
+    return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+  };
+
+  it('BPA146_theFactsAreAGridOfBoxesAndTheStageSpansTheRow', () => {
+    expect(rule('.detail-facts')).toMatch(/display: grid/);
+    expect(rule('.detail-facts')).toContain('grid-template-columns: repeat(auto-fit');
+    expect(rule('.detail-fact--wide')).toContain('grid-column: 1 / -1');
+    expect(rule('.detail-card')).toMatch(/border-radius: 12px/);
+  });
+
+  it('BPA146_theLifecycleCurrentStepIsFilledInThePrimaryBlue', () => {
+    expect(rule('.lifecycle__step--current')).toMatch(/background: #1b7a99/);
+    expect(rule('.lifecycle__step--current')).toMatch(/color: #ffffff/);
+    expect(rule('.lifecycle__step--done')).toMatch(/background: #e8f5ee/);
+  });
+
+  it('BPA146_theTabsHaveAnUnderlineAndTheSelectedTabIsMarked', () => {
+    expect(rule(".work-pack-detail .tabs [role='tab'][aria-selected='true']")).toMatch(/border-bottom: 3px solid #289cc1/);
+  });
+
+  it('BPA146_theTablesOfTheDetailUseTheListTableLook', () => {
+    expect(rule('.work-pack-detail .sign-table th')).toMatch(/background: #f9fafb/);
+    expect(rule('.work-pack-detail .sign-table')).toMatch(/width: 100%/);
+  });
+
+  it('BPA146_theOpenTasksPanelIsACard', () => {
+    expect(rule('.open-tasks')).toMatch(/border-radius: 12px/);
   });
 });
