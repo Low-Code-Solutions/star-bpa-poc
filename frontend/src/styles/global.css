@@ -1030,63 +1030,6 @@ textarea {
   min-width: 0;
 }
 
-.open-tasks {
-  flex: 0 1 18rem;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  padding: var(--space-3);
-}
-
-.lifecycle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  list-style: none;
-  margin: var(--space-3) 0;
-  padding: 0;
-}
-
-.lifecycle__step {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--rule);
-  color: var(--mill-scale);
-}
-
-.lifecycle__step--done {
-  color: var(--steel-ink);
-  background: var(--plate);
-}
-
-.lifecycle__step--current {
-  color: var(--steel-ink);
-  background: var(--sheet);
-  border: 2px solid var(--steel-ink);
-  font-weight: 600;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  border-bottom: 1px solid var(--rule);
-  margin-top: var(--space-3);
-}
-
-.tabs [role='tab'] {
-  padding: var(--space-1) var(--space-3);
-  background: transparent;
-  border: 1px solid transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tabs [role='tab'][aria-selected='true'] {
-  font-weight: 600;
-  border-color: var(--rule);
-  border-bottom-color: var(--sheet);
-  background: var(--sheet);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -2081,5 +2024,172 @@ textarea {
 
   .hours-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- The Work Pack detail, view only (BPA-146): cards, a grid of facts, the lifecycle, tabs and tables in the portal's list look --------------------------------------------- */
+
+.work-pack-detail__body {
+  gap: 16px;
+}
+
+.detail-card {
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.detail-card--tabs {
+  padding: 0;
+  overflow: hidden;
+}
+
+.detail-card--tabs [role='tabpanel'] {
+  padding: 16px;
+}
+
+.detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.detail-fact {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.detail-fact--wide {
+  grid-column: 1 / -1;
+  background: #e9f5fa;
+}
+
+.detail-fact dt {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475467;
+}
+
+.detail-fact dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.detail-fact--wide dd {
+  color: #1b7a99;
+}
+
+.lifecycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lifecycle__step {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #e4e7ec;
+  background: #f2f4f7;
+  color: #475467;
+  font-size: 13px;
+}
+
+.lifecycle__step--done {
+  background: #e8f5ee;
+  border-color: #e8f5ee;
+  color: #1f6b42;
+}
+
+.lifecycle__step--current {
+  background: #1b7a99;
+  border-color: #1b7a99;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.work-pack-detail .tabs [role='tab'] {
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #475467;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.work-pack-detail .tabs [role='tab'][aria-selected='true'] {
+  border-bottom: 3px solid #289cc1;
+  color: #1b7a99;
+  font-weight: 600;
+}
+
+.work-pack-detail [role='tabpanel'] h4 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.work-pack-detail [role='tabpanel'] > h4:first-child {
+  margin-top: 0;
+}
+
+.work-pack-detail .sign-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.work-pack-detail .sign-table th,
+.work-pack-detail .sign-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2f4f7;
+  text-align: left;
+  font-size: 14px;
+}
+
+.work-pack-detail .sign-table th {
+  background: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475467;
+}
+
+.open-tasks {
+  flex: 0 1 18rem;
+  padding: 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.open-tasks h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .open-tasks {
+    flex-basis: 100%;
   }
 }

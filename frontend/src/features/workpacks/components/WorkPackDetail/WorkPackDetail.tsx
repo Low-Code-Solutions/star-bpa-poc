@@ -26,6 +26,16 @@ const ASSIGNMENT_GROUP = 'production-team';
  * panel of the open tasks from every group. Nothing here changes the Work Pack: the actions stay on each group's task screens. An unknown number says
  * "Work Pack not found". Since BPA-79 a Work Pack of a project the user does not have is refused by the backend (403): the page shows its text and nothing else.
  */
+/** One fact of the summary card (BPA-146): the label small and grey above its value; `wide` takes the whole row (the Stage). */
+function Fact({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={wide ? 'detail-fact detail-fact--wide' : 'detail-fact'}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 /** A Work Pack waits for its assignment file when it is Released or In Progress, scheduled (a planned start) and has no assignment state or "AwaitingFile" (BPA-12, BPA-13). */
 function waitsForFile(summary: { status: string; plannedStartDate?: string | null; assignmentState?: string | null }): boolean {
   return (
@@ -101,73 +111,68 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
       {data && 'detail' in data ? (
         <div className="work-pack-detail__body">
           <div className="work-pack-detail__main">
-            <section aria-label="Work Pack summary">
-              <dl className="context-panel">
-                <dt>Status</dt>
-                <dd>{data.detail.summary.status}</dd>
-                <dt>Stage</dt>
-                <dd>{stageOf(data.detail.summary, !!data.detail.overview.print)}</dd>
-                <dt>Assignment</dt>
-                <dd>{assignmentWord(data.detail.summary.assignmentState)}</dd>
-                <dt>Activity</dt>
-                <dd>{data.detail.summary.activityRef}</dd>
-                <dt>Project</dt>
-                <dd>{data.detail.summary.projectRef}</dd>
-                <dt>Drawing</dt>
-                <dd>{data.detail.summary.drawingRef}</dd>
-                <dt>Department</dt>
-                <dd>{data.detail.summary.departmentRef}</dd>
-                <dt>Date to complete</dt>
-                <dd>{data.detail.overview.completionDate ? showDate(data.detail.overview.completionDate) : EMPTY}</dd>
-                <dt>Planned</dt>
-                <dd>
+            <section aria-label="Work Pack summary" className="detail-card">
+              <dl className="detail-facts">
+                <Fact label="Stage" wide>
+                  {stageOf(data.detail.summary, !!data.detail.overview.print)}
+                </Fact>
+                <Fact label="Status">{data.detail.summary.status}</Fact>
+                <Fact label="Assignment">{assignmentWord(data.detail.summary.assignmentState)}</Fact>
+                <Fact label="Project">{data.detail.summary.projectRef}</Fact>
+                <Fact label="Activity">{data.detail.summary.activityRef}</Fact>
+                <Fact label="Drawing">{data.detail.summary.drawingRef}</Fact>
+                <Fact label="Department">{data.detail.summary.departmentRef}</Fact>
+                <Fact label="Date to complete">
+                  {data.detail.overview.completionDate ? showDate(data.detail.overview.completionDate) : EMPTY}
+                </Fact>
+                <Fact label="Planned">
                   {data.detail.summary.plannedStartDate
                     ? `${showDate(data.detail.summary.plannedStartDate)} to ${showDate(data.detail.summary.plannedEndDate ?? undefined)}`
                     : EMPTY}
-                </dd>
-                <dt>Approved %</dt>
-                <dd>{two(data.detail.summary.approvedPct)}</dd>
-                <dt>Earned MH (activity)</dt>
-                <dd>{two(data.detail.summary.earnedManhours)}</dd>
+                </Fact>
+                <Fact label="Approved %">{two(data.detail.summary.approvedPct)}</Fact>
+                <Fact label="Earned MH (activity)">{two(data.detail.summary.earnedManhours)}</Fact>
               </dl>
             </section>
             <HoursSummary detail={data.detail} />
             <LifecycleBar status={data.detail.summary.status} />
-            <div role="tablist" aria-label="Work Pack sections" className="tabs">
-              {tabs.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="tab"
-                  id={`tab-${t.replace(/ /g, '-')}`}
-                  aria-selected={tab === t}
-                  aria-controls={tab === t ? `panel-${t.replace(/ /g, '-')}` : undefined}
-                  onClick={() => setTab(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <div
-              ref={panel}
-              role="tabpanel"
-              id={`panel-${tab.replace(/ /g, '-')}`}
-              aria-labelledby={`tab-${tab.replace(/ /g, '-')}`}
-            >
-              {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
-              {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
-              {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}
-              {tab === 'Progress' ? (
-                <ProgressTab
-                  detail={data.detail}
-                  api={api}
-                  workpackNumber={workpackNumber}
-                  canReopen={(me?.groups ?? []).includes('project-manager')}
-                />
-              ) : null}
-              {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}
-              {tab === 'Print' ? <WorkPackPrintTab api={api} workpackNumber={workpackNumber} /> : null}
-              {tab === 'Assignment file' ? <AssignmentFilePanel api={api} groups={groups} /> : null}
+            <div className="detail-card detail-card--tabs">
+              <div role="tablist" aria-label="Work Pack sections" className="tabs">
+                {tabs.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    id={`tab-${t.replace(/ /g, '-')}`}
+                    aria-selected={tab === t}
+                    aria-controls={tab === t ? `panel-${t.replace(/ /g, '-')}` : undefined}
+                    onClick={() => setTab(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <div
+                ref={panel}
+                role="tabpanel"
+                id={`panel-${tab.replace(/ /g, '-')}`}
+                aria-labelledby={`tab-${tab.replace(/ /g, '-')}`}
+              >
+                {tab === 'Overview' ? <OverviewTab detail={data.detail} /> : null}
+                {tab === 'Workers' ? <WorkersTab detail={data.detail} /> : null}
+                {tab === 'Hours' ? <HoursTab detail={data.detail} /> : null}
+                {tab === 'Progress' ? (
+                  <ProgressTab
+                    detail={data.detail}
+                    api={api}
+                    workpackNumber={workpackNumber}
+                    canReopen={(me?.groups ?? []).includes('project-manager')}
+                  />
+                ) : null}
+                {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}
+                {tab === 'Print' ? <WorkPackPrintTab api={api} workpackNumber={workpackNumber} /> : null}
+                {tab === 'Assignment file' ? <AssignmentFilePanel api={api} groups={groups} /> : null}
+              </div>
             </div>
           </div>
           <OpenTasksPanel api={api} workpackNumber={workpackNumber} />
