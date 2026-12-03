@@ -2193,3 +2193,21 @@ textarea {
     flex-basis: 100%;
   }
 }
+
+/* The back chevron above the breadcrumb (BPA-146). */
+.breadcrumb__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1b7a99;
+}
+
+.breadcrumb__back:hover {
+  background: #e9f5fa;
+}

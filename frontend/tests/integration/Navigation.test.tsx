@@ -366,7 +366,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
       const { user } = await open('/timesheets', ['supervisor']);
       await user.click(await screen.findByRole('button', { name: /Book hours/ }));
       await screen.findByRole('heading', { name: 'Book daily hours' });
-      await user.click(screen.getByRole('button', { name: 'Back to Time sheets' }));
+      await user.click(screen.getByRole('link', { name: 'Back to Time sheets' }));
       expect(await screen.findByRole('button', { name: /Book hours/ })).toBeInTheDocument(); // the Time sheets list again
       expect(screen.queryByRole('heading', { name: 'Book daily hours' })).not.toBeInTheDocument();
     });

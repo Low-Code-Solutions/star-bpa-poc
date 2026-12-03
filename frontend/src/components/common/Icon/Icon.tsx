@@ -16,6 +16,7 @@ export const ICON_PATHS = {
   empty: 'M3 7h7l2 2h9v11H3zM9 14h6',
   // BPA-146 CP0: the toolbar icons of the prototype (its `add`, `print`, `cal` and `up`)
   plus: 'M12 5v14M5 12h14',
+  chevronLeft: 'M15 18l-6-6 6-6',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',
   print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
   calendar: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',

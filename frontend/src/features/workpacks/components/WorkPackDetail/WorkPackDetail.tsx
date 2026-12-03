@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/common/Button';
 import { AssignmentFilePanel } from '@/features/assignment-files/components/AssignmentFilePanel';
@@ -102,9 +102,6 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
           </>
         }
       />
-      <p>
-        <Link to="/workpacks">Back to the Work Packs list</Link>
-      </p>
       <QueryStatus query={query} isFailed={(d) => d === null} />
       {data && 'notFound' in data ? <p>Work Pack not found</p> : null}
       {data && 'forbidden' in data ? <ErrorMessage text={data.forbidden} /> : null}
