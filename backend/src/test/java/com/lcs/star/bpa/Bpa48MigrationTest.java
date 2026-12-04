@@ -93,8 +93,8 @@ class Bpa48MigrationTest {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource());
 
         assertThat(jdbc.queryForList("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'bpa' "
-                + "AND c.relkind = 'r' AND c.relname <> 'flyway_schema_history'", String.class)).as("30 tables in V1 plus 20 in V2 plus 3 in V10 (BPA-139: project_info, activity_plan_week, yard)")
-                .hasSize(53).containsAll(EPIC2_TABLES);
+                + "AND c.relkind = 'r' AND c.relname <> 'flyway_schema_history'", String.class)).as("30 tables in V1 plus 20 in V2 plus 3 in V10 (BPA-139: project_info, activity_plan_week, yard) plus 3 in V11 and 1 in V12 (BPA-147: chat, bell; changed on purpose, a migration added tables)")
+                .hasSize(57).containsAll(EPIC2_TABLES);
         assertThat(SorComments.tablesWithoutComment(jdbc)).as("S17: every table carries an SOR comment").isEmpty();
         assertThat(jdbc.queryForList("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'bpa' "
                 + "AND relname IN ('hours_approval', 'cbs_reopen_request')", String.class)).as("parked with BPA-71 and BPA-70").isEmpty();

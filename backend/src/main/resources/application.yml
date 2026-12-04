@@ -1,6 +1,11 @@
 spring:
   application:
     name: bpa
+  task:
+    scheduling:
+      pool:
+        # BPA-147 (QA review): the default scheduler has ONE thread; the live stream's task poll and heartbeat share it with the month lock job (00:10) and the daily cost check (06:00)
+        size: 4
   servlet:
     multipart:
       # BPA-12 (ASSUMPTION): an assignment file is small, so a larger upload is refused before it is read.

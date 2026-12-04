@@ -1867,6 +1867,7 @@ paths:
     get:
       tags: [chat]
       operationId: getWorkPackChat
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The messages of a Work Pack's chat thread, oldest first
       description: |
         BPA-147 checkpoint 1. The thread of one Work Pack: every message, oldest first, from `afterSeq` (only messages with a larger `seq`; default 0 is all) in pages of `limit` (1 to 100, default 50).
@@ -1900,6 +1901,7 @@ paths:
     post:
       tags: [chat]
       operationId: sendWorkPackChatMessage
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Send a message to a Work Pack's chat thread
       description: |
         BPA-147 checkpoint 1. Creates the Work Pack's thread on its first message. **Rules (ASSUMPTIONs of the plan):** `body` is plain text of 1 to 2000 characters (counted as characters, not bytes),
@@ -1942,10 +1944,12 @@ paths:
     get:
       tags: [chat]
       operationId: listChatPeople
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The users one may message
       description: |
-        BPA-147 checkpoint 1. Every portal user (`app_user`) except the caller, by username in byte order. **Default (ASSUMPTION, Khitaba to confirm): every authenticated user may be messaged.** A user whose
-        only group is `leadership` is refused every chat path (403, ADR 0005), so a message to that persona is stored but cannot be read until the Product Owner decides otherwise.
+        BPA-147 checkpoint 1. Every portal user (`app_user`) except the caller, by username in byte order. **Default (ASSUMPTION, Khitaba to confirm): every authenticated user may be messaged.** The `leadership`
+        persona is **left out** (checkpoint 5): a user whose only group is `leadership` is refused every chat path (403, ADR 0005), so it cannot be messaged or tagged; a direct message to it or a read of its
+        direct thread is 404 "User not found". ASSUMPTION: its username is its group (09 S22).
       x-assumption: true
       x-assumption-note: who may message whom is not stated by any story (plan question Q1)
       responses:
@@ -1967,6 +1971,7 @@ paths:
     get:
       tags: [chat]
       operationId: getDirectChat
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The caller's direct thread with a user, oldest first
       description: |
         BPA-147 checkpoint 1. Always the thread **between the caller and the named user** (a thread of two other users cannot be asked for): the messages of both directions, oldest first, paged as for a Work
@@ -1997,6 +2002,7 @@ paths:
     post:
       tags: [chat]
       operationId: sendDirectChatMessage
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Send a direct message to a user
       description: |
         BPA-147 checkpoint 1. Creates the thread of the two users on the first message (A to B and B to A are one thread). The text rules, the rate limit and the idempotent `clientRef` are those of a Work Pack
@@ -2036,6 +2042,7 @@ paths:
     get:
       tags: [chat]
       operationId: listChatThreads
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The caller's threads with their last message and unread count, newest first
       description: |
         BPA-147 checkpoint 1. The direct threads the caller is in and the Work Pack threads of the Work Packs the caller may read (ProjectScope), each with a message, newest message first. `unreadCount` is
@@ -2068,6 +2075,7 @@ paths:
     post:
       tags: [chat]
       operationId: markChatThreadRead
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Mark a thread read up to a message
       description: |
         BPA-147 checkpoint 1. Sets the caller's read marker to `upToSeq`, **clamped to the thread's last `seq`**, and **never lowers it**; repeating a call is harmless (204). A direct thread of two other
@@ -2095,6 +2103,7 @@ paths:
     get:
       tags: [bell]
       operationId: getMyBell
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The notification bell of the logged-in user
       description: |
         BPA-147 checkpoint 2. For the session user only (no parameter selects another user): `tasks` is the number of **new tasks** (open tasks of any of the user's groups, of the elements the portal serves,
@@ -2121,6 +2130,7 @@ paths:
     post:
       tags: [bell]
       operationId: markBellTasksSeen
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Mark the new tasks as seen
       description: |
         BPA-147 checkpoint 2. Moves the session user's "tasks seen" moment to now, so `tasks` is zero until a task is created later (opening My tasks, "Mark all as read"). Needs no body (an empty JSON object is
@@ -2138,6 +2148,7 @@ paths:
     get:
       tags: [stream]
       operationId: streamMe
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The live stream of the logged-in user (server-sent events)
       description: |
         BPA-147 checkpoint 2. `text/event-stream`, kept open; not an ordinary JSON operation (the server implements it with an emitter, so it is not generated). Same-origin with the session cookie (a browser's

@@ -1357,6 +1357,8 @@ Three seeded copies the dashboard reads need. All ASSUMPTIONS (decided by Ahsan,
 
 No STAR system (D365 F&O, SAP, FMS, myPeople) holds chat between portal users, and the POC is the only place its users meet. So the three tables are **POC workflow data, discarded at the end of the POC**. The user is the Camunda identity (`app_user.username`, written by the S22 persona sync alone); the Work Pack is the POC's own table. `id uuid` and the four audit columns as every table (§1.2); every foreign key is ON DELETE NO ACTION.
 
+**Keys (QA review of BPA-147, 4 Dec 2026).** Two tables have no `id uuid`, like `app_user` (D63): `chat_read_marker` is keyed by `(thread_id, username)` and `bell_state` by `username` (one row per user), so a surrogate id would carry nothing. Their `audit_log` rows therefore use a generated `record_id` (bell) and the thread id (read marker). **Known limit (POC):** `chat_message.seq` is assigned at insert, not at commit, so two messages sent at the same moment can commit in the opposite order; a viewer that read the later one first would not fetch the earlier one until it reloads the thread. Not handled in the POC.
+
 ### 14.2 Tables
 
 | Table | Column | Type | Null | Constraint | SOR | Note |
@@ -1380,7 +1382,7 @@ One `audit_log` row per business column of a new message (`thread_id`, `sender_u
 
 ### 14.4 Rules the service enforces (ASSUMPTIONS)
 
-- **Access:** a Work Pack thread follows `ProjectScope` (BPA-77): a user with no `user_project` row for the Work Pack's project gets 403 "Project PRJ-142 is not assigned to you". A direct thread is only ever the caller's thread with the named peer; **every authenticated user may be messaged** (default, Khitaba to confirm: plan Q1). A user whose only group is `leadership` is refused by `LeadershipScopeFilter` (ADR 0005) on every chat path, so a message to the `leadership` persona is stored but cannot be read until the Product Owner decides that (plan Q3).
+- **Access:** a Work Pack thread follows `ProjectScope` (BPA-77): a user with no `user_project` row for the Work Pack's project gets 403 "Project PRJ-142 is not assigned to you". A direct thread is only ever the caller's thread with the named peer; **every authenticated user may be messaged** (default, Khitaba to confirm: plan Q1). A user whose only group is `leadership` is refused by `LeadershipScopeFilter` (ADR 0005) on every chat path, so the `leadership` persona is **left out of the people list and cannot be messaged** (checkpoint 5: a direct message to it, or a read of its direct thread, is 404 "User not found"; ASSUMPTION: its username is its group, 09 S22; plan Q3).
 - **Unread:** a user's unread count in a thread is the number of messages by others with `seq` above their marker (no marker is 0). The "first bell use" baseline of the plan arrives with checkpoint 2.
 - **Rate limit:** 30 messages a minute per user (an in-memory sliding window over the injected clock): the 31st is 429 "Too many messages; wait a moment".
 
