@@ -29,6 +29,8 @@ public class ChatService {
 
     static final int MAX_CHARACTERS = 2000;
     static final int PREVIEW_CHARACTERS = 100;
+    /** A user that may not use chat (ADR 0005), so it cannot be messaged or tagged. ASSUMPTION: a persona's username is its group (09 S22, personas.yaml), so this is the leadership persona's username. */
+    static final String LEADERSHIP = "leadership";
     private static final Pattern NUMBER = Pattern.compile("^WP-[0-9]{6}$");
 
     /** One page of a thread: the thread (absent until the first message), the messages oldest first, and whether more follow. */
@@ -96,10 +98,10 @@ public class ChatService {
         return page(chat.directThread(smaller(user, peer), larger(user, peer)).map(ChatThread::id).orElse(null), afterSeq, limit);
     }
 
-    /** Every portal user except the caller, in byte order (ASSUMPTION, plan question Q1: every authenticated user may be messaged). */
+    /** Every portal user except the caller and the leadership persona, in byte order (ASSUMPTION, plan question Q1: every authenticated user may be messaged; leadership may not use chat, CP5). */
     @Transactional(readOnly = true)
     public List<String> people(String user) {
-        return users.all().stream().map(AppUserRepository.AppUser::username).filter(name -> !name.equals(user)).toList();
+        return users.all().stream().map(AppUserRepository.AppUser::username).filter(name -> !name.equals(user) && !LEADERSHIP.equals(name)).toList();
     }
 
     // --- threads and read markers -----------------------------------------------------------------------------------------
@@ -153,7 +155,7 @@ public class ChatService {
         if (user.equals(peer)) {
             throw new ChatRefusal(HttpStatus.BAD_REQUEST, "You cannot message yourself");
         }
-        if (peer == null || !users.exists(peer)) {
+        if (peer == null || LEADERSHIP.equals(peer) || !users.exists(peer)) {
             throw new ChatRefusal(HttpStatus.NOT_FOUND, "User not found");
         }
     }

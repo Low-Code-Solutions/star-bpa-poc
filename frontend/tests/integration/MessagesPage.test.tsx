@@ -56,7 +56,7 @@ const msg = (thread: string, seq: number, sender: string, body: string): Msg => 
   seq,
   sender,
   body,
-  sentAt: `2026-12-04T0${seq}:15:00Z`,
+  sentAt: `2026-12-04T${String(seq % 24).padStart(2, '0')}:15:00Z`,
 });
 const PEOPLE = ['time-method-analyst', 'production-planner', 'production-team', 'supervisor'].map((username) => ({ username }));
 

@@ -22,6 +22,7 @@ export const ICON_PATHS = {
   print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
   calendar: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

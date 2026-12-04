@@ -67,3 +67,4 @@ export type Bell = Schemas['Bell'];
 export type BellItem = Schemas['BellItem'];
 export type ChatMessage = Schemas['ChatMessage'];
 export type ChatMessagePage = Schemas['ChatMessagePage'];
+export type ChatThreadSummary = Schemas['ChatThreadSummary'];

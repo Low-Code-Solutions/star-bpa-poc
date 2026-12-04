@@ -13,10 +13,12 @@ export function Sidebar({
   groups = [],
   onNavigate,
   taskCount = 0,
+  unreadMessages = 0,
 }: {
   groups?: string[];
   onNavigate?: () => void;
   taskCount?: number;
+  unreadMessages?: number;
 }) {
   const { pathname } = useLocation();
   const current = currentKey(pathname);
@@ -37,6 +39,11 @@ export function Sidebar({
               {item.key === 'tasks' && taskCount > 0 ? (
                 <span className="sidebar__badge" aria-label={`${taskCount} open`}>
                   {taskCount}
+                </span>
+              ) : null}
+              {item.key === 'messages' && unreadMessages > 0 ? (
+                <span className="sidebar__badge" aria-label={`${unreadMessages} unread`}>
+                  {unreadMessages}
                 </span>
               ) : null}
             </Link>

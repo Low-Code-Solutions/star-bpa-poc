@@ -128,7 +128,7 @@ function Bell({ api }: { api: Api }) {
   );
 }
 
-/** One line of the list: a task opens My tasks, a Work Pack message opens its Work Pack on the Chat tab; a direct message is plain text until the Messages page exists (checkpoint 5). */
+/** One line of the list: a task opens My tasks, a Work Pack message opens its Work Pack on the Chat tab; a direct message opens its conversation on the Messages page (checkpoint 5). */
 function row(item: BellItem, go: (to: string, state?: unknown) => void) {
   const text =
     item.kind === 'Task'
@@ -150,6 +150,13 @@ function row(item: BellItem, go: (to: string, state?: unknown) => void) {
   if (item.workpackNumber) {
     return (
       <button type="button" className="bell__item" onClick={() => go(`/workpacks/${item.workpackNumber}`, { tab: 'Chat' })}>
+        {body}
+      </button>
+    );
+  }
+  if (item.peer) {
+    return (
+      <button type="button" className="bell__item" onClick={() => go(`/messages/direct/${item.peer}`)}>
         {body}
       </button>
     );
