@@ -2388,3 +2388,124 @@ textarea {
     max-width: none;
   }
 }
+
+/* BPA-147 checkpoint 4: the Chat tab of a Work Pack (the prototype has no chat screen: ASSUMPTION; tokens of the portal) */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat__empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.chat__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.chat__msg {
+  align-self: flex-start;
+  max-width: min(640px, 92%);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.chat__msg--mine {
+  align-self: flex-end;
+  background: var(--primary-tint);
+  border-color: transparent;
+}
+
+.chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--step--1);
+}
+
+.chat__sender {
+  color: var(--text-strong);
+}
+
+.chat__when {
+  color: var(--text-muted);
+}
+
+.chat__body {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.chat__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chat__input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--space-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.chat__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chat__count {
+  margin-right: auto;
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.chat__count--over {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.chat__failure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--danger-text);
+}
+
+.chat__retry {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .chat__msg {
+    max-width: 100%;
+  }
+}
