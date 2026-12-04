@@ -7,7 +7,7 @@ Amended 24 Nov 2026 (BPA-77): the drawing row names `drawing.project_ref` (V8), 
 Amended 25 Nov 2026 (BPA-83): the Epic 2 progress row names progress_period.reopened_by, reopened_at and reopen_reason (POC database).
 Amended 2 Dec 2026 (BPA-139, S1 of BPA-138): three seeded copies added below the Epic 2 rows (project info, activity plan week, yard), each an ASSUMPTION of the BPA-138 plan; Position is `worker.role` (docs/data-model.md corrected).
 Amended 2 Dec 2026 (BPA-122): twelve personas; `leadership` (GM / CFO) added to personas.yaml and `app_user`, both seeded projects (ASSUMPTION), read access to the dashboard only.
-Amended 4 Dec 2026 (BPA-147, V11; **on the decision of the Build Lead, without the Product Owner's approval**): three tables for chat between portal users added to POC-mastered data below (POC database; no STAR system holds chat).
+Amended 4 Dec 2026 (BPA-147, V11; **on the decision of the Build Lead, without the Product Owner's approval**): three tables for chat between portal users and (checkpoint 2) `bell_state` added to POC-mastered data below (POC database; no STAR system holds chat or what a user has seen on the bell).
 Owner: Faraz. Decision references (C, D) are in claude/06-epic1-decisions-draft.md; P1–P4 in claude/11-data-model.md §0.
 Column-level detail (types, constraints, SOR per column) is in claude/11-data-model.md (repo docs/data-model.md, 09 S16).
 
@@ -74,6 +74,7 @@ This matrix labels each **entity**. Column-level labels (including foreign-key c
 | variance_alert | Output of the man-hour and cost variance alerts (FRD-22 §22.10) | Discarded |
 | user_project | Which portal user may see which project (BPA-76 to BPA-79) | Discarded |
 | chat_thread, chat_message, chat_read_marker | Chat between portal users, in a Work Pack thread or directly (BPA-147, data model §14): no STAR system holds it, and the POC is the only place its users meet | Discarded |
+| bell_state | What each portal user has already seen on the notification bell (BPA-147, data model §14.5): the first bell use and the moment tasks were last seen | Discarded |
 
 ## Mocks
 | System | Mock type | Location in repo |

@@ -17,9 +17,9 @@ Sources, in the authority order set by D57:
 
 ## 0. Change log
 
-### v0.9 (4 Dec 2026, BPA-147 checkpoint 1; **built on the decision of the Build Lead (Ahsan, 4 Dec 2026) without the Product Owner's approval**)
+### v0.9 (4 Dec 2026, BPA-147 checkpoints 1 and 2; **built on the decision of the Build Lead (Ahsan, 4 Dec 2026) without the Product Owner's approval**)
 
-Three tables for chat between portal users, delivered as `V11__chat.sql` (§14): `chat_thread`, `chat_message`, `chat_read_marker`. All POC database (no STAR system holds chat; reason in §14.1). The bell's seen-marker comes with checkpoint 2 as its own migration. Every limit is an ASSUMPTION of the plan (`intent/BPA-124-portal-ui-and-navigation/plans/BPA-147.md`); Khitaba and Faraz to confirm.
+Three tables for chat between portal users, delivered as `V11__chat.sql` (§14): `chat_thread`, `chat_message`, `chat_read_marker`. All POC database (no STAR system holds chat; reason in §14.1). The bell's seen-marker `bell_state` follows in checkpoint 2 as `V12__bell.sql` (§14.5). Every limit is an ASSUMPTION of the plan (`intent/BPA-124-portal-ui-and-navigation/plans/BPA-147.md`); Khitaba and Faraz to confirm.
 
 ### v0.8 (2 Dec 2026, BPA-138 / BPA-139)
 
@@ -1383,3 +1383,13 @@ One `audit_log` row per business column of a new message (`thread_id`, `sender_u
 - **Access:** a Work Pack thread follows `ProjectScope` (BPA-77): a user with no `user_project` row for the Work Pack's project gets 403 "Project PRJ-142 is not assigned to you". A direct thread is only ever the caller's thread with the named peer; **every authenticated user may be messaged** (default, Khitaba to confirm: plan Q1). A user whose only group is `leadership` is refused by `LeadershipScopeFilter` (ADR 0005) on every chat path, so a message to the `leadership` persona is stored but cannot be read until the Product Owner decides that (plan Q3).
 - **Unread:** a user's unread count in a thread is the number of messages by others with `seq` above their marker (no marker is 0). The "first bell use" baseline of the plan arrives with checkpoint 2.
 - **Rate limit:** 30 messages a minute per user (an in-memory sliding window over the injected clock): the 31st is 429 "Too many messages; wait a moment".
+
+### 14.5 Bell state (checkpoint 2, delivered as V12)
+
+| Table | Column | Type | Null | Constraint | SOR | Note |
+|---|---|---|---|---|---|---|
+| `bell_state` | `username` | text | NOT NULL | PRIMARY KEY; FK `app_user(username)` | Camunda identity | one row per user, made by the first bell use |
+| | `baseline_at` | timestamptz | NOT NULL | | POC database | the first bell use: a message sent before it, or a task created before it, is not new |
+| | `tasks_seen_at` | timestamptz | NOT NULL | | POC database | new tasks are the open tasks of the user's groups created **strictly after** this; opening My tasks or "Mark all as read" moves it to now |
+
+POC database for the same reason as the chat tables (§14.1): no STAR system holds what a portal user has seen on the bell. Audit: one `audit_log` row per business column when the row is made and when "tasks seen" moves. **What the bell counts (ASSUMPTIONS of the plan):** new tasks (open tasks of any of the user's groups, of the elements the portal serves, read from Camunda with one search per group) plus unread chat messages (by others, above the read markers, sent strictly after `baseline_at`); the drawing-revised notices are not on the bell (decision of the Build Lead, 4 Dec 2026). **Live stream:** nothing is stored; the open streams are held in memory (one backend instance), see `api/openapi.yaml` `GET /api/v1/me/stream`.

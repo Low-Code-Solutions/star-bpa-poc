@@ -1,5 +1,6 @@
 package com.lcs.star.bpa.chat;
 
+import com.lcs.star.bpa.live.ChatMessageSent;
 import com.lcs.star.bpa.persistence.AppUserRepository;
 import com.lcs.star.bpa.persistence.ChatRepository;
 import com.lcs.star.bpa.persistence.ChatRepository.ChatThread;
@@ -12,6 +13,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,14 +45,17 @@ public class ChatService {
     private final AppUserRepository users;
     private final ChatRateLimiter limiter;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public ChatService(ChatRepository chat, ProjectScope scope, WorkPackDetailRepository workpacks, AppUserRepository users, ChatRateLimiter limiter, Clock clock) {
+    public ChatService(ChatRepository chat, ProjectScope scope, WorkPackDetailRepository workpacks, AppUserRepository users, ChatRateLimiter limiter, Clock clock,
+            ApplicationEventPublisher events) {
         this.chat = chat;
         this.scope = scope;
         this.workpacks = workpacks;
         this.users = users;
         this.limiter = limiter;
         this.clock = clock;
+        this.events = events;
     }
 
     // --- Work Pack threads ------------------------------------------------------------------------------------------------
@@ -63,7 +68,7 @@ public class ChatService {
             throw new ChatRefusal(HttpStatus.TOO_MANY_REQUESTS, "Too many messages; wait a moment");
         }
         UUID thread = chat.ensureWorkPackThread(header.id(), user, clock.instant());
-        return chat.send(thread, user, text, clientRef, clock.instant());
+        return announce(chat.send(thread, user, text, clientRef, clock.instant()));
     }
 
     @Transactional(readOnly = true)
@@ -82,7 +87,7 @@ public class ChatService {
             throw new ChatRefusal(HttpStatus.TOO_MANY_REQUESTS, "Too many messages; wait a moment");
         }
         UUID thread = chat.ensureDirectThread(smaller(user, peer), larger(user, peer), user, clock.instant());
-        return chat.send(thread, user, text, clientRef, clock.instant());
+        return announce(chat.send(thread, user, text, clientRef, clock.instant()));
     }
 
     @Transactional(readOnly = true)
@@ -121,6 +126,14 @@ public class ChatService {
             scope.require(user, thread.projectRef());
         }
         chat.markRead(threadId, user, Math.min(upToSeq, chat.lastSeq(threadId)), clock.instant());
+    }
+
+    /** A message that was stored (not a replay of an earlier send) is announced to the open streams after the transaction commits (BPA-147 checkpoint 2). */
+    private Sent announce(Sent sent) {
+        if (sent.created()) {
+            events.publishEvent(new ChatMessageSent(chat.thread(sent.message().threadId()).orElseThrow(), sent.message()));
+        }
+        return sent;
     }
 
     // --- rules ------------------------------------------------------------------------------------------------------------

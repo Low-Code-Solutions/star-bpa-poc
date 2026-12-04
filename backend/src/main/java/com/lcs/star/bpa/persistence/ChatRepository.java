@@ -155,6 +155,48 @@ public class ChatRepository {
                 rs.getTimestamp("sent_at").toInstant(), rs.getString("body"), rs.getInt("unread")), args.toArray());
     }
 
+    /** One unread message of a user, with where it was sent (a Work Pack thread or a direct one) for the bell's list. */
+    public record Unread(UUID threadId, String kind, String workpackNumber, String sender, String body, Instant sentAt) {
+    }
+
+    /** The number of unread messages of the user since the baseline, and the newest {@code limit} of them. */
+    public record UnreadSummary(int count, List<Unread> newest) {
+    }
+
+    /**
+     * The messages BY OTHERS above the user's read marker in the threads the user may read (Direct threads they are in, WorkPack threads of the given projects), sent strictly after
+     * {@code baseline}: the bell's chat count (BPA-147; the baseline is the user's first bell use, so older messages are not new).
+     */
+    public UnreadSummary unreadSince(String username, List<String> projectRefs, Instant baseline, int limit) {
+        List<Object> args = new ArrayList<>();
+        StringBuilder from = new StringBuilder("""
+                FROM bpa.chat_message m
+                JOIN bpa.chat_thread t ON t.id = m.thread_id
+                LEFT JOIN bpa.workpack w ON w.id = t.workpack_id
+                LEFT JOIN bpa.activity a ON a.activity_ref = w.activity_ref
+                LEFT JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref
+                WHERE m.sender_username <> ? AND m.sent_at > ?
+                  AND m.seq > COALESCE((SELECT r.last_read_seq FROM bpa.chat_read_marker r WHERE r.thread_id = t.id AND r.username = ?), 0)
+                  AND ((t.kind = 'Direct' AND (t.user_a = ? OR t.user_b = ?))
+                """);
+        args.add(username);
+        args.add(Timestamp.from(baseline));
+        args.add(username);
+        args.add(username);
+        args.add(username);
+        if (!projectRefs.isEmpty()) {
+            from.append(" OR (t.kind = 'WorkPack' AND b.project_ref IN (").append(String.join(",", Collections.nCopies(projectRefs.size(), "?"))).append("))");
+            args.addAll(projectRefs);
+        }
+        from.append(")");
+        Integer count = jdbc.queryForObject("SELECT count(*) " + from, Integer.class, args.toArray());
+        List<Object> listArgs = new ArrayList<>(args);
+        listArgs.add(limit);
+        List<Unread> newest = jdbc.query("SELECT t.id, t.kind, w.workpack_number, m.sender_username, m.body, m.sent_at " + from + " ORDER BY m.seq DESC LIMIT ?",
+                (rs, n) -> new Unread(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getTimestamp(6).toInstant()), listArgs.toArray());
+        return new UnreadSummary(count == null ? 0 : count, newest);
+    }
+
     // --- read markers -----------------------------------------------------------------------------------------------------
 
     /** Moves the user's marker up to {@code seq}; never lowers it (a lower value changes nothing). */

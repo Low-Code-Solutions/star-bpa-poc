@@ -62,6 +62,10 @@ tags:
     description: The logged-in user's drawing-revision notices (BPA-16; D44)
   - name: chat
     description: Chat between portal users, in a Work Pack thread or directly (BPA-147; built on the decision of the Build Lead, 4 Dec 2026, without the Product Owner's approval)
+  - name: bell
+    description: The notification bell of the portal user, new tasks and unread chat (BPA-147; built on the decision of the Build Lead, 4 Dec 2026, without the Product Owner's approval)
+  - name: stream
+    description: 'The live stream of the portal user (BPA-147), chat messages and new tasks as they happen'
   - name: variance-alerts
     description: The logged-in user's in-system variance alerts (BPA-64; D3)
   - name: progress-periods
@@ -2087,6 +2091,74 @@ paths:
           $ref: '#/components/responses/WorkPackProjectNotAssigned'
         '404':
           $ref: '#/components/responses/ChatNotFound'
+  /api/v1/me/bell:
+    get:
+      tags: [bell]
+      operationId: getMyBell
+      summary: The notification bell of the logged-in user
+      description: |
+        BPA-147 checkpoint 2. For the session user only (no parameter selects another user): `tasks` is the number of **new tasks** (open tasks of any of the user's groups, of the elements the portal serves,
+        created **strictly after** the user's "tasks seen" moment); `messages` the number of **unread chat messages** (by others, above the user's read markers, sent strictly after the user's first bell use);
+        `total` both. `items` are the newest ten of both kinds, newest first. **The first call is the user's first bell use**: tasks and messages from before it are not new. The drawing-revised notices are
+        not on the bell (`GET /api/v1/me/notifications` keeps them). A user whose only group is `leadership` is refused (403, ADR 0005). 503 when the process engine cannot be read (the task side).
+        Built on the Build Lead's decision of 4 Dec 2026 without the Product Owner's approval; the counting rules are ASSUMPTIONs of the plan.
+      x-assumption: true
+      x-assumption-note: chat and the bell are outside the chosen slice; what counts as new is an ASSUMPTION of the BPA-147 plan
+      responses:
+        '200':
+          description: The bell
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bell'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/EngineUnavailable'
+  /api/v1/me/bell/tasks-seen:
+    post:
+      tags: [bell]
+      operationId: markBellTasksSeen
+      summary: Mark the new tasks as seen
+      description: |
+        BPA-147 checkpoint 2. Moves the session user's "tasks seen" moment to now, so `tasks` is zero until a task is created later (opening My tasks, "Mark all as read"). Needs no body (an empty JSON object is
+        fine), and repeating it is harmless (204).
+      x-assumption: true
+      x-assumption-note: the marker is an ASSUMPTION of the BPA-147 plan
+      responses:
+        '204':
+          description: Marked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/me/stream:
+    get:
+      tags: [stream]
+      operationId: streamMe
+      summary: The live stream of the logged-in user (server-sent events)
+      description: |
+        BPA-147 checkpoint 2. `text/event-stream`, kept open; not an ordinary JSON operation (the server implements it with an emitter, so it is not generated). Same-origin with the session cookie (a browser's
+        `EventSource`; it cannot send headers, and a GET needs no CSRF token). **Events:** `chat-message` (id = the message's `seq`; data `{threadId, kind, workpackNumber | peer, seq, sender, sentAt, preview}`: a Work
+        Pack message goes to every connected user who may read that Work Pack (ProjectScope), a direct message to the two users of the thread, the sender's other sessions included) and `task-created` (id = the task
+        key; data `{key, name, elementId, creationDate}`: a task created for one of the user's groups after the stream opened). A comment line every 20 s is the heartbeat. The server **ends each stream after 5 minutes**
+        (a stream's writes do not refresh the session, measured at checkpoint 0) and keeps **at most 3 streams per user** (a newer one closes the oldest); the browser reconnects, and an expired session answers 401. After a
+        reconnect the client reads `GET /api/v1/me/bell` and the open thread again: events are not replayed. A user whose only group is `leadership` is refused (403, ADR 0005).
+      x-assumption: true
+      x-assumption-note: the stream, its event names and its limits are ASSUMPTIONs of the BPA-147 plan (questions Q9 and Q12)
+      responses:
+        '200':
+          description: The stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/v1/me/variance-alerts:
     get:
       tags: [variance-alerts]
@@ -4314,6 +4386,57 @@ components:
           format: int64
           minimum: 0
           description: Read up to this seq; clamped to the thread's last seq, never lowers the marker
+    Bell:
+      type: object
+      description: The notification bell of one user (BPA-147)
+      required: [tasks, messages, total, items]
+      properties:
+        tasks:
+          type: integer
+          minimum: 0
+          description: New tasks (open, of the user's groups, created strictly after "tasks seen")
+        messages:
+          type: integer
+          minimum: 0
+          description: Unread chat messages (by others, sent after the user's first bell use)
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          description: The newest ten of both kinds, newest first
+          items:
+            $ref: '#/components/schemas/BellItem'
+    BellItem:
+      type: object
+      required: [kind, title, at]
+      properties:
+        kind:
+          type: string
+          enum: [Task, Message]
+        title:
+          type: string
+          description: The task name, or the sender of the message
+        text:
+          type: string
+          description: A message's text with line breaks as spaces; absent for a task
+        at:
+          type: string
+          format: date-time
+          description: When the task was created or the message sent
+        key:
+          type: string
+          description: The task key; absent for a message
+        threadId:
+          type: string
+          format: uuid
+          description: The chat thread of a message; absent for a task
+        workpackNumber:
+          type: string
+          description: The Work Pack of the task, or of a Work Pack thread's message; absent otherwise
+        peer:
+          type: string
+          description: The other user of a direct message's thread; absent otherwise
     Notification:
       type: object
       description: |

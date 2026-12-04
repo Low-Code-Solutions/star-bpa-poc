@@ -64,6 +64,14 @@ public class CamundaTaskClient {
     }
 
     /**
+     * Open (CREATED) tasks whose candidate groups include {@code candidateGroup}, of any process (BPA-147: the live task watcher and the bell read what is open for a group with one search;
+     * the call is the one measured on the integration Camunda at checkpoint 0 and read-only on the demo stack).
+     */
+    public List<UserTask> searchOpenOfGroup(String candidateGroup) {
+        return searchAllPages(Map.of("candidateGroup", candidateGroup, "state", "CREATED"));
+    }
+
+    /**
      * Open (CREATED) tasks of one process instance, whatever their candidate groups (BPA-73: the Epic 1 and weekly instances of a Work Pack are known by
      * their key, so they are searched by it, not found among a whole process's tasks).
      */
