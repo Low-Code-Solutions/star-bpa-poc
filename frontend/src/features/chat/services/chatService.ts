@@ -56,3 +56,13 @@ export async function markThreadRead(api: Api, threadId: string, upToSeq: number
     // the thread stays unread
   }
 }
+
+/** GET /api/v1/chat/people: the usernames one may message (every portal user but oneself). An empty list when the call fails: the picker is a convenience, so typing and sending go on without it. */
+export async function getChatPeople(api: Api): Promise<string[]> {
+  try {
+    const { data } = await api.GET('/api/v1/chat/people');
+    return Array.isArray(data) ? data.map((p) => p.username) : [];
+  } catch {
+    return [];
+  }
+}

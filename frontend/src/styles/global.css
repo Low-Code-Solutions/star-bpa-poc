@@ -2509,3 +2509,37 @@ textarea {
     max-width: 100%;
   }
 }
+
+/* BPA-147 checkpoint 4: @ mentions (a picker under the box and a highlight in a shown message; ASSUMPTION: no notification) */
+.chat__people {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.chat__person {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.chat__person--active,
+.chat__person:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+
+.chat__mention {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
