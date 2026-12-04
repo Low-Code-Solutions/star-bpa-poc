@@ -216,11 +216,11 @@ describe('The shell and dark mode (templates; decision of Ahsan, 27 Nov 2026: no
     expect(styles).toMatch(/\.dark\s*\{[^}]*background:\s*#ffffff/i);
   });
 
-  it('the top bar has no search and no Notifications button (no story builds them; Q22 and BPA-132)', async () => {
+  // BPA-147 (Build Lead, 4 Dec 2026): the Notifications bell now exists, so this test no longer says it is absent; the search box is still not built (Q22)
+  it('the top bar has no search box (no story builds it; Q22)', async () => {
     await signedIn();
 
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
   });
 
   it('the menu button opens a drawer on a phone and Close menu closes it', async () => {

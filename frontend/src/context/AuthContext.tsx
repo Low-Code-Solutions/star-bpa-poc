@@ -39,7 +39,12 @@ export function AuthProvider({ api, children }: { api: Api; children: ReactNode 
     setMe(null);
   }, [api, queryClient]);
 
-  const value = useMemo(() => ({ me, loading, login, logout }), [me, loading, login, logout]);
+  const expire = useCallback(() => {
+    queryClient.clear();
+    setMe(null);
+  }, [queryClient]);
+
+  const value = useMemo(() => ({ me, loading, login, logout, expire }), [me, loading, login, logout, expire]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

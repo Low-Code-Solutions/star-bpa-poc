@@ -65,7 +65,8 @@ let posts: Array<{ path: string; body: unknown }> = [];
 let bellGets = 0;
 let threads: unknown[] = [];
 
-function open(group: string, path = '/') {
+function open(group: string, path = '/workpacks') {
+  // the Work Packs page: a quiet page the stub can answer (the Dashboard sections need real figures, which this file does not fake)
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
@@ -78,13 +79,13 @@ function open(group: string, path = '/') {
             .json()
             .catch(() => null),
         });
-        if (p === '/api/v1/me/bell/tasks-seen') bell = bellOf(0, (bell as { messages: number }).messages);
+        if (p === '/api/v1/me/bell/tasks-seen') {
+          const b = bell as { messages: number; items: Array<{ kind: string }> };
+          bell = bellOf(0, b.messages, b.items.filter((i) => i.kind === 'Message') as Item[]);
+        }
         return new Response(null, { status: 204 });
       }
-      if (p === '/api/v1/me')
-        return me401 && FakeEventSource.instances.length > 1
-          ? json(401, { status: 401 })
-          : json(200, { username: group, groups: [group] });
+      if (p === '/api/v1/me') return me401 ? json(401, { status: 401 }) : json(200, { username: group, groups: [group] });
       if (p === '/api/v1/me/bell') {
         bellGets += 1;
         if (bellDelay) await bellDelay;
@@ -141,7 +142,7 @@ describe('BPA-147 the notification bell', () => {
 
   it('BPA147_noBellAndNoStreamForALeadershipOnlyUser', async () => {
     open('leadership');
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
+    await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
     expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
     expect(FakeEventSource.instances).toHaveLength(0);
   });
@@ -451,9 +452,9 @@ describe('BPA-147 the notification bell', () => {
     await waitFor(() => expect(posts.filter((p) => p.path === '/api/v1/me/bell/tasks-seen')).toHaveLength(1));
   });
 
-  it('BPA147_theDashboardDoesNotMarkTasksSeen', async () => {
-    open('project-engineer', '/');
-    await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
+  it('BPA147_aPageThatIsNotMyTasksDoesNotMarkTasksSeen', async () => {
+    open('project-engineer', '/workpacks');
+    await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
     await button();
 
     expect(posts.filter((p) => p.path === '/api/v1/me/bell/tasks-seen')).toHaveLength(0);
