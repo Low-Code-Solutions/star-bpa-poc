@@ -51,6 +51,7 @@ Not chosen: HSE incidents, D365 to FMS batch orchestration, Transport requests, 
 - For Epic 1: data from other systems is seeded POC master data, each row labelled with its real SOR
   (see 03-sor-matrix.md); the Production Team uploads the Worker assignment Excel file in the portal
   (POST /api/v1/assignment-files, D58); drawing revisions arrive through a mock D365 event endpoint
+- Chat between portal users, a notification bell and a live stream (BPA-147, ADR 0018): **added by the Build Lead on 4 Dec 2026, outside the chosen slice and not yet approved by the Product Owner**; POC-mastered data, discarded at the end of the POC
 
 ## Out of scope
 - Changes to D365, SAP, FMS or myPeople

@@ -24,6 +24,7 @@ options considered. Where an ADR and 09 disagree, report it; precedence is in CL
 | [0015](0015-delivery-artifact-chain.md) | Delivery artifact chain: intent → spec → plan → PR | L1 (amended), L14 (replaced) | Accepted |
 | [0016](0016-jira-source-of-truth.md) | Jira as source of truth for requirements | Jira BPA-19; L7, L13, L14 (`.mcp.json`) | Accepted |
 | [0017](0017-frontend-architecture.md) | Frontend architecture | Jira BPA-47; builds on S2, S14, S21 | Accepted |
+| [0018](0018-chat-and-live-push.md) | Chat and live push | Jira BPA-147; no 09 row; builds on S2, S5, S14, S16, S20 | Accepted by the Build Lead; not approved by the Product Owner |
 
 ## Every 09 row and its ADR
 

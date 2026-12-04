@@ -6,7 +6,7 @@ screen, use the `new-task-screen` skill.
 ## Where code goes
 
 - `src/features/<feature>/`: `components/` (PascalCase folder + `index.ts`), `hooks/` (`use*.ts`), `services/`
-  (`*Service.ts`), `<feature>.types.ts`, tests beside the code. Features today: `auth`, `tasks`, `workpacks`, `reference-data`.
+  (`*Service.ts`), `<feature>.types.ts`, tests beside the code. Features today: `auth`, `tasks`, `workpacks`, `reference-data`, `chat` and `live` (BPA-147, ADR 0018).
 - `src/components/common/` and `src/components/layout/`: shared UI only. Create a common component only when code uses it.
 - `src/pages/`: thin pages that compose features. `src/routes/`: `AppRoutes` and `ProtectedRoute`.
 - `src/context/`: auth only. `src/utils/`: helpers, constants, the Asia/Riyadh date helpers. `src/types/api.ts`: names for the

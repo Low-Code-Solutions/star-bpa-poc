@@ -84,7 +84,7 @@ Confirm Work Pack, Create Work Pack, Sign off Work Pack release, Schedule Work P
 | Cards open the next screen; no icon buttons in cards; keyboard; card with nothing behind it | BPA-129 sc.1 to 5 |
 | Section filter pill; Yard Supervisor first; one section only; Clear; no match | BPA-130 sc.1 to 4 |
 | One-page project; no filters; side menu scroll and highlight; section paging; project without live data | BPA-131 sc.1 to 5 (epic BPA-117) |
-| Notifications (bell, page, mark read) | BPA-132, **parked** |
+| Notifications (bell, page, mark read) | BPA-132, **parked**; the bell, chat and the Messages page are BPA-147 (Build Lead, 4 Dec 2026, not approved by the Product Owner) |
 | Worker detail from Manpower; hours split; leave; no hours in my projects | BPA-133 sc.1 to 4 |
 | Work Pack print preview; not scheduled; no cutting sheet | BPA-134 sc.1 to 3 |
 | Book daily hours rows: + and − steps, "Fill 8 h for everyone", over 16 h, leave, 16 h boundary | BPA-135 sc.1 to 5 |
@@ -416,3 +416,5 @@ The rest of section 11.2 is built as written.
   5. *Light by default:* Given I sign in, Then the portal shows in its normal (white) colours and the "Dark mode" button is not pressed; and Given I pressed "Dark mode" and then reload the page, Then the portal shows in its normal colours again (Q23 closed: light by default, dark only on a click, nothing remembered).
 - **BPMN Reference:** none (UI only). **SOR Notes:** none; the choice is not stored anywhere (Q23 closed). **Source Reference:** the top bar of `docs/ui-prototype/03-Personas-all.html` and `02-Leadership-dashboard.html`; decision of Ahsan, 27 Nov 2026; ASSUMPTION: no FRD or U-D names it.
 - **Tests when it starts:** one `BPA<n>_…` test per scenario above; a component test for the button states.
+
+**BPA-147 (chat and the bell; the prototype has no chat screen, so all of this is a proposal: ASSUMPTION).** Top bar: the 40 px "Notifications" bell before Dark mode, with a count pill, a popover of up to ten items ("Mark all as read"), and a full-width sheet at 640 px. Work Pack detail: a last "Chat" tab. Menu: "Messages" after "My tasks" with an unread badge (not for a leadership-only user). Messages page: conversations on the left, the open conversation on the right, one at a time on a phone; "New message" lists the people. ADR 0018.
