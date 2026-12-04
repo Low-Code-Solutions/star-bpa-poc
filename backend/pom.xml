@@ -25,6 +25,9 @@
     <openhtmltopdf.version>1.1.108</openhtmltopdf.version>
     <!-- S18: the Worker assignment file (.xlsx), read in the upload and written by the template and the test AssignmentFileBuilder. Latest release as at 6 Nov 2026. -->
     <poi.version>6.0.0</poi.version>
+    <!-- JUnit tags the default test run leaves out (BPA-147): the spike classes measure timings on a real Camunda and a throwaway nginx, are not scenarios and must not slow or fail CI.
+         Run them with: ./mvnw -Dbpa.excluded-groups=none -Dtest=Bpa147TaskLagSpikeTest test -->
+    <bpa.excluded-groups>spike</bpa.excluded-groups>
   </properties>
 
   <dependencies>
@@ -151,6 +154,13 @@
       </resource>
     </resources>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludedGroups>${bpa.excluded-groups}</excludedGroups>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>

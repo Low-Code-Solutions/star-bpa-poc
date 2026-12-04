@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +16,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -34,7 +38,11 @@ public class CamundaTaskClient {
     private final ObjectMapper json;
 
     public CamundaTaskClient(String restUrl, String username, String password, ObjectMapper json) {
+        // BPA-147 (QA review): a hung engine must not hold a thread for ever (the task watcher polls it every 2 s and the scheduler is shared); ASSUMPTION: 3 s to connect, 15 s to answer
+        ClientHttpRequestFactory factory = ClientHttpRequestFactoryBuilder.detect()
+                .build(HttpClientSettings.defaults().withConnectTimeout(Duration.ofSeconds(3)).withReadTimeout(Duration.ofSeconds(15)));
         this.rest = RestClient.builder()
+                .requestFactory(factory)
                 .baseUrl(restUrl)
                 .defaultHeaders(h -> h.setBasicAuth(username, password, StandardCharsets.UTF_8))
                 .build();
@@ -61,6 +69,14 @@ public class CamundaTaskClient {
      */
     public List<UserTask> searchOpenAnyGroup(String processDefinitionId) {
         return searchAllPages(Map.of("processDefinitionId", processDefinitionId, "state", "CREATED"));
+    }
+
+    /**
+     * Open (CREATED) tasks whose candidate groups include {@code candidateGroup}, of any process (BPA-147: the live task watcher and the bell read what is open for a group with one search;
+     * the call is the one measured on the integration Camunda at checkpoint 0 and read-only on the demo stack).
+     */
+    public List<UserTask> searchOpenOfGroup(String candidateGroup) {
+        return searchAllPages(Map.of("candidateGroup", candidateGroup, "state", "CREATED"));
     }
 
     /**

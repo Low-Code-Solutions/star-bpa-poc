@@ -129,6 +129,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/progress-periods/*/reopen").hasAuthority(PROJECT_MANAGER)
                         // BPA-64: the Cost Controller and the Project Manager read the week's CBS actuals (delta section 7); before the BPA-60 rule below
                         .requestMatchers("/api/v1/progress-periods/*/cbs-actuals").hasAnyAuthority(COST_CONTROLLER, PROJECT_MANAGER)
+                        // BPA-147: the live stream, the bell and chat are any logged-in persona's own (the paths are the session user's); a leadership-only user is refused by LeadershipScopeFilter. Every method, so HEAD cannot skip it.
+                        .requestMatchers("/api/v1/me/stream", "/api/v1/me/bell", "/api/v1/me/bell/**", "/api/v1/chat/**", "/api/v1/workpacks/*/chat", "/api/v1/workpacks/*/chat/**").authenticated()
                         // BPA-65: any logged-in persona may ask for its own variance alerts (the list is the session user's only); a persona with none gets an empty list, not a 403
                         .requestMatchers("/api/v1/me/variance-alerts").authenticated()
                         // BPA-62: the PPC Team and the Cost Controller read the week's Earned man-hours (delta section 7), and (BPA-66) the Project Manager, for the Approve weekly progress screen; before the BPA-60 rule below, which keeps the Cost Controller out of the Work Packs

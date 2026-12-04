@@ -2249,3 +2249,447 @@ textarea {
   font-weight: 600;
   color: #475467;
 }
+
+/* --- The notification bell (BPA-147 checkpoint 3; docs/ui-screen-map.md 11.2: 40 px icon button, popover tokens of the prototype) --------------------------------------------------- */
+
+.bell {
+  position: relative;
+}
+
+.bell__button {
+  position: relative;
+}
+
+.bell__count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #b88a00;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.bell__panel {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 20;
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(31, 42, 48, 0.1);
+}
+
+.bell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 8px;
+}
+
+.bell__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #101828;
+}
+
+.bell__mark {
+  border: 0;
+  background: transparent;
+  color: #1b7a99;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bell__mark:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bell__status {
+  margin: 0;
+  padding: 4px 16px 8px;
+  font-size: 12px;
+  color: #b54708;
+}
+
+.bell__empty {
+  margin: 0;
+  padding: 16px;
+  font-size: 14px;
+  color: #475467;
+}
+
+.bell__list {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.bell__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid #f2f4f7;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bell__item--plain {
+  cursor: default;
+}
+
+.bell__item:hover:not(.bell__item--plain) {
+  background: #f9fafb;
+}
+
+.bell__text {
+  font-size: 14px;
+  color: #1d2939;
+  overflow-wrap: anywhere;
+}
+
+.bell__when {
+  font-size: 12px;
+  color: #475467;
+}
+
+@media (max-width: 640px) {
+  .bell {
+    position: static;
+  }
+
+  .bell__panel {
+    position: fixed;
+    top: 60px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* BPA-147 checkpoint 4: the Chat tab of a Work Pack (the prototype has no chat screen: ASSUMPTION; tokens of the portal) */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chat__empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.chat__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.chat__msg {
+  align-self: flex-start;
+  max-width: min(640px, 92%);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.chat__msg--mine {
+  align-self: flex-end;
+  background: var(--primary-tint);
+  border-color: transparent;
+}
+
+.chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--step--1);
+}
+
+.chat__sender {
+  color: var(--text-strong);
+}
+
+.chat__when {
+  color: var(--text-muted);
+}
+
+.chat__body {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.chat__composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chat__input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--space-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.chat__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.chat__count {
+  margin-right: auto;
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.chat__count--over {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.chat__failure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+  color: var(--danger-text);
+}
+
+.chat__retry {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--primary-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .chat__msg {
+    max-width: 100%;
+  }
+}
+
+/* BPA-147 checkpoint 4: @ mentions (a picker under the box and a highlight in a shown message; ASSUMPTION: no notification) */
+.chat__people {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.chat__person {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.chat__person--active,
+.chat__person:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+
+.chat__mention {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+/* BPA-147 checkpoint 5: the Messages page (the prototype has no chat screen: ASSUMPTION; tokens of the portal) */
+.messages {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.messages__list,
+.messages__pane {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.messages__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.messages__empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.messages__people,
+.messages__rows {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.messages__people {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-1);
+  box-shadow: var(--shadow-popover);
+}
+
+.messages__person {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.messages__person:hover {
+  background: var(--primary-tint);
+  color: var(--primary-dark);
+}
+
+.messages__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.messages__link:hover,
+.messages__link[aria-current='page'] {
+  background: var(--primary-tint);
+}
+
+.messages__title {
+  font-weight: 500;
+  color: var(--text-strong);
+}
+
+.messages__row--unread .messages__title,
+.messages__row--unread .messages__preview {
+  font-weight: 700;
+}
+
+.messages__when {
+  font-size: var(--step--1);
+  color: var(--text-muted);
+}
+
+.messages__preview {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.messages__badge {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.messages__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.messages__heading {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.messages__back {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .messages--thread .messages__list {
+    display: none;
+  }
+  .messages:not(.messages--thread) .messages__pane {
+    display: none;
+  }
+  .messages__pane {
+    padding: var(--space-3);
+  }
+  .messages__back {
+    display: inline;
+  }
+}

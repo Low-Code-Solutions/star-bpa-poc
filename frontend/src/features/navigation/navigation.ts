@@ -19,6 +19,8 @@ const MODULES: Record<ModuleKey, MenuItem> = {
 
 const DASHBOARD: MenuItem = { key: 'home', label: 'Dashboard', to: '/', icon: 'dash' };
 const MY_TASKS: MenuItem = { key: 'tasks', label: 'My tasks', to: '/tasks', icon: 'tasks' };
+/** BPA-147 checkpoint 5: the Messages page (chat), for every persona but a leadership-only one (ADR 0005). Its badge is the unread count of the bell. */
+const MESSAGES: MenuItem = { key: 'messages', label: 'Messages', to: '/messages', icon: 'chat' };
 /** The Leadership label for the tasks item (BPA-126 scenario 2); it scrolls to the Dashboard's Tasks pending section (BPA-127). */
 const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/#tasks-pending', icon: 'tasks' };
 
@@ -60,7 +62,12 @@ export function isLeadership(groups: string[]): boolean {
 /** The menu of a session, in order. */
 export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
-  return isLeadership(groups) ? [DASHBOARD, TASKS_PENDING, ...modules] : [DASHBOARD, MY_TASKS, ...modules];
+  return isLeadership(groups) ? [DASHBOARD, TASKS_PENDING, ...modules] : [DASHBOARD, MY_TASKS, MESSAGES, ...modules];
+}
+
+/** Whether a persona may use chat (the Messages page): every one but a leadership-only user (ADR 0005; the backend's 403 is the real check). */
+export function canUseChat(groups: string[]): boolean {
+  return !isLeadership(groups);
 }
 
 /** Whether a persona has this module (the route guard of the module pages). */
@@ -82,6 +89,9 @@ export function canStartWorkPack(groups: string[]): boolean {
 export function currentKey(pathname: string): string {
   if (pathname === '/tasks') {
     return 'tasks';
+  }
+  if (pathname === '/messages' || pathname.startsWith('/messages/')) {
+    return 'messages';
   }
   for (const m of Object.values(MODULES)) {
     if (pathname === m.to || pathname.startsWith(`${m.to}/`)) {

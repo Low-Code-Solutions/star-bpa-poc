@@ -172,7 +172,17 @@ async function open(path: string, groups: string[], options: Options = {}) {
   return { user };
 }
 
-const MENU = ['Dashboard', 'My tasks', 'Tasks pending', 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'];
+const MENU = [
+  'Dashboard',
+  'My tasks',
+  'Messages',
+  'Tasks pending',
+  'Work Packs',
+  'Time sheets',
+  'Manpower',
+  'Man-hours',
+  'Projects',
+];
 
 /** The labels of the side menu in order (a badge on "My tasks" is ignored). */
 function menuLabels() {
@@ -198,7 +208,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     await open('/', ['supervisor']); // "sv.user"
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
 
-    expect(menuLabels()).toEqual(['Dashboard', 'My tasks', 'Time sheets', 'Manpower', 'Man-hours', 'Projects']);
+    expect(menuLabels()).toEqual(['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects']); // BPA-147 CP5: Messages after My tasks (changed on purpose)
   });
 
   // NOT MET in the running portal: there is no `leadership` user or group in personas.yaml (C9). The stub shows what the menu will be.
@@ -271,17 +281,17 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
 
   it('every persona sees the menu of the table, in order', async () => {
     const TABLE: Record<string, string[]> = {
-      'time-method-analyst': ['Dashboard', 'My tasks', 'Work Packs', 'Man-hours', 'Projects'],
-      'project-engineer': ['Dashboard', 'My tasks', 'Work Packs', 'Projects'],
-      'production-planner': ['Dashboard', 'My tasks', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-      'production-team': ['Dashboard', 'My tasks', 'Work Packs', 'Time sheets', 'Manpower', 'Projects'],
-      'workpack-owner': ['Dashboard', 'My tasks', 'Work Packs', 'Man-hours', 'Projects'],
-      supervisor: ['Dashboard', 'My tasks', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      timekeeper: ['Dashboard', 'My tasks', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'production-supervisor': ['Dashboard', 'My tasks', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'ppc-team': ['Dashboard', 'My tasks', 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'project-manager': ['Dashboard', 'My tasks', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-      'cost-controller': ['Dashboard', 'My tasks', 'Man-hours', 'Projects'],
+      'time-method-analyst': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
+      'project-engineer': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Projects'],
+      'production-planner': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
+      'production-team': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Time sheets', 'Manpower', 'Projects'],
+      'workpack-owner': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
+      supervisor: ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      timekeeper: ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      'production-supervisor': ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      'ppc-team': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      'project-manager': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
+      'cost-controller': ['Dashboard', 'My tasks', 'Messages', 'Man-hours', 'Projects'],
     };
     for (const [group, expected] of Object.entries(TABLE)) {
       await open('/', [group]);

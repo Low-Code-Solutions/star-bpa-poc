@@ -61,3 +61,10 @@ export type DashboardWorkers = Schemas['DashboardWorkers'];
 export type DashboardWorker = Schemas['DashboardWorker'];
 export type DashboardProjects = Schemas['DashboardProjects'];
 export type DashboardProject = Schemas['DashboardProject'];
+
+// BPA-147: the notification bell
+export type Bell = Schemas['Bell'];
+export type BellItem = Schemas['BellItem'];
+export type ChatMessage = Schemas['ChatMessage'];
+export type ChatMessagePage = Schemas['ChatMessagePage'];
+export type ChatThreadSummary = Schemas['ChatThreadSummary'];

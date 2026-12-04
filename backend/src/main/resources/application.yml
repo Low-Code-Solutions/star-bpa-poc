@@ -1,6 +1,11 @@
 spring:
   application:
     name: bpa
+  task:
+    scheduling:
+      pool:
+        # BPA-147 (QA review): the default scheduler has ONE thread; the live stream's task poll and heartbeat share it with the month lock job (00:10) and the daily cost check (06:00)
+        size: 4
   servlet:
     multipart:
       # BPA-12 (ASSUMPTION): an assignment file is small, so a larger upload is refused before it is read.
@@ -80,6 +85,12 @@ bpa:
   alerts:
     # D3: the PCON Manager has no login; both variance alerts go to this address as email (FRD-22 22.10). The address is an ASSUMPTION (synthetic).
     pcon-manager-email: pcon-manager@example.com
+  # BPA-147 (checkpoint 2): the live stream. ASSUMPTIONS of the plan (Q9), measured at checkpoint 0 (the search shows a task about 0.8 s after it is created, worst 1.1 s).
+  stream:
+    poll-ms: 2000 # how often the backend asks Camunda for the open tasks of each group that has an open stream
+    heartbeat-ms: 20000 # a comment on every stream, so a proxy does not cut a quiet one (nginx's default read timeout is 60 s)
+    emitter-timeout-ms: 300000 # every stream ends after 5 minutes (a stream's writes do not refresh the session); the browser reconnects
+    max-per-user: 3 # a newer stream closes the user's oldest
   # Backend task API (09 S14, ADR 0004; BPA-26): the per-task variable allow-lists, keyed by BPMN element ID (brackets keep
   # the key as written). write: the only names a completion may carry (400 otherwise); names from the CompleteTaskRequest
   # description in api/openapi.yaml. read: what GET /api/v1/tasks/{key} returns in `variables`; equal to write for prefill

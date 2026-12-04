@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/common/Button';
+import { WorkPackChat } from '@/features/chat/components/WorkPackChat';
 import { AssignmentFilePanel } from '@/features/assignment-files/components/AssignmentFilePanel';
+import { isLeadership } from '@/features/navigation/navigation';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -18,7 +20,7 @@ import { EMPTY, HistoryTab, HoursSummary, HoursTab, OverviewTab, ProgressTab, Wo
 import { assignmentWord, stageOf } from './stage';
 
 const BASE_TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
-type Tab = (typeof BASE_TABS)[number] | 'Print' | 'Assignment file';
+type Tab = (typeof BASE_TABS)[number] | 'Print' | 'Assignment file' | 'Chat';
 const ASSIGNMENT_GROUP = 'production-team';
 
 /**
@@ -53,6 +55,8 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
     ...BASE_TABS,
     ...(groups.some((g) => PRINT_GROUPS.includes(g)) ? (['Print'] as const) : []),
     ...(groups.includes(ASSIGNMENT_GROUP) ? (['Assignment file'] as const) : []),
+    // BPA-147: the chat of the Work Pack, for every user but a leadership-only one (the backend's 403 is the real check)
+    ...(isLeadership(groups) ? [] : (['Chat'] as const)),
   ];
   const routeState = useLocation().state as { from?: string; tab?: string } | null;
   const [tab, setTab] = useState<Tab>(tabs.find((t) => t === routeState?.tab) ?? 'Overview'); // My tasks opens the detail on a tab (BPA-146)
@@ -168,6 +172,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
                 ) : null}
                 {tab === 'History' ? <HistoryTab api={api} workpackNumber={workpackNumber} /> : null}
                 {tab === 'Print' ? <WorkPackPrintTab api={api} workpackNumber={workpackNumber} /> : null}
+                {tab === 'Chat' ? <WorkPackChat api={api} workpackNumber={workpackNumber} /> : null}
                 {tab === 'Assignment file' ? <AssignmentFilePanel api={api} groups={groups} /> : null}
               </div>
             </div>

@@ -84,7 +84,7 @@ Confirm Work Pack, Create Work Pack, Sign off Work Pack release, Schedule Work P
 | Cards open the next screen; no icon buttons in cards; keyboard; card with nothing behind it | BPA-129 sc.1 to 5 |
 | Section filter pill; Yard Supervisor first; one section only; Clear; no match | BPA-130 sc.1 to 4 |
 | One-page project; no filters; side menu scroll and highlight; section paging; project without live data | BPA-131 sc.1 to 5 (epic BPA-117) |
-| Notifications (bell, page, mark read) | BPA-132, **parked** |
+| Notifications (bell, page, mark read) | BPA-132, **parked**; the bell, chat and the Messages page are BPA-147 (Build Lead, 4 Dec 2026, not approved by the Product Owner) |
 | Worker detail from Manpower; hours split; leave; no hours in my projects | BPA-133 sc.1 to 4 |
 | Work Pack print preview; not scheduled; no cutting sheet | BPA-134 sc.1 to 3 |
 | Book daily hours rows: + and − steps, "Fill 8 h for everyone", over 16 h, leave, 16 h boundary | BPA-135 sc.1 to 5 |
@@ -388,7 +388,7 @@ These are required by the Jira stories and the ADRs; every other difference is a
 5. **The prototype's defects are not copied** (section 9).
 6. **Anything the Jira Gherkin words differently from the prototype follows Jira:** BPA-125 uses "Enter your username", "Enter your password" and "Username or password is incorrect", which are also the prototype's texts, so none differs today.
 7. **Dark mode (decided: yes, 27 Nov) has no Jira story and none will be written (decision of Ahsan, 27 Nov).** It is built in BPA-125's top bar (section 12). **The top-bar search is left out for now** (Q22 closed by Ahsan, 27 Nov: "leave" it, read as left out; no story builds the search): a visible difference from the template, until a story builds it.
-8. **The "Notifications" bell is left out too** (BPA-132 is parked and nothing opens: a dead button is worse than none; added 27 Nov while building BPA-125).
+8. **The "Notifications" bell is built by BPA-147 (checkpoint 3, Build Lead decision of 4 Dec 2026, without the Product Owner's approval).** It was left out on 27 Nov (BPA-132 parked: a dead button is worse than none); it now opens a panel of new tasks and unread chat. It shows a count pill (1 to 9, "9+") where the prototype has a dot. The prototype's Notifications page and drawing-revised notices are still not built (BPA-132 stays parked).
 9. **"Logout" stays visible on a phone.** The template hides the top-bar Logout at 640 px or less and its drawer has none, so a phone user could not sign out; BPA-125 scenario 5 needs it.
 10. **Sidebar (updated by BPA-126, 30 Nov):** the menu is now the U-D87 menu per persona (see Menus above); the template menu search is not built. The logo "STAR" and the persona are in the sidebar column, as in the template.
 11. **The Dashboard sub-title** is built as the template writes it, "<Role> · <Department> · <n> assigned projects" (n from `GET /api/v1/me/projects`; omitted while that is not answered), including the template's plural "1 assigned projects".
@@ -416,3 +416,5 @@ The rest of section 11.2 is built as written.
   5. *Light by default:* Given I sign in, Then the portal shows in its normal (white) colours and the "Dark mode" button is not pressed; and Given I pressed "Dark mode" and then reload the page, Then the portal shows in its normal colours again (Q23 closed: light by default, dark only on a click, nothing remembered).
 - **BPMN Reference:** none (UI only). **SOR Notes:** none; the choice is not stored anywhere (Q23 closed). **Source Reference:** the top bar of `docs/ui-prototype/03-Personas-all.html` and `02-Leadership-dashboard.html`; decision of Ahsan, 27 Nov 2026; ASSUMPTION: no FRD or U-D names it.
 - **Tests when it starts:** one `BPA<n>_…` test per scenario above; a component test for the button states.
+
+**BPA-147 (chat and the bell; the prototype has no chat screen, so all of this is a proposal: ASSUMPTION).** Top bar: the 40 px "Notifications" bell before Dark mode, with a count pill, a popover of up to ten items ("Mark all as read"), and a full-width sheet at 640 px. Work Pack detail: a last "Chat" tab. Menu: "Messages" after "My tasks" with an unread badge (not for a leadership-only user). Messages page: conversations on the left, the open conversation on the right, one at a time on a phone; "New message" lists the people. ADR 0018.

@@ -186,7 +186,14 @@ describe('BPA-146 the Work Pack detail matches the prototype', () => {
   it('BPA146_theStoriesTabsAndHistoryStay', async () => {
     open();
     await screen.findByRole('region', { name: 'Work Pack summary' });
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Overview', 'Workers', 'Hours', 'Progress', 'History']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Overview',
+      'Workers',
+      'Hours',
+      'Progress',
+      'History',
+      'Chat',
+    ]); // BPA-147 checkpoint 4 added the Chat tab (changed on purpose, Build Lead decision 4 Dec 2026)
   });
 });
 

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { MainLayout } from '@/layouts/MainLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ManhoursPage } from '@/pages/ManhoursPage';
+import { MessagesPage } from '@/pages/MessagesPage';
 import { ManpowerPage } from '@/pages/ManpowerPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
@@ -29,6 +30,11 @@ export function AppRoutes({ api }: { api: Api }) {
         <Route element={<MainLayout api={api} />}>
           <Route index element={<DashboardPage api={api} />} />
           <Route path="tasks" element={<MyTasksPage api={api} />} />
+          <Route element={<ModuleRoute chat />}>
+            <Route path="messages" element={<MessagesPage api={api} />} />
+            <Route path="messages/direct/:peer" element={<MessagesPage api={api} />} />
+            <Route path="messages/workpacks/:workpackNumber" element={<MessagesPage api={api} />} />
+          </Route>
           <Route path="workpacks" element={<WorkPacksPage api={api} />} />
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />

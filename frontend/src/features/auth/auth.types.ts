@@ -10,4 +10,6 @@ export type AuthState = {
   loading: boolean;
   login: (username: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
+  /** The session is already gone (a 401 found out by the live stream): forget the user and the cached data without calling the server (BPA-147). */
+  expire: () => void;
 };

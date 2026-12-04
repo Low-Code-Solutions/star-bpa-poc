@@ -17,6 +17,10 @@ Sources, in the authority order set by D57:
 
 ## 0. Change log
 
+### v0.9 (4 Dec 2026, BPA-147 checkpoints 1 and 2; **built on the decision of the Build Lead (Ahsan, 4 Dec 2026) without the Product Owner's approval**)
+
+Three tables for chat between portal users, delivered as `V11__chat.sql` (§14): `chat_thread`, `chat_message`, `chat_read_marker`. All POC database (no STAR system holds chat; reason in §14.1). The bell's seen-marker `bell_state` follows in checkpoint 2 as `V12__bell.sql` (§14.5). Every limit is an ASSUMPTION of the plan (`intent/BPA-124-portal-ui-and-navigation/plans/BPA-147.md`); Khitaba and Faraz to confirm.
+
 ### v0.8 (2 Dec 2026, BPA-138 / BPA-139)
 
 Three tables for the live dashboard, delivered as `V10__dashboard_sources.sql` (§13.8): `project_info`, `activity_plan_week`, `yard`. Each is a seeded copy labelled with its source system (ASSUMPTIONS decided by Ahsan, 2 Dec 2026; Khitaba and Faraz to confirm). **Position is `worker.role`, not `designation`** (the seed and the templates show the trade, "Welder"; `designation` holds the grade): §13.1A corrected. No change to an existing table. A demo seed (`backend/src/main/resources/db/demo`, profiles `local` and `showcase` only) fills the POC-owned tables with synthetic rows (Work Packs WP-900001 to WP-900032).
@@ -1344,3 +1348,50 @@ Three seeded copies the dashboard reads need. All ASSUMPTIONS (decided by Ahsan,
 | | `supervisor_name` | text | NOT NULL | | myPeople (ASSUMPTION) | the time sheet's Yard Supervisor is the supervisor of its Worker's yard |
 
 **Demo seed (profiles `local` and `showcase` only).** `db/demo/R__seed_reference_data_demo_dashboard.sql`: 22 Work Packs for PRJ-139 and 10 for PRJ-140 in all four statuses (WP-900001 to WP-900032; fake Camunda keys from 9e12, so no process), the 12 seeded Workers assigned across the Assigned ones, about 330 time sheet lines over work dates 26 Oct to 19 Nov 2026 in every status with submission and decision history, progress periods 29 Oct, 5 Nov and 12 Nov Locked and 19 Nov open with `activity_progress` computed by the EarnedManhoursService formula, CBS forecasts and costs (no man-hour snapshot and no `hours_month_lock` row: the nightly month lock job writes both), more `worker_leave`, two more agency Workers, a third project PRJ-142 ("Planned", no Work Pack) and the rows of the three tables above. Idempotent (`ON CONFLICT DO NOTHING` or `WHERE NOT EXISTS`); `created_by` is `seed-demo`.
+
+---
+
+## 14. Chat (v0.9, delivered as V11; BPA-147 checkpoint 1)
+
+### 14.1 Why the POC database (S17)
+
+No STAR system (D365 F&O, SAP, FMS, myPeople) holds chat between portal users, and the POC is the only place its users meet. So the three tables are **POC workflow data, discarded at the end of the POC**. The user is the Camunda identity (`app_user.username`, written by the S22 persona sync alone); the Work Pack is the POC's own table. `id uuid` and the four audit columns as every table (§1.2); every foreign key is ON DELETE NO ACTION.
+
+**Keys (QA review of BPA-147, 4 Dec 2026).** Two tables have no `id uuid`, like `app_user` (D63): `chat_read_marker` is keyed by `(thread_id, username)` and `bell_state` by `username` (one row per user), so a surrogate id would carry nothing. Their `audit_log` rows therefore use a generated `record_id` (bell) and the thread id (read marker). **Known limit (POC):** `chat_message.seq` is assigned at insert, not at commit, so two messages sent at the same moment can commit in the opposite order; a viewer that read the later one first would not fetch the earlier one until it reloads the thread. Not handled in the POC.
+
+### 14.2 Tables
+
+| Table | Column | Type | Null | Constraint | SOR | Note |
+|---|---|---|---|---|---|---|
+| `chat_thread` | `kind` | text | NOT NULL | CHECK in (`WorkPack`, `Direct`) | POC database | a thread is created by its first message |
+| | `workpack_id` | uuid | NULL | FK `workpack(id)`; UNIQUE where kind = WorkPack | POC database | WorkPack threads only: one thread per Work Pack |
+| | `user_a`, `user_b` | text | NULL | FK `app_user(username)`; `user_a < user_b` in byte order; UNIQUE pair where kind = Direct | Camunda identity | Direct threads only: so A to B and B to A are one thread |
+| | | | | CHECK `chat_thread_shape` | | a WorkPack thread has the Work Pack and no users; a Direct thread has two users and no Work Pack |
+| `chat_message` | `seq` | bigint | NOT NULL | GENERATED ALWAYS AS IDENTITY; UNIQUE | POC database | one global order; the id of an event on the live stream (checkpoint 2) |
+| | `thread_id` | uuid | NOT NULL | FK `chat_thread(id)`; index (`thread_id`, `seq`) | POC database | |
+| | `sender_username` | text | NOT NULL | FK `app_user(username)` | Camunda identity | |
+| | `body` | text | NOT NULL | CHECK `chat_message_body`: 1 to 2000 characters, at least one non-blank character, no control character except tab, line feed and carriage return | POC database | **plain text, stored and shown verbatim, never as HTML** (ASSUMPTION) |
+| | `client_ref` | uuid | NULL | UNIQUE (`sender_username`, `client_ref`) where not null | POC database | the sender's own id: an idempotent send (S7) |
+| | `sent_at` | timestamptz | NOT NULL | | POC database | from the injected `Clock` (S9) |
+| `chat_read_marker` | `thread_id`, `username` | uuid, text | NOT NULL | PRIMARY KEY (both); FK `chat_thread(id)`, `app_user(username)` | POC database, Camunda identity | |
+| | `last_read_seq` | bigint | NOT NULL | CHECK >= 0 | POC database | the user has read the thread up to this `seq`; it only ever grows and is clamped to the thread's last `seq` |
+
+### 14.3 Audit (D64)
+
+One `audit_log` row per business column of a new message (`thread_id`, `sender_username`, `client_ref` when given, `sent_at`), by the sender. **The body is not copied into the audit log** (ASSUMPTION, plan question Q6): the table itself is the record.
+
+### 14.4 Rules the service enforces (ASSUMPTIONS)
+
+- **Access:** a Work Pack thread follows `ProjectScope` (BPA-77): a user with no `user_project` row for the Work Pack's project gets 403 "Project PRJ-142 is not assigned to you". A direct thread is only ever the caller's thread with the named peer; **every authenticated user may be messaged** (default, Khitaba to confirm: plan Q1). A user whose only group is `leadership` is refused by `LeadershipScopeFilter` (ADR 0005) on every chat path, so the `leadership` persona is **left out of the people list and cannot be messaged** (checkpoint 5: a direct message to it, or a read of its direct thread, is 404 "User not found"; ASSUMPTION: its username is its group, 09 S22; plan Q3).
+- **Unread:** a user's unread count in a thread is the number of messages by others with `seq` above their marker (no marker is 0). The "first bell use" baseline of the plan arrives with checkpoint 2.
+- **Rate limit:** 30 messages a minute per user (an in-memory sliding window over the injected clock): the 31st is 429 "Too many messages; wait a moment".
+
+### 14.5 Bell state (checkpoint 2, delivered as V12)
+
+| Table | Column | Type | Null | Constraint | SOR | Note |
+|---|---|---|---|---|---|---|
+| `bell_state` | `username` | text | NOT NULL | PRIMARY KEY; FK `app_user(username)` | Camunda identity | one row per user, made by the first bell use |
+| | `baseline_at` | timestamptz | NOT NULL | | POC database | the first bell use: a message sent before it, or a task created before it, is not new |
+| | `tasks_seen_at` | timestamptz | NOT NULL | | POC database | new tasks are the open tasks of the user's groups created **strictly after** this; opening My tasks or "Mark all as read" moves it to now |
+
+POC database for the same reason as the chat tables (§14.1): no STAR system holds what a portal user has seen on the bell. Audit: one `audit_log` row per business column when the row is made and when "tasks seen" moves. **What the bell counts (ASSUMPTIONS of the plan):** new tasks (open tasks of any of the user's groups, of the elements the portal serves, read from Camunda with one search per group) plus unread chat messages (by others, above the read markers, sent strictly after `baseline_at`); the drawing-revised notices are not on the bell (decision of the Build Lead, 4 Dec 2026). **Live stream:** nothing is stored; the open streams are held in memory (one backend instance), see `api/openapi.yaml` `GET /api/v1/me/stream`.

@@ -3,10 +3,12 @@ import { Outlet } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
+import { StreamProvider } from '@/features/live';
+import { useBell } from '@/features/live/hooks/useBell';
 import { DashboardFiltersProvider } from '@/features/dashboard/DashboardFilters';
 import { SectionFiltersProvider } from '@/features/dashboard/sectionFilters';
 import { TrailProvider } from '@/features/navigation/TrailContext';
-import { isLeadership } from '@/features/navigation/navigation';
+import { canUseChat, isLeadership } from '@/features/navigation/navigation';
 import { SectionMenuProvider } from '@/features/navigation/SectionMenu';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import type { Api } from '@/services/apiClient';
@@ -25,6 +27,8 @@ export function MainLayout({ api }: { api: Api }) {
   const groups = me?.groups ?? [];
   const taskCount = useTasks(api, !isLeadership(groups)).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list; none for leadership (BPA-122: 403)
 
+  const unreadMessages = useBell(api, canUseChat(groups)).data?.messages ?? 0; // the badge of the Messages item (BPA-147): the unread chat of the bell, the same query
+
   // Escape closes the phone drawer (QA review of BPA-125).
   useEffect(() => {
     if (!drawer) {
@@ -40,48 +44,55 @@ export function MainLayout({ api }: { api: Api }) {
   }, [drawer]);
 
   return (
-    <TrailProvider>
-      <SectionMenuProvider>
-        <div className={dark ? 'shell dark' : 'shell'}>
-          <div className="shell__side">
-            <div className="shell__logo hfont">STAR</div>
-            <Sidebar groups={groups} taskCount={taskCount} />
-            {persona ? (
-              <div className="shell__persona">
-                <span className="shell__avatar" aria-hidden="true">
-                  {persona.initials}
-                </span>
-                <span>{persona.name}</span>
+    <StreamProvider api={api} enabled={!!me && !isLeadership(groups)}>
+      <TrailProvider>
+        <SectionMenuProvider>
+          <div className={dark ? 'shell dark' : 'shell'}>
+            <div className="shell__side">
+              <div className="shell__logo hfont">STAR</div>
+              <Sidebar groups={groups} taskCount={taskCount} unreadMessages={unreadMessages} />
+              {persona ? (
+                <div className="shell__persona">
+                  <span className="shell__avatar" aria-hidden="true">
+                    {persona.initials}
+                  </span>
+                  <span>{persona.name}</span>
+                </div>
+              ) : null}
+            </div>
+            <div className="shell__col">
+              <TopBar api={api} dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
+              <main className="shell__main">
+                {/* BPA-130: the date range, the project selection and the section filters live here, so they survive moving between screens in the session (and go on a reload or a logout) */}
+                <DashboardFiltersProvider api={api}>
+                  <SectionFiltersProvider>
+                    <Outlet />
+                  </SectionFiltersProvider>
+                </DashboardFiltersProvider>
+              </main>
+            </div>
+            {drawer ? (
+              <div className="drawer">
+                <div className="drawer__panel">
+                  <div className="drawer__head">
+                    <span className="hfont drawer__logo">STAR</span>
+                    <button type="button" className="drawer__close" onClick={() => setDrawer(false)} aria-label="Close menu">
+                      ×
+                    </button>
+                  </div>
+                  <Sidebar
+                    groups={groups}
+                    taskCount={taskCount}
+                    unreadMessages={unreadMessages}
+                    onNavigate={() => setDrawer(false)}
+                  />
+                </div>
+                <button type="button" className="drawer__shade" onClick={() => setDrawer(false)} aria-label="Close menu" />
               </div>
             ) : null}
           </div>
-          <div className="shell__col">
-            <TopBar dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
-            <main className="shell__main">
-              {/* BPA-130: the date range, the project selection and the section filters live here, so they survive moving between screens in the session (and go on a reload or a logout) */}
-              <DashboardFiltersProvider api={api}>
-                <SectionFiltersProvider>
-                  <Outlet />
-                </SectionFiltersProvider>
-              </DashboardFiltersProvider>
-            </main>
-          </div>
-          {drawer ? (
-            <div className="drawer">
-              <div className="drawer__panel">
-                <div className="drawer__head">
-                  <span className="hfont drawer__logo">STAR</span>
-                  <button type="button" className="drawer__close" onClick={() => setDrawer(false)} aria-label="Close menu">
-                    ×
-                  </button>
-                </div>
-                <Sidebar groups={groups} taskCount={taskCount} onNavigate={() => setDrawer(false)} />
-              </div>
-              <button type="button" className="drawer__shade" onClick={() => setDrawer(false)} aria-label="Close menu" />
-            </div>
-          ) : null}
-        </div>
-      </SectionMenuProvider>
-    </TrailProvider>
+        </SectionMenuProvider>
+      </TrailProvider>
+    </StreamProvider>
   );
 }

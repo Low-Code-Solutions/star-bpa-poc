@@ -1,5 +1,9 @@
+import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { markTasksSeen } from '@/features/live';
+import { isLeadership } from '@/features/navigation/navigation';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAssignmentFileEntries } from '@/features/assignment-files';
 import { TaskList } from '@/features/tasks';
@@ -16,6 +20,15 @@ export function MyTasksPage({ api }: { api: Api }) {
   const { me } = useAuth();
   const query = useTasks(api);
   useTrail([{ label: 'My tasks', to: '/tasks' }]);
+  // BPA-147: opening My tasks marks the new tasks of the bell as seen, once (the bell is read again after it)
+  const queryClient = useQueryClient();
+  const marked = useRef(false);
+  useEffect(() => {
+    if (me && !isLeadership(me.groups) && !marked.current) {
+      marked.current = true;
+      void markTasksSeen(api).then(() => queryClient.invalidateQueries({ queryKey: ['bell'] }));
+    }
+  }, [api, me, queryClient]);
   // BPA-137: no count while the list loads or after it failed (never "0 open" for a list that was not read).
   const tasks = query.isError ? undefined : query.data;
   // BPA-146: the Production Team's Work Packs that wait for an assignment file are rows of the table, so they count as open, and an overdue one as waiting

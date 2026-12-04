@@ -106,6 +106,18 @@ public final class TestBrowser {
         }
     }
 
+    /** BPA-147 spike: a GET whose body is read as it arrives (text/event-stream); the call returns when the headers have arrived. */
+    public HttpResponse<java.io.InputStream> openStream(String path) {
+        try {
+            return http.send(HttpRequest.newBuilder(URI.create(base + path)).header("Accept", "text/event-stream").GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** HEAD, to check that a rule on a path holds for every method (BPA-10 review). */
     public HttpResponse<Void> head(String path) {
         try {
