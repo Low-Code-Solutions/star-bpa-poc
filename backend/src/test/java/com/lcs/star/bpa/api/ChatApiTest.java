@@ -511,6 +511,25 @@ class ChatApiTest {
         assertThat(names).isSorted();
     }
 
+    @Test
+    void BPA147_aLeadershipOnlyUserIsNotInThePeopleList() {
+        // CP5 (Build Lead, 4 Dec 2026): leadership may not use chat (ADR 0005), so nobody can message or tag it: ASSUMPTION that its username is its group (09 S22)
+        JsonNode people = json(as(A).get("/api/v1/chat/people"));
+
+        List<String> names = new ArrayList<>();
+        people.forEach(p -> names.add(p.path("username").asText()));
+        assertThat(names).doesNotContain(LEAD);
+    }
+
+    @Test
+    void BPA147_aDirectMessageToALeadershipOnlyUserIsNotFoundAndNothingIsStored() {
+        TestBrowser a = as(A);
+
+        assertProblem(sendDirect(a, LEAD, "Can you read this?"), 404, "User not found");
+        assertProblem(a.get("/api/v1/chat/direct/" + LEAD), 404, "User not found");
+        assertThat(json(a.get("/api/v1/chat/threads"))).isEmpty();
+    }
+
     // --- threads, unread and mark read -------------------------------------------------------------------------------------
 
     @Test
