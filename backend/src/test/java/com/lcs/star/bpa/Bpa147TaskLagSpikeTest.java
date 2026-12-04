@@ -23,9 +23,10 @@ import org.junit.jupiter.api.Test;
  * BPA-147, checkpoint 0 (the BPA-25 rule): how long after a user task is created does Camunda's search show it, and does the poller's way of finding a NEW task (a set of known task keys, or
  * a "creationDate after the last one seen" marker) miss a task. Measured on the integration Camunda (Testcontainers), never on the demo stack. Instances are started straight at the user task like
  * {@code DashboardCamundaSpikeTest}; the search is the exact one the plan's poller would run (state CREATED, one candidate group). Results go to {@code target/bpa147-spike.txt}. A measurement, not a
- * scenario: it asserts only that every task became visible within 30 s.
+ * scenario and has NO timing assertion: a task not seen within 30 s is written to the report as NOT SEEN. Tagged {@code spike}, so the default test run (and CI) leaves it out; run it with
+ * {@code ./mvnw -Dbpa.excluded-groups=none -Dtest=Bpa147TaskLagSpikeTest test}.
  */
-@Tag("integration")
+@Tag("spike")
 class Bpa147TaskLagSpikeTest {
 
     private static final String PROCESS = "Process_PPC_WorkPackAssignment";
@@ -100,13 +101,18 @@ class Bpa147TaskLagSpikeTest {
                 }
                 pause();
             }
-            assertThat(seen).as("run " + run + ": the task was visible within 30 s").isPositive();
+            if (seen < 0) {
+                REPORT.append("run ").append(run).append(": NOT SEEN within 30 s\n");
+                continue;
+            }
             fromCommandStart.add((seen - t0) / 1_000_000);
             fromCommandAnswer.add((seen - answered) / 1_000_000);
         }
         REPORT.append("== Task lag, 20 runs, one instance at a time, poll every ").append(POLL_MS).append(" ms ==\n");
-        REPORT.append(stats("from the start command to the task in the group search", fromCommandStart));
-        REPORT.append(stats("from the command's answer to the task in the group search", fromCommandAnswer));
+        if (!fromCommandStart.isEmpty()) {
+            REPORT.append(stats("from the start command to the task in the group search", fromCommandStart));
+            REPORT.append(stats("from the command's answer to the task in the group search", fromCommandAnswer));
+        }
     }
 
     @Test

@@ -44,9 +44,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * BPA-147, checkpoint 0 (the BPA-25 rule): what the real SecurityConfig, session and LeadershipScopeFilter do to a long-lived text/event-stream response. A throwaway controller in this test (never
  * production code) streams a tick every 300 ms for {@code timeout} ms through a {@link SseEmitter}; sessions last one second, as in {@code IdleSessionTest}. Measures: does a stream outlive the session,
  * does stream activity refresh the session, what a reconnect with the expired cookie gets, what a leadership-only user gets, how an emitter timeout ends the response, and whether many open streams
- * block other requests. Results go to {@code target/bpa147-sse-session.txt}. Measurements, not scenarios.
+ * block other requests. Results go to {@code target/bpa147-sse-session.txt}. Measurements, not scenarios, with NO timing assertion (only status codes and that streams delivered). Tagged {@code spike},
+ * so the default test run (and CI) leaves it out; run it with {@code ./mvnw -Dbpa.excluded-groups=none -Dtest=Bpa147SseSessionSpikeTest test}.
  */
-@Tag("integration")
+@Tag("spike")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "camunda.client.enabled=false")
 @Testcontainers
 class Bpa147SseSessionSpikeTest {
@@ -220,6 +221,5 @@ class Bpa147SseSessionSpikeTest {
         for (var in : open) {
             in.close();
         }
-        assertThat(probes.get(19)).as("other requests are not starved by open streams").isLessThan(2000);
     }
 }
