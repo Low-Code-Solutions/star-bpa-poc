@@ -252,7 +252,8 @@ describe('BPA-147 the notification bell', () => {
     expect(window.location.pathname).toBe('/workpacks/WP-000457');
   });
 
-  it('BPA147_aDirectMessageItemIsNotAButtonYetBecauseTheMessagesPageComesWithCheckpoint5', async () => {
+  // CP5 (changed on purpose): until the Messages page existed a direct-message item was plain text; now it opens that conversation
+  it('BPA147_aDirectMessageItemOpensThatConversationOnTheMessagesPage', async () => {
     bell = bellOf(0, 1, [
       {
         kind: 'Message',
@@ -265,10 +266,10 @@ describe('BPA-147 the notification bell', () => {
     ]);
     const { user } = open('project-engineer');
     await user.click(await button());
-    const dialog = await screen.findByRole('dialog', { name: 'Notifications' });
+    await user.click(await screen.findByRole('button', { name: /Supervisor: Can you call me/ }));
 
-    expect(await within(dialog).findByText(/Supervisor: Can you call me\?/)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: /Supervisor: Can you call me/ })).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/messages/direct/supervisor');
+    expect(screen.queryByRole('dialog', { name: 'Notifications' })).not.toBeInTheDocument();
   });
 
   it('BPA147_anEmptyBellSaysYouAreAllCaughtUp', async () => {
