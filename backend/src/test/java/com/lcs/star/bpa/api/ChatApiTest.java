@@ -109,9 +109,14 @@ class ChatApiTest {
         }
     }
 
+    /** Each test starts an hour after the one before, so the in-memory rate limit of one test never counts against the next (the windows live as long as the application context). */
+    static int run;
+    Instant start;
+
     @BeforeEach
     void background() {
-        clock.set(T0);
+        start = T0.plusSeconds(3600L * run++);
+        clock.set(start);
         jdbc.update("DELETE FROM bpa.chat_read_marker");
         jdbc.update("DELETE FROM bpa.chat_message");
         jdbc.update("DELETE FROM bpa.chat_thread");
@@ -201,7 +206,7 @@ class ChatApiTest {
         JsonNode message = json(response);
         assertThat(message.path("sender").asText()).isEqualTo(A);
         assertThat(message.path("body").asText()).isEqualTo("Drawing DWG-118 is ready");
-        assertThat(message.path("sentAt").asText()).as("the injected clock").isEqualTo("2026-10-21T06:00:00Z");
+        assertThat(message.path("sentAt").asText()).as("the injected clock").isEqualTo(start.toString());
         assertThat(message.path("seq").asLong()).isPositive();
         assertThat(message.path("id").asText()).isNotBlank();
         assertThat(message.path("threadId").asText()).isNotBlank();
@@ -325,7 +330,7 @@ class ChatApiTest {
         assertProblem(sendToWorkPack(browser, MINE, "message 31"), 429, "Too many messages; wait a moment");
         assertThat(count("chat_message")).isEqualTo(30);
 
-        clock.set(T0.plusSeconds(61));
+        clock.set(start.plusSeconds(61));
         assertThat(sendToWorkPack(browser, MINE, "message 32").statusCode()).as("the window has moved on").isEqualTo(201);
     }
 

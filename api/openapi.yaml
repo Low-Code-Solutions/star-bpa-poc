@@ -60,6 +60,8 @@ tags:
     description: POC trigger standing in for a D365 Document Control event (BPA-16; S20, S28; 07 §10)
   - name: notifications
     description: The logged-in user's drawing-revision notices (BPA-16; D44)
+  - name: chat
+    description: Chat between portal users, in a Work Pack thread or directly (BPA-147; built on the decision of the Build Lead, 4 Dec 2026, without the Product Owner's approval)
   - name: variance-alerts
     description: The logged-in user's in-system variance alerts (BPA-64; D3)
   - name: progress-periods
@@ -1855,6 +1857,236 @@ paths:
                   $ref: '#/components/schemas/Notification'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/workpacks/{workpackNumber}/chat:
+    parameters:
+      - $ref: '#/components/parameters/WorkpackNumberPath'
+    get:
+      tags: [chat]
+      operationId: getWorkPackChat
+      summary: The messages of a Work Pack's chat thread, oldest first
+      description: |
+        BPA-147 checkpoint 1. The thread of one Work Pack: every message, oldest first, from `afterSeq` (only messages with a larger `seq`; default 0 is all) in pages of `limit` (1 to 100, default 50).
+        `hasMore` says whether more messages follow. A Work Pack that has no message yet has an empty page and **no `threadId`** (the thread is created by its first message; reading creates nothing).
+        Access is ProjectScope (BPA-77): a Work Pack of a project the user has no `user_project` row for is **403** with BPA-77's text, a number that does not exist is 404, a number that is not
+        WP-###### is 400. A user whose only group is `leadership` is refused by LeadershipScopeFilter (403, ADR 0005). Messages are plain text.
+        Built on the Build Lead's decision of 4 Dec 2026 without the Product Owner's approval; the paging and the texts are ASSUMPTIONs.
+      x-assumption: true
+      x-assumption-note: chat is outside the chosen slice; the limits, the paging and every text are ASSUMPTIONs of the BPA-147 plan
+      parameters:
+        - $ref: '#/components/parameters/ChatAfterSeq'
+        - $ref: '#/components/parameters/ChatLimit'
+      responses:
+        '200':
+          description: One page of the thread
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessagePage'
+        '400':
+          $ref: '#/components/responses/ChatInvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WorkPackProjectNotAssigned'
+        '404':
+          $ref: '#/components/responses/WorkPackNotFound'
+  /api/v1/workpacks/{workpackNumber}/chat/messages:
+    parameters:
+      - $ref: '#/components/parameters/WorkpackNumberPath'
+    post:
+      tags: [chat]
+      operationId: sendWorkPackChatMessage
+      summary: Send a message to a Work Pack's chat thread
+      description: |
+        BPA-147 checkpoint 1. Creates the Work Pack's thread on its first message. **Rules (ASSUMPTIONs of the plan):** `body` is plain text of 1 to 2000 characters (counted as characters, not bytes),
+        trimmed of nothing but never blank; control characters other than tab, line feed and carriage return are refused; the text is stored and returned **verbatim and is never HTML** (the portal
+        shows it as text). At most 30 messages a minute per user (429). `clientRef` (a UUID the sender makes) makes the send idempotent per sender: a repeat answers **200** with the stored message
+        and stores nothing; without it nothing is de-duplicated. Access as for the read: ProjectScope (403), 404, 400, and `leadership` is refused (403). One `audit_log` row per business column (D64);
+        the body is not copied into it.
+      x-assumption: true
+      x-assumption-note: chat is outside the chosen slice; the limits and every text are ASSUMPTIONs of the BPA-147 plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageRequest'
+      responses:
+        '200':
+          description: The same clientRef was sent before by this user; the stored message, nothing new stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '201':
+          description: The message is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ChatInvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WorkPackProjectNotAssigned'
+        '404':
+          $ref: '#/components/responses/WorkPackNotFound'
+        '429':
+          $ref: '#/components/responses/ChatTooManyMessages'
+  /api/v1/chat/people:
+    get:
+      tags: [chat]
+      operationId: listChatPeople
+      summary: The users one may message
+      description: |
+        BPA-147 checkpoint 1. Every portal user (`app_user`) except the caller, by username in byte order. **Default (ASSUMPTION, Khitaba to confirm): every authenticated user may be messaged.** A user whose
+        only group is `leadership` is refused every chat path (403, ADR 0005), so a message to that persona is stored but cannot be read until the Product Owner decides otherwise.
+      x-assumption: true
+      x-assumption-note: who may message whom is not stated by any story (plan question Q1)
+      responses:
+        '200':
+          description: The people, sorted
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatPerson'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/chat/direct/{username}:
+    parameters:
+      - $ref: '#/components/parameters/ChatPeerUsername'
+    get:
+      tags: [chat]
+      operationId: getDirectChat
+      summary: The caller's direct thread with a user, oldest first
+      description: |
+        BPA-147 checkpoint 1. Always the thread **between the caller and the named user** (a thread of two other users cannot be asked for): the messages of both directions, oldest first, paged as for a Work
+        Pack thread. A pair with no message yet has an empty page and no `threadId`. A name that is not a portal user is 404; your own name is 400.
+      x-assumption: true
+      x-assumption-note: chat is outside the chosen slice; the limits and every text are ASSUMPTIONs of the BPA-147 plan
+      parameters:
+        - $ref: '#/components/parameters/ChatAfterSeq'
+        - $ref: '#/components/parameters/ChatLimit'
+      responses:
+        '200':
+          description: One page of the thread
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessagePage'
+        '400':
+          $ref: '#/components/responses/ChatInvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ChatNotFound'
+  /api/v1/chat/direct/{username}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ChatPeerUsername'
+    post:
+      tags: [chat]
+      operationId: sendDirectChatMessage
+      summary: Send a direct message to a user
+      description: |
+        BPA-147 checkpoint 1. Creates the thread of the two users on the first message (A to B and B to A are one thread). The text rules, the rate limit and the idempotent `clientRef` are those of a Work Pack
+        message. Your own name is **400** "You cannot message yourself"; a name that is not a portal user is **404** "User not found". Any other portal user may be messaged (default, plan question Q1).
+      x-assumption: true
+      x-assumption-note: chat is outside the chosen slice; the limits and every text are ASSUMPTIONs of the BPA-147 plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendChatMessageRequest'
+      responses:
+        '200':
+          description: The same clientRef was sent before by this user; the stored message, nothing new stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '201':
+          description: The message is stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ChatInvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/ChatNotFound'
+        '429':
+          $ref: '#/components/responses/ChatTooManyMessages'
+  /api/v1/chat/threads:
+    get:
+      tags: [chat]
+      operationId: listChatThreads
+      summary: The caller's threads with their last message and unread count, newest first
+      description: |
+        BPA-147 checkpoint 1. The direct threads the caller is in and the Work Pack threads of the Work Packs the caller may read (ProjectScope), each with a message, newest message first. `unreadCount` is
+        the number of messages **by others** above the caller's read marker (the caller's own messages are never unread). `lastMessagePreview` is the start of the last message: the first 100 characters,
+        line breaks as spaces (ASSUMPTION).
+      x-assumption: true
+      x-assumption-note: chat is outside the chosen slice; the preview and the unread rule are ASSUMPTIONs of the BPA-147 plan
+      responses:
+        '200':
+          description: The threads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatThreadSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/chat/threads/{threadId}/read:
+    parameters:
+      - name: threadId
+        in: path
+        required: true
+        description: chat_thread.id
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [chat]
+      operationId: markChatThreadRead
+      summary: Mark a thread read up to a message
+      description: |
+        BPA-147 checkpoint 1. Sets the caller's read marker to `upToSeq`, **clamped to the thread's last `seq`**, and **never lowers it**; repeating a call is harmless (204). A direct thread of two other
+        users, or an id that does not exist, is **404** "Thread not found" (the answer does not say which); a Work Pack thread of a project the caller has no `user_project` row for is **403** with BPA-77's text.
+      x-assumption: true
+      x-assumption-note: the marker rules and the texts are ASSUMPTIONs of the BPA-147 plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkChatReadRequest'
+      responses:
+        '204':
+          description: The marker is set
+        '400':
+          $ref: '#/components/responses/ChatInvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WorkPackProjectNotAssigned'
+        '404':
+          $ref: '#/components/responses/ChatNotFound'
   /api/v1/me/variance-alerts:
     get:
       tags: [variance-alerts]
@@ -2505,6 +2737,34 @@ components:
         type: string
         pattern: '^[0-9]{1,19}$'
         example: '2251799813685612'
+    ChatAfterSeq:
+      name: afterSeq
+      in: query
+      required: false
+      description: Only messages with a larger seq (0 is all)
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+        default: 0
+    ChatLimit:
+      name: limit
+      in: query
+      required: false
+      description: Messages per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    ChatPeerUsername:
+      name: username
+      in: path
+      required: true
+      description: app_user.username of the other user (Camunda identity)
+      schema:
+        type: string
+        example: project-engineer
     WorkpackNumberPath:
       name: workpackNumber
       in: path
@@ -2612,6 +2872,36 @@ components:
             status: 401
             title: Unauthorized
             detail: Not logged in, or the session has expired
+    ChatInvalidRequest:
+      description: |
+        The request is not valid (BPA-147; every text is an ASSUMPTION): "Message is required" (no body, or only blanks), "Message can have at most 2000 characters",
+        "Message contains characters that are not allowed", "Client reference must be a UUID", "You cannot message yourself", "afterSeq must be 0 or more and limit 1 to 100",
+        "Workpack number must match WP-######".
+      x-assumption: true
+      x-assumption-note: no story states these texts
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: { status: 400, title: Bad Request, detail: Message is required }
+    ChatNotFound:
+      description: 'The user or the thread does not exist, or (a thread) is not one of the caller''s (BPA-147; texts are ASSUMPTIONs): "User not found", "Thread not found"'
+      x-assumption: true
+      x-assumption-note: no story states these texts
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: { status: 404, title: Not Found, detail: User not found }
+    ChatTooManyMessages:
+      description: More than 30 messages in the last minute by this user (BPA-147; ASSUMPTION)
+      x-assumption: true
+      x-assumption-note: the limit and the text are not stated by any story
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: { status: 429, title: Too Many Requests, detail: 'Too many messages; wait a moment' }
     Forbidden:
       description: |
         The user's groups do not allow the call, or the CSRF token is missing. Stories give only the code (BPA-6, 7, 10,
@@ -3931,6 +4221,99 @@ components:
           type: string
           description: The revision this one supersedes, as reported by D365; optional (D45, D53)
           example: B
+    ChatMessage:
+      type: object
+      description: One chat message (BPA-147). `body` is plain text, never HTML.
+      required: [id, threadId, seq, sender, body, sentAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        threadId:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int64
+          description: One global order of messages; a larger seq is a later message
+        sender:
+          type: string
+          description: app_user.username of the sender (Camunda identity)
+        body:
+          type: string
+          description: Plain text, 1 to 2000 characters
+        sentAt:
+          type: string
+          format: date-time
+    ChatMessagePage:
+      type: object
+      required: [messages, hasMore]
+      properties:
+        threadId:
+          type: string
+          format: uuid
+          description: The thread; absent while the Work Pack or the pair has no message yet
+        messages:
+          type: array
+          description: Oldest first
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        hasMore:
+          type: boolean
+          description: True when more messages follow after this page
+    SendChatMessageRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          description: Plain text, 1 to 2000 characters (counted as characters), never blank; stored verbatim
+        clientRef:
+          type: string
+          format: uuid
+          description: The sender's own id for this message; a repeat by the same sender stores nothing and answers the stored message
+    ChatPerson:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          description: app_user.username (Camunda identity; in the POC equal to the user's Camunda group)
+    ChatThreadSummary:
+      type: object
+      required: [id, kind, lastMessageAt, lastMessagePreview, unreadCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [WorkPack, Direct]
+        workpackNumber:
+          type: string
+          description: The Work Pack of a WorkPack thread; absent for a Direct thread
+        peer:
+          type: string
+          description: The other user of a Direct thread; absent for a WorkPack thread
+        lastMessageAt:
+          type: string
+          format: date-time
+        lastMessagePreview:
+          type: string
+          description: The first 100 characters of the last message, line breaks as spaces
+        unreadCount:
+          type: integer
+          minimum: 0
+          description: Messages by others above the caller's read marker
+    MarkChatReadRequest:
+      type: object
+      required: [upToSeq]
+      properties:
+        upToSeq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Read up to this seq; clamped to the thread's last seq, never lowers the marker
     Notification:
       type: object
       description: |
