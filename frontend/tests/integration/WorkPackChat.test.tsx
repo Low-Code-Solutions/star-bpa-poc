@@ -81,6 +81,10 @@ let sends: Array<{ body: string; clientRef?: string }> = [];
 let reads: Array<{ threadId: string; upToSeq: number }> = [];
 let chatGets: string[] = [];
 let chatGate: Promise<void> | null = null;
+let peopleStatus = 200;
+const PEOPLE = ['time-method-analyst', 'project-engineer', 'production-planner', 'production-team', 'supervisor'].map(
+  (username) => ({ username }),
+);
 
 function open(group: string, groups: string[] = [group]) {
   vi.stubGlobal(
@@ -129,6 +133,8 @@ function open(group: string, groups: string[] = [group]) {
         const messages = stored.filter((m) => m.seq > after);
         return json(200, { ...(stored.length > 0 ? { threadId: THREAD } : {}), messages, hasMore: false });
       }
+      if (p === '/api/v1/chat/people')
+        return peopleStatus === 200 ? json(200, PEOPLE) : json(peopleStatus, { status: peopleStatus, title: 'Error' });
       if (p === '/api/v1/tasks') return json(200, []);
       return json(200, []);
     }),
@@ -154,6 +160,7 @@ describe('BPA-147 the Chat tab of a Work Pack', () => {
     reads = [];
     chatGets = [];
     chatGate = null;
+    peopleStatus = 200;
     setStreamBackoff(10, 40);
   });
   afterEach(() => {
@@ -442,5 +449,129 @@ describe('BPA-147 the Chat tab of a Work Pack', () => {
     expect(await screen.findByRole('status')).toBeInTheDocument();
     release();
     expect(await screen.findByText('No messages yet')).toBeInTheDocument();
+  });
+
+  // --- @ mentions (Build Lead, 4 Dec 2026: a picker and a highlight, text only; nobody is notified: ASSUMPTION) ------------------------------
+
+  it('BPA147_typingAtOpensAListOfPeopleByPersonaName', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    await user.type(await box(), 'Hello @');
+
+    const list = await screen.findByRole('listbox', { name: 'People' });
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Time & Method Analyst', 'Project Engineer', 'Production Planner', 'Production Team', 'Supervisor']);
+  });
+
+  it('BPA147_theListNarrowsAsYouTypeAfterTheAt', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    await user.type(await box(), '@prod');
+
+    const list = await screen.findByRole('listbox', { name: 'People' });
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Production Planner', 'Production Team']);
+  });
+
+  it('BPA147_enterPicksTheMarkedPersonAndDoesNotSendTheMessage', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    const field = await box();
+    await user.type(field, 'Please check @sup');
+    await screen.findByRole('listbox', { name: 'People' });
+    await user.keyboard('{Enter}');
+
+    expect(field).toHaveValue('Please check @Supervisor ');
+    expect(sends).toHaveLength(0);
+    expect(screen.queryByRole('listbox', { name: 'People' })).not.toBeInTheDocument();
+  });
+
+  it('BPA147_arrowKeysMoveTheMarkAndTabPicks', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    const field = await box();
+    await user.type(field, '@prod');
+    await screen.findByRole('listbox', { name: 'People' });
+    await user.keyboard('{ArrowDown}{Tab}');
+
+    expect(field).toHaveValue('@Production Team ');
+  });
+
+  it('BPA147_clickingAPersonPicksThem', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    const field = await box();
+    await user.type(field, 'cc @time');
+    await user.click(await screen.findByRole('option', { name: 'Time & Method Analyst' }));
+
+    expect(field).toHaveValue('cc @Time & Method Analyst ');
+  });
+
+  it('BPA147_escapeClosesTheListAndKeepsTheText', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    const field = await box();
+    await user.type(field, '@pro');
+    await screen.findByRole('listbox', { name: 'People' });
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('listbox', { name: 'People' })).not.toBeInTheDocument();
+    expect(field).toHaveValue('@pro');
+  });
+
+  it('BPA147_anAtInsideAWordOrAnEmailOpensNothing', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    await user.type(await box(), 'write to a@b');
+
+    expect(screen.queryByRole('listbox', { name: 'People' })).not.toBeInTheDocument();
+  });
+
+  it('BPA147_noPersonMatchingShowsNoList', async () => {
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    await user.type(await box(), '@zzz');
+
+    expect(screen.queryByRole('listbox', { name: 'People' })).not.toBeInTheDocument();
+  });
+
+  it('BPA147_ifThePeopleCannotBeLoadedTypingAndSendingStillWork', async () => {
+    peopleStatus = 500;
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+    await user.type(await box(), 'hi @sup{Enter}');
+
+    expect(screen.queryByRole('listbox', { name: 'People' })).not.toBeInTheDocument();
+    await waitFor(() => expect(sends).toHaveLength(1));
+    expect(sends[0].body).toBe('hi @sup');
+  });
+
+  it('BPA147_aTaggedPersonShowsHighlightedAndAnUnknownNameDoesNot', async () => {
+    stored = [msg(1, 'supervisor', 'Please look, @Project Engineer and @Time & Method Analyst; also @nobody')];
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+
+    const item = (await screen.findAllByRole('listitem')).find((li) => li.className.includes('chat__msg')) as HTMLElement;
+    const marks = Array.from(item.querySelectorAll('.chat__mention')).map((m) => m.textContent);
+    expect(marks).toEqual(['@Project Engineer', '@Time & Method Analyst']);
+    expect(item.querySelector('.chat__body')?.textContent).toBe(
+      'Please look, @Project Engineer and @Time & Method Analyst; also @nobody',
+    );
+  });
+
+  it('BPA147_aTagStillShowsHtmlAsTextOnly', async () => {
+    stored = [msg(1, 'supervisor', '@Supervisor <b>bold</b>')];
+    const { user } = open('project-engineer');
+    await user.click(await chatTab());
+
+    await screen.findByText('@Supervisor');
+    expect(document.querySelector('.chat__body b')).toBeNull();
+    expect(document.querySelector('.chat__body')?.textContent).toBe('@Supervisor <b>bold</b>');
   });
 });
