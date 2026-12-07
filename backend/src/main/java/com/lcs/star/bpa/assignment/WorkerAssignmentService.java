@@ -21,8 +21,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * The work of {@code validate-worker-assignment} (BPA-22): checks the rows an upload routed to this Work Pack, saves the accepted Workers in
  * {@code worker_assignment}, writes every row's outcome so the result screen shows it (D49, D58), and moves the Work Pack's
- * assignment_state (D61): AwaitingFile to Assigning when at least one row is accepted; when every row is rejected nothing is saved and the
- * state stays AwaitingFile, so the instance can wait for a corrected file (D5). One transaction with the Work Pack row locked.
+ * assignment_state (D61): the upload (BPA-12) has already moved AwaitingFile to Assigning when it routed the file (BPA-105), so a second file is told
+ * "still in progress"; this step leaves Assigning when at least one row is accepted (BPA-15 sets Assigned), and when every row is rejected nothing is
+ * saved and the state goes back to AwaitingFile, so the instance can wait for a corrected file (D5). One transaction with the Work Pack row locked.
  *
  * <p>A retried job finds no row still "Pending" and answers the same count without writing anything (D65, 09 S7). Who did it (D63): the
  * Camunda username that uploaded the file, written to created_by, updated_by and audit_log; the time is the injected clock (09 S9).
@@ -31,12 +32,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class WorkerAssignmentService {
 
     static final String PENDING = "Pending";
-    static final String AWAITING_FILE = "AwaitingFile";
+    static final String ASSIGNING = "Assigning";
     static final String SERVICE_USER = "bpa-service";
 
     private static final Logger LOG = LoggerFactory.getLogger(WorkerAssignmentService.class);
 
-    /** The Work Pack is not waiting for a file, so its Pending rows must not be validated (D61): the job fails with this text, no retries. */
+    /** The Work Pack is not Assigning (BPA-105: a routed file leaves it so), so its Pending rows must not be validated (D61): the job fails with this text, no retries. */
     public static class NotAwaitingFileException extends RuntimeException {
         NotAwaitingFileException(String message) {
             super(message);
@@ -63,9 +64,9 @@ public class WorkerAssignmentService {
                 LOG.info("{}: file {} has no Pending row for this Work Pack (a retried job); answering {}", workpackNumber, fileId, already);
                 return already;
             }
-            if (!AWAITING_FILE.equals(state)) {
+            if (!ASSIGNING.equals(state)) {
                 throw new NotAwaitingFileException(workpackNumber + " is " + (state.isEmpty() ? "without an assignment state" : state)
-                        + ", not AwaitingFile, so its assignment rows cannot be validated (D61)");
+                        + ", not Assigning, so its assignment rows cannot be validated (D61)");
             }
             String username = repository.uploader(fileId).orElse(SERVICE_USER);
             Instant at = clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -89,8 +90,9 @@ public class WorkerAssignmentService {
                 }
                 repository.setOutcome(row.id(), verdict.outcome(), username, at);
             }
-            if (accepted > 0) {
-                repository.setAssigning(workpackId, username, at);
+            if (accepted == 0) {
+                // BPA-105: the upload set Assigning when it routed the file; every row rejected sends the Work Pack back to wait for a corrected file (D5, D61)
+                repository.returnToAwaitingFile(workpackId, username, at);
             }
             return accepted;
         });

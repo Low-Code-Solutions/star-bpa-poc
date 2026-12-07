@@ -47,7 +47,7 @@ process starts (07 G6).
 
   | Message | Correlation key | TTL | Published by |
   |---|---|---|---|
-  | `AssignmentFileReceived` | `workpackNumber` | 0 (D62; was PT1H) | Upload endpoint, only when `assignment_state = AwaitingFile` |
+  | `AssignmentFileReceived` | `workpackNumber` | 0 (D62; was PT1H) | Upload endpoint, only when `assignment_state = AwaitingFile`, setting `Assigning` in the same transaction (BPA-105, D61) |
   | `AssignmentFileReplaced` | `workpackNumber` | 0 (G7) | Upload endpoint, setting `Replacing` in the same transaction (D61) |
   | `DrawingRevised` | `drawingRef:revision` | 0 | `POST /api/v1/drawing-revisions` (G6) |
   | `WorkPackAssigned` | `workpackNumber` (messageId the same) | 0 (ASSUMPTION; BPA-49) | Job worker `publish-workpack-assigned` behind the Epic 1 message end event, and `POST /api/v1/timesheet-processes` (E2-D18); starts `Process_PPC_TimesheetToProgress`. Duplicate guard: `published_message`, published first and recorded after |
@@ -67,8 +67,9 @@ process starts (07 G6).
 
 - With TTL 0 a message that cannot correlate is not kept: its rows read "Not processed: Work Pack not
   ready; resend the file" on screen at once. No sweep job (D62).
-- Shared contract: BPA-10 sets AwaitingFile, BPA-22 sets Assigning (or AwaitingFile when every row is
-  rejected), BPA-15 sets Assigned, a replacement upload sets Replacing and BPA-13 resets Assigned on both
+- Shared contract: BPA-10 sets AwaitingFile, the upload endpoint (BPA-12) sets Assigning by compare-and-set when it routes a first
+  file (BPA-105; before that BPA-22 set it, after the message was handled), BPA-22 sets AwaitingFile again when every row is
+  rejected, BPA-15 sets Assigned, a replacement upload sets Replacing and BPA-13 resets Assigned on both
   outcomes (spec.md shared contracts).
 - G3 needs Faraz's acknowledgement (09 §2); it does not block the build.
 

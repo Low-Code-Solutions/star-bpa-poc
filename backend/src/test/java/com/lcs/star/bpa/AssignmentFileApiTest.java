@@ -185,6 +185,46 @@ class AssignmentFileApiTest {
         });
     }
 
+    /**
+     * BPA-105 (QA run 1, TC-BPA12-25): two files for one scheduled Work Pack at the same moment. The first to take the Work Pack sets Assigning
+     * when its message is sent, so the other is told "Assignment still in progress; try again later" and never "Not processed ... resend"
+     * (which would turn a resend into a replacement). If the first has already finished when the second looks, the second is a replacement
+     * (BPA-13) and is routed; that is not the bug, so it is allowed here. The Work Pack ends with the Journal Lines of one assignment.
+     */
+    @Test
+    void BPA12_twoFilesAtTheSameMomentAssignExactlyOneJournalLine() throws Exception {
+        Work wp = awaiting();
+        byte[] fileA = AssignmentFileBuilder.assignment().row(wp.number(), "E1021", 10).build();
+        byte[] fileB = AssignmentFileBuilder.assignment().row(wp.number(), "E1099", 5).build();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var go = new java.util.concurrent.CountDownLatch(1);
+        try {
+            var a = pool.submit(() -> {
+                go.await();
+                return upload("production-team", "assign-A.xlsx", fileA);
+            });
+            var b = pool.submit(() -> {
+                go.await();
+                return upload("production-team", "assign-B.xlsx", fileB);
+            });
+            go.countDown();
+            List<String> all = new ArrayList<>();
+            all.addAll(outcomes(a.get(60, java.util.concurrent.TimeUnit.SECONDS)));
+            all.addAll(outcomes(b.get(60, java.util.concurrent.TimeUnit.SECONDS)));
+
+            assertThat(all).as("never the D62 text for a Work Pack whose file was just taken").doesNotContain(NOT_PROCESSED);
+            assertThat(all).as("one file is routed; the other is routed too (a replacement) or told to try again later")
+                    .hasSize(2).allMatch(o -> ROUTED.contains(o) || o.equals("Assignment still in progress; try again later"))
+                    .anyMatch(ROUTED::contains);
+        } finally {
+            pool.shutdownNow();
+        }
+        flow.awaitEnd(wp);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM bpa.hour_journal_line l JOIN bpa.hour_journal_header h ON h.id = l.header_id
+                WHERE h.workpack_id = ?""", Integer.class, wp.id())).as("Journal Lines of " + wp.number()).isEqualTo(1);
+    }
+
     @Test
     void BPA12_workPackNotFound() {
         Upload upload = upload("production-team", "assign-unknown.xlsx", AssignmentFileBuilder.assignment().row("WP-999999", "E1021", 40).build());

@@ -752,7 +752,7 @@ Dropped by the PO decision 2 Nov 2026, BPA-44: access is by Camunda group only, 
 **SOR reason:** the POC's own record of which file content it has sent to which Work Pack. It is the duplicate guard for D73 and replaces the per-file "published" idea (B3, Usama, 29 Oct).
 
 - **Claim, then send.** Only for a Work Pack group that will be sent (state `AwaitingFile` or `Assigned`, §8), the endpoint inserts `(sha256, workpack_number)` with `ON CONFLICT DO NOTHING` inside its transaction. Zero rows affected means the pair was already published: the rows read `Already processed in an earlier upload` and nothing is sent. Otherwise it commits and then sends the message. Groups answered at intake (not found, not Released, not ready, `Assigning`, `Replacing`) never claim, so they can be resent (D73).
-- **Undo on failure (C2, PO 29 Oct).** If nothing correlates, the endpoint deletes the claim in a compensating transaction before answering, so a resend is accepted (BPA-12): on the `AwaitingFile` path the rows read `Not processed: Work Pack not ready; resend the file` (D62); on the `Assigned` (replacement) path the state reverts and the rows read `Replacement already in progress` (C3, §8).
+- **Undo on failure (C2, PO 29 Oct).** If nothing correlates, the endpoint deletes the claim in a compensating transaction before answering, so a resend is accepted (BPA-12): on the `AwaitingFile` path the state goes back from `Assigning` (BPA-105) and the rows read `Not processed: Work Pack not ready; resend the file` (D62); on the `Assigned` (replacement) path the state reverts and the rows read `Replacement already in progress` (C3, §8).
 - **At-most-once (accepted).** A crash between the commit and the send leaves a claim with no message. The user's resend would then read `Already processed in an earlier upload`. Closing that gap needs a transactional outbox: the production answer, not built for the POC.
 - **Concurrent uploads.** Two identical uploads at the same moment cannot both claim the pair; the UNIQUE constraint decides.
 - `assignment_file` has no `published` column: whether a file published anything is derived by joining on `sha256`.
@@ -865,8 +865,8 @@ Why `Workpack number is required` is an intake outcome: a row with no Workpack n
 | From | To | Set by | Trigger | Source |
 | --- | --- | --- | --- | --- |
 | *(null)* | `AwaitingFile` | `generate-workpack-print` | the print is stored | D50, BPA-10 |
-| `AwaitingFile` | `Assigning` | `validate-worker-assignment` | at least one row accepted | D61, BPA-22 |
-| `AwaitingFile` | `AwaitingFile` | `validate-worker-assignment` | **every** row rejected (loop back, D5) | D61, BPA-22 |
+| `AwaitingFile` | `Assigning` | the upload endpoint | a first file is routed: compare-and-set `UPDATE … SET assignment_state = 'Assigning' WHERE assignment_state = 'AwaitingFile'`, commit, then correlate `AssignmentFileReceived` (C3). If nothing correlates, or on a technical error, revert to `AwaitingFile` (rows read the D62 text) | D61, BPA-12, **BPA-105** |
+| `Assigning` | `AwaitingFile` | `validate-worker-assignment` | **every** row rejected (loop back, D5) | D61, BPA-22, **BPA-105** |
 | `Assigning` | `Assigned` | `create-digital-timesheets` | time sheets created | D61, BPA-22, BPA-15 |
 | `Assigned` | `Replacing` | the upload endpoint | a replacement file is uploaded: compare-and-set `UPDATE … SET assignment_state = 'Replacing' WHERE assignment_state = 'Assigned'`, commit, then correlate `AssignmentFileReplaced` (C3) | D61, BPA-13; B4, C3 |
 | `Replacing` | `Assigned` | the upload endpoint | the correlate call starts no instance (a reassignment with the same key is still ending): revert, rows read `Replacement already in progress` (C3). On a technical error from the call, the same revert applies and the rows read `Replacement could not be started; try again` (**D75**, PO 29 Oct, wording ASSUMPTION) | B4, C3; D75 |
@@ -880,7 +880,7 @@ Gates on upload, per row's Work Pack, in this order:
 | --- | --- | --- |
 | any | if `(sha256, workpack_number)` is in `published_message`: `Already processed in an earlier upload` (or the file-level `File already processed` when every Work Pack is a duplicate) | D73, BPA-12 |
 | *(null)*, Work Pack Released | `Work Pack not ready for assignment yet` | D50, BPA-12 |
-| `AwaitingFile` | claim `published_message`, commit, correlate `AssignmentFileReceived`; if nothing correlates, delete the claim and the rows read `Not processed: Work Pack not ready; resend the file` | D62, BPA-12; B3, C2 |
+| `AwaitingFile` | claim `published_message`, compare-and-set `Assigning` (BPA-105; if it fails the rows read `Assignment still in progress; try again later`), commit, correlate `AssignmentFileReceived`; if nothing correlates, revert to `AwaitingFile`, delete the claim and the rows read `Not processed: Work Pack not ready; resend the file` | D62, BPA-12; B3, C2 |
 | `Assigning` | `Assignment still in progress; try again later` | D61, BPA-12, BPA-13 |
 | `Assigned` | claim `published_message`, compare-and-set `Replacing`, commit, correlate `AssignmentFileReplaced`; on no instance, revert to `Assigned`, delete the claim, rows read `Replacement already in progress` | D61, BPA-13; B4, C2, C3 |
 | `Replacing` | `Replacement already in progress` | **P2**, BPA-13 |

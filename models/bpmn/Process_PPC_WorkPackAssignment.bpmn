@@ -200,13 +200,13 @@
       <bpmn:outgoing>Flow_ToAssignmentFileReceived</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:intermediateCatchEvent id="IntermediateCatchEvent_AssignmentFileReceived" name="Assignment file received">
-      <bpmn:documentation>BPA-12. Message AssignmentFileReceived, correlation key workpackNumber, TTL 0 (D62; replaces PT1H of D31/D50). Published by the assignment upload endpoint POST /api/v1/assignment-files (D58) only when assignment_state is AwaitingFile (D50). Message ID sha256:workpackNumber (G10). Carries assignmentFileId.</bpmn:documentation>
+      <bpmn:documentation>BPA-12. Message AssignmentFileReceived, correlation key workpackNumber, TTL 0 (D62; replaces PT1H of D31/D50). Published by the assignment upload endpoint POST /api/v1/assignment-files (D58) only when assignment_state is AwaitingFile (D50); the endpoint sets Assigning by compare-and-set in the same transaction before it sends (BPA-105, D61), so a second file is told "Assignment still in progress; try again later". Message ID sha256:workpackNumber (G10). Carries assignmentFileId.</bpmn:documentation>
       <bpmn:incoming>Flow_ToAssignmentFileReceived</bpmn:incoming>
       <bpmn:outgoing>Flow_ToValidateAssignment</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MessageEventDefinition_AssignmentFileReceived" messageRef="Message_AssignmentFileReceived" />
     </bpmn:intermediateCatchEvent>
     <bpmn:serviceTask id="ServiceTask_ValidateWorkerAssignment" name="Validate and save assignment rows">
-      <bpmn:documentation>BPA-22. Row checks (D14, D32, C11); writes worker_assignment and row outcomes; outputs assignedWorkerCount. Sets assignment_state = Assigning when at least one row is accepted, back to AwaitingFile when every row is rejected (D61).</bpmn:documentation>
+      <bpmn:documentation>BPA-22. Row checks (D14, D32, C11); writes worker_assignment and row outcomes; outputs assignedWorkerCount. Expects assignment_state = Assigning, set by the upload that routed the file (BPA-105, D61); sets it back to AwaitingFile when every row is rejected.</bpmn:documentation>
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="validate-worker-assignment" retries="3" />
       </bpmn:extensionElements>
@@ -214,7 +214,7 @@
       <bpmn:outgoing>Flow_ToHasAssignedWorkers</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="Gateway_HasAssignedWorkers" name="Any Worker assigned?" default="Flow_NoWorkerAssigned">
-      <bpmn:documentation>D5: if every row is rejected, wait for a corrected file (assignment_state back to AwaitingFile, D61).</bpmn:documentation>
+      <bpmn:documentation>D5: if every row is rejected, wait for a corrected file (assignment_state back to AwaitingFile by the validate step, D61, BPA-105).</bpmn:documentation>
       <bpmn:incoming>Flow_ToHasAssignedWorkers</bpmn:incoming>
       <bpmn:outgoing>Flow_WorkersAssigned</bpmn:outgoing>
       <bpmn:outgoing>Flow_NoWorkerAssigned</bpmn:outgoing>

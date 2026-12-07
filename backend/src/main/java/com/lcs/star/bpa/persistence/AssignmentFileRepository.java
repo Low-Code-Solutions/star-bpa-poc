@@ -78,6 +78,19 @@ public class AssignmentFileRepository {
         moveState(workpackNumber, "Replacing", "Assigned", username, at);
     }
 
+    /**
+     * AwaitingFile to Assigning by compare-and-set when a first file is routed (BPA-105, D61, C3): true when this call made the change, with one audit row (D64).
+     * False when the Work Pack is no longer AwaitingFile (another file got there first), writing nothing.
+     */
+    public boolean startAssigning(String workpackNumber, String username, Instant at) {
+        return moveState(workpackNumber, "AwaitingFile", "Assigning", username, at);
+    }
+
+    /** Assigning back to AwaitingFile when the first file could not be delivered (BPA-105, C2, D62), with one audit row. */
+    public void revertAssigning(String workpackNumber, String username, Instant at) {
+        moveState(workpackNumber, "Assigning", "AwaitingFile", username, at);
+    }
+
     private boolean moveState(String workpackNumber, String from, String to, String username, Instant at) {
         Timestamp when = Timestamp.from(at);
         List<UUID> moved = jdbc.queryForList("""

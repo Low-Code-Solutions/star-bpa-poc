@@ -27,8 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>Per Work Pack group, in this order: no number; unknown Work Pack; already published for this file content (D73); not Released;
  * Released with no print yet (D50); Assigning; Replacing; Assigned (a replacement, BPA-13); AwaitingFile, which is claimed in
- * {@code published_message} and, once everything is committed, sent as AssignmentFileReceived with the synchronous correlate call
- * (C3). If nothing correlates, the claim is deleted and the rows read "Not processed: Work Pack not ready; resend the file" (C2,
+ * {@code published_message} and moved to Assigning by compare-and-set (BPA-105) and, once everything is committed, sent as AssignmentFileReceived with the
+ * synchronous correlate call (C3). If nothing correlates, the claim is deleted, the state goes back to AwaitingFile and the rows read "Not processed: Work Pack not ready; resend the file" (C2,
  * D62). A file in which every Work Pack was published before is "File already processed" (D73). The intake (the file, its rows and the
  * claims) is one transaction; the send comes after the commit, so a crash between them loses a send, not a record (at-most-once,
  * data model 5.12).
@@ -42,6 +42,7 @@ public class AssignmentFileService {
     static final String NOT_PROCESSED = "Not processed: Work Pack not ready; resend the file";
     static final String MESSAGE = "AssignmentFileReceived";
     static final String REPLACED_MESSAGE = "AssignmentFileReplaced";
+    static final String ASSIGNMENT_IN_PROGRESS = "Assignment still in progress; try again later";
     static final String REPLACEMENT_IN_PROGRESS = "Replacement already in progress";
     static final String REPLACEMENT_NOT_STARTED = "Replacement could not be started; try again";
 
@@ -99,6 +100,11 @@ public class AssignmentFileService {
             repository.unclaim(sha256, claim.workpackNumber());
             repository.setPendingRowsOutcome(fileId, claim.workpackNumber(), delivery == Delivery.NOT_RECEIVED ? REPLACEMENT_IN_PROGRESS : REPLACEMENT_NOT_STARTED);
         } else {
+            // BPA-105: the first file had set Assigning when it was routed; back to AwaitingFile, but only while its rows still read Pending (else the
+            // instance did start although the call looked failed, and the state is the worker's now). The claim goes and the rows read the D62 text either way, as before.
+            if (repository.hasPendingRows(fileId, claim.workpackNumber())) {
+                repository.revertAssigning(claim.workpackNumber(), username, clock.instant().truncatedTo(ChronoUnit.MICROS));
+            }
             repository.unclaim(sha256, claim.workpackNumber());
             repository.setPendingRowsOutcome(fileId, claim.workpackNumber(), NOT_PROCESSED);
         }
@@ -157,12 +163,18 @@ public class AssignmentFileService {
         }
         switch (state.assignmentState()) {
             case "Assigning":
-                return "Assignment still in progress; try again later";
+                return ASSIGNMENT_IN_PROGRESS;
             case "Replacing":
                 return REPLACEMENT_IN_PROGRESS;
             case "AwaitingFile":
                 if (!repository.claim(sha256, workpackNumber, username, now)) {
                     return ALREADY_PROCESSED_ROW; // a concurrent identical upload claimed the pair first
+                }
+                // BPA-105 (D61, C3): AwaitingFile to Assigning by compare-and-set when the file is routed, as Assigned to Replacing is below, so a second file
+                // that arrives before the worker has run finds Assigning and is told so. The message is sent after the commit.
+                if (!repository.startAssigning(workpackNumber, username, now)) {
+                    repository.unclaim(sha256, workpackNumber); // the state changed under us: another file is ahead
+                    return ASSIGNMENT_IN_PROGRESS;
                 }
                 claimed.add(new Claim(workpackNumber, false));
                 return PENDING;
