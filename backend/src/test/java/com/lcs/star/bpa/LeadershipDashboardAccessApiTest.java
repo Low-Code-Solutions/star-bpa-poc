@@ -116,6 +116,28 @@ class LeadershipDashboardAccessApiTest {
         return null;
     }
 
+    /** QA review of PR1: every read is scoped, not only man-hours. Leadership holds PRJ-139 only; the hours, Work Pack and Worker of PRJ-140 must not appear in any of the four. */
+    @Test
+    void BPA118_everyReadHoldsOnlyTheProjectsOfLeadership() {
+        hoursInBothProjects();
+        leadershipOnlyPrj139();
+
+        JsonNode packs = ok("leadership", BASE + "work-pack-hours?" + RANGE).path("rows");
+        JsonNode manpower = ok("leadership", BASE + "manpower?" + RANGE);
+        JsonNode workers = ok("leadership", BASE + "workers?" + RANGE).path("rows");
+        JsonNode sheets = ok("leadership", BASE + "time-sheets?" + RANGE).path("rows");
+
+        assertThat(packs).hasSize(1);
+        assertThat(packs.get(0).path("workpackNumber").asText()).isEqualTo("WP-910006");
+        assertThat(manpower.path("workers").asInt()).as("E1021 only; E1205 booked in PRJ-140").isEqualTo(1);
+        assertThat(workers).hasSize(1);
+        assertThat(workers.get(0).path("badgeNo").asText()).isEqualTo("E1021");
+        assertThat(sheets).as("the time sheet lines of PRJ-139 only").isNotEmpty();
+        for (JsonNode line : sheets) {
+            assertThat(line.path("workpackNumber").asText()).isEqualTo("WP-910006");
+        }
+    }
+
     // --- scenario: Leadership reads each of the six dashboard reads --------------------------------------------------------------------
 
     @Test

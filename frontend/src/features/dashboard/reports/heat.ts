@@ -77,9 +77,14 @@ export function timeSheetHeat(
     label: l,
     cells: (counts.get(l) ?? []).map((count) => ({ count, level: heatLevel(count, max) })),
   }));
+  // by name (or by the count of one status, the biggest first, then by name); the rows for what cannot be found are always last
   const at = sortBy ? TIME_SHEET_STATUSES.indexOf(sortBy) : -1;
-  if (at >= 0) {
-    built.sort((a, b) => b.cells[at].count - a.cells[at].count || a.label.localeCompare(b.label));
-  }
+  const unknown = (l: string) => (l === 'Not set' || l === 'No supervisor' ? 1 : 0);
+  built.sort(
+    (a, b) =>
+      unknown(a.label) - unknown(b.label) ||
+      (at >= 0 ? b.cells[at].count - a.cells[at].count : 0) ||
+      a.label.localeCompare(b.label),
+  );
   return { columns: TIME_SHEET_STATUSES, rows: built };
 }

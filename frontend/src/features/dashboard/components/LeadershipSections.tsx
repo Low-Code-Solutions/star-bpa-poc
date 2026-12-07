@@ -9,6 +9,7 @@ import { QueryStatus } from '@/components/common/StateView';
 import { useDashboardFilters } from '../DashboardFilters';
 import {
   useDashboardManHours,
+  useDashboardManHoursAt,
   useDashboardManpower,
   useDashboardProjects,
   useDashboardWork,
@@ -28,24 +29,30 @@ const num = new Intl.NumberFormat('en-US');
 const hours = (n: number) => `${num.format(Math.round(n))} h`;
 const COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e', '#d64545', '#4e79c7', '#98a2b3'];
 
-/** The figures of the progress block, shared by Summary and Progress to date: the estimate and plan from `man-hours`, the earned hours of the Locked week, the actual hours of the dates. */
+/**
+ * The figures of the progress block, shared by Summary and Progress to date. Estimate, plan, earned and actual are all read AT the last Locked week (`man-hours` from the start to that week), the
+ * way the project page states them, so they are comparable; `d` is the read of the selected dates (it feeds the utilization only). With no Locked week nothing is stated.
+ */
 function useProgress() {
   const hoursRead = useDashboardManHours(NONE);
   const workRead = useDashboardWork(NONE);
   const d = hoursRead.data;
   const lastWeekEnding = workRead.data?.progress?.lastWeekEnding;
+  const atWeek = useDashboardManHoursAt(lastWeekEnding);
+  const at = atWeek.data;
   const figures = progressFigures({
-    estimated: d?.estimatedHours ?? 0,
-    plan: d?.planHours,
-    earned: lastWeekEnding ? d?.earnedHours : undefined, // earned hours are stated only for a Locked week
-    actual: d?.actualHours,
+    estimated: at?.estimatedHours ?? d?.estimatedHours ?? 0,
+    plan: at?.planHours,
+    earned: at?.earnedHours,
+    actual: at?.actualHours,
   });
-  return { hoursRead, workRead, d, lastWeekEnding, figures };
+  const ready = Boolean(d && workRead.data && (lastWeekEnding === undefined || at));
+  return { hoursRead, workRead, atWeek, d, at, lastWeekEnding, figures, ready };
 }
 
 /** 1 Summary: the rule-based sentence (the first of the prototype's three). */
 export function LeadershipSummary() {
-  const { hoursRead, workRead, lastWeekEnding, figures } = useProgress();
+  const { hoursRead, lastWeekEnding, figures, ready } = useProgress();
   const stated = figures.verdict !== undefined && lastWeekEnding !== undefined;
   const sentence = leadershipSummary({
     week: stated ? isoWeek(lastWeekEnding) : undefined,
@@ -55,29 +62,30 @@ export function LeadershipSummary() {
   return (
     <SectionPanel id="h-sum" title="Summary" icon="tasks">
       <QueryStatus query={hoursRead} cards={1} />
-      {hoursRead.data && workRead.data ? <p className="section-panel__sub">{sentence}</p> : null}
+      {ready ? <p className="section-panel__sub">{sentence}</p> : null}
     </SectionPanel>
   );
 }
 
 /** 4 Progress to date: earned against plan and estimate, the verdict and the utilization gauge. */
 export function LeadershipProgress() {
-  const { hoursRead, workRead, d, figures } = useProgress();
+  const { hoursRead, d, at, figures, ready } = useProgress();
   const manpower = useDashboardManpower(NONE);
   const filters = useDashboardFilters();
   const util = d
     ? utilization({ approvedHours: d.actualHours ?? 0, workers: manpower.data?.workers ?? 0, from: filters.from, to: filters.to })
     : undefined;
   const bad = figures.behindPoints > 0;
+  const m = at ?? d; // the figures at the Locked week (the selected dates when none is locked)
   return (
     <SectionPanel
       id="h-pg"
       title="Progress to date"
-      subtitle="Earned and plan to the last locked week; actual approved hours in the selected dates."
+      subtitle="Estimated, plan, earned and approved actual hours to the last locked week; utilization in the selected dates."
       icon="chart"
     >
       <QueryStatus query={hoursRead} cards={1} />
-      {d && workRead.data ? (
+      {ready && m ? (
         <div className="lp-grid">
           <div className="progress-card">
             <div className="progress-card__row">
@@ -85,7 +93,7 @@ export function LeadershipProgress() {
               <span
                 className="progress-bars"
                 role="img"
-                aria-label={`Earned ${hours(d.earnedHours ?? 0)}, plan ${hours(d.planHours ?? 0)}, actual ${hours(d.actualHours ?? 0)} of ${hours(d.estimatedHours)} estimated`}
+                aria-label={`Earned ${hours(m.earnedHours ?? 0)}, plan ${hours(m.planHours ?? 0)}, actual ${hours(m.actualHours ?? 0)} of ${hours(m.estimatedHours)} estimated`}
               >
                 <span className="progress-bars__earned" style={{ width: `${figures.bars.earned}%` }} />
                 <span className="progress-bars__actual" style={{ width: `${figures.bars.actual}%` }} />
@@ -98,13 +106,13 @@ export function LeadershipProgress() {
               <span className="pill">No locked week yet</span>
             )}
             <div className="kpi-grid">
-              <KpiTile label="Estimated" dot="#d0d5dd" value={hours(d.estimatedHours)} sub="Released Work Packs" />
-              <KpiTile label="Plan (P6)" dot="#101828" value={d.planHours !== undefined ? hours(d.planHours) : 'No plan data'} />
-              <KpiTile label="Earned" dot="#2e9a5e" value={d.earnedHours !== undefined ? hours(d.earnedHours) : '–'} />
+              <KpiTile label="Estimated" dot="#d0d5dd" value={hours(m.estimatedHours)} sub="Released Work Packs" />
+              <KpiTile label="Plan (P6)" dot="#101828" value={m.planHours !== undefined ? hours(m.planHours) : 'No plan data'} />
+              <KpiTile label="Earned" dot="#2e9a5e" value={m.earnedHours !== undefined ? hours(m.earnedHours) : '–'} />
               <KpiTile
                 label="Actual"
                 dot="#289cc1"
-                value={hours(d.actualHours ?? 0)}
+                value={hours(m.actualHours ?? 0)}
                 sub={
                   figures.actualVsEarnedPct !== undefined
                     ? `${figures.actualVsEarnedPct > 0 ? '+' : ''}${figures.actualVsEarnedPct}% vs earned`

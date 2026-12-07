@@ -82,9 +82,23 @@ describe('timeSheetHeat', () => {
     expect(heat.rows.map((r) => r.label).sort()).toEqual(['Module', 'Not set']);
   });
 
-  it('BPA118_sortByReturnedPutsTheMostReturnedFirst', () => {
-    const heat = timeSheetHeat(rows, 'Yard Supervisor', { projectOf, facilityOf: () => undefined }, 'Returned');
+  it('BPA118_sortByReturnedPutsTheMostReturnedFirstAndTheDefaultIsByNameWithNotSetLast', () => {
+    const more = [
+      ...rows,
+      { id: '5', workpackNumber: 'WP-9', yardSupervisor: 'Yard B', status: 'Returned' },
+      { id: '6', workpackNumber: 'WP-9', yardSupervisor: 'Yard B', status: 'Returned' },
+    ] as Parameters<typeof timeSheetHeat>[0];
+    const lookup = { projectOf, facilityOf: () => undefined };
 
-    expect(heat.rows[0].cells[4].count).toBeGreaterThanOrEqual(heat.rows[1].cells[4].count);
+    expect(timeSheetHeat(more, 'Yard Supervisor', lookup).rows.map((r) => r.label)).toEqual([
+      'Yard A',
+      'Yard B',
+      'No supervisor',
+    ]);
+    expect(timeSheetHeat(more, 'Yard Supervisor', lookup, 'Returned').rows.map((r) => r.label)).toEqual([
+      'Yard B',
+      'Yard A',
+      'No supervisor',
+    ]); // Yard B 2, Yard A 1, No supervisor 1
   });
 });

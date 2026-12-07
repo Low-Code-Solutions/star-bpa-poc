@@ -251,6 +251,45 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(paths).not.toContain('/api/v1/workpacks');
   });
 
+  // QA review of PR1: the plan, the earned hours and the actual hours must be read at the same date, the last Locked week (the range ends in the open week, whose plan is not earned yet)
+  it('BPA118_progressIsMeasuredAtTheLockedWeekNotAtTheEndOfTheRange', async () => {
+    const toLocked = { ...MAN_HOURS, to: '2026-11-12', planHours: 340, earnedHours: 350, actualHours: 360 }; // on plan at the Locked week
+    const toRangeEnd = { ...MAN_HOURS, planHours: 1000, earnedHours: 350, actualHours: 8 }; // the open week's plan would read as a large gap
+    const reads: URLSearchParams[] = [];
+    open('leadership', {
+      '/api/v1/me/dashboard/man-hours': () => json(200, MAN_HOURS),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: Request) => {
+        const url = new URL(input.url);
+        if (url.pathname === '/api/v1/me/dashboard/man-hours') {
+          reads.push(url.searchParams);
+          return json(200, url.searchParams.get('to') === '2026-11-12' ? toLocked : toRangeEnd);
+        }
+        if (url.pathname === '/api/v1/me') return json(200, { username: 'leadership', groups: ['leadership'] });
+        if (url.pathname === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
+        if (url.pathname === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }]);
+        if (url.pathname === '/api/v1/me/dashboard/work') return json(200, WORK);
+        if (url.pathname === '/api/v1/me/dashboard/manpower') return json(200, MANPOWER);
+        if (url.pathname === '/api/v1/me/dashboard/work-pack-hours') return json(200, WORK_PACK_HOURS);
+        if (url.pathname === '/api/v1/me/dashboard/projects') return json(200, PROJECTS);
+        return json(200, []);
+      }),
+    );
+    cleanup();
+    render(<App />);
+
+    const summary = await region('Summary');
+
+    expect(
+      await within(summary).findByText(
+        'Up to Week 46: earned man-hours are on or ahead of plan; actual hours are 3% above earned.',
+      ),
+    ).toBeInTheDocument();
+    expect(reads.some((q) => q.get('to') === '2026-11-12' && q.get('from') !== '2026-11-13')).toBe(true); // a read that ends at the Locked week and starts before the range
+  });
+
   it('BPA118_aProjectWithNoLockedWeekSaysSoInTheSummary', async () => {
     open('leadership', { '/api/v1/me/dashboard/work': () => json(200, { ...WORK, progress: { estimatedHours: 1000 } }) });
 

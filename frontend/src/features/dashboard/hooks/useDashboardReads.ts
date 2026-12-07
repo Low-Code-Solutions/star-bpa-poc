@@ -31,6 +31,20 @@ export const useDashboardWork = (persona: string) => useApiRead('work', persona,
 export const useDashboardManHours = (persona: string) => useApiRead('man-hours', persona, (a, q) => getDashboardManHours(a, q));
 export const useDashboardManpower = (persona: string) => useApiRead('manpower', persona, (a, q) => getDashboardManpower(a, q));
 
+/**
+ * The man-hours read measured AT a Locked week (BPA-118 QA): from 2000-01-01 to the week ending, so the plan, the earned hours and the actual hours are all to the same date, as the project page's totals are.
+ * The selected range may end in an open week whose plan is not earned yet; reading it would show a false gap. Waits for the week.
+ */
+export function useDashboardManHoursAt(weekEnding: string | undefined) {
+  const { projects, ready } = useDashboardFilters();
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', 'man-hours-at', weekEnding, projects],
+    queryFn: () => getDashboardManHours(api, { from: '2000-01-01', to: weekEnding, project: projects }),
+    enabled: ready && projects.length > 0 && weekEnding !== undefined,
+  });
+}
+
 export function useNotifications(api: Api, enabled = true) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
 }
