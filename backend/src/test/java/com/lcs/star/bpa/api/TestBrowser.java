@@ -143,6 +143,21 @@ public final class TestBrowser {
         return send(request);
     }
 
+    /** POST with the CSRF token and the given Accept header (none when {@code accept} is null), for a client that is not the portal (BPA-107). */
+    public HttpResponse<String> postWithAccept(String path, String json, String accept) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + path))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json));
+        if (accept != null) {
+            request.header("Accept", accept);
+        }
+        String token = cookie("XSRF-TOKEN");
+        if (token != null) {
+            request.header("X-XSRF-TOKEN", token);
+        }
+        return send(request);
+    }
+
     /** PUT with the CSRF token (BPA-50). */
     public HttpResponse<String> put(String path, String json) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + path))
