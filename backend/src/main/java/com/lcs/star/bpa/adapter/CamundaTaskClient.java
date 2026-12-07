@@ -4,8 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
-import java.time.OffsetDateTime;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,7 +17,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
-import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.http.client.ClientHttpRequestFactorySettings;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -40,7 +40,7 @@ public class CamundaTaskClient {
     public CamundaTaskClient(String restUrl, String username, String password, ObjectMapper json) {
         // BPA-147 (QA review): a hung engine must not hold a thread for ever (the task watcher polls it every 2 s and the scheduler is shared); ASSUMPTION: 3 s to connect, 15 s to answer
         ClientHttpRequestFactory factory = ClientHttpRequestFactoryBuilder.detect()
-                .build(HttpClientSettings.defaults().withConnectTimeout(Duration.ofSeconds(3)).withReadTimeout(Duration.ofSeconds(15)));
+                .build(ClientHttpRequestFactorySettings.defaults().withConnectTimeout(Duration.ofSeconds(3)).withReadTimeout(Duration.ofSeconds(15)));
         this.rest = RestClient.builder()
                 .requestFactory(factory)
                 .baseUrl(restUrl)
