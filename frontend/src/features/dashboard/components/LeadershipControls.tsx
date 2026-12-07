@@ -11,6 +11,7 @@ import { notices } from '../reports/notices';
 import { openWeek } from '../sections';
 import { showDate } from '@/utils/dates';
 import { DataDrawer } from './DataDrawer';
+import { ExportDrawer } from './ExportDrawer';
 
 /** Is the signed-in user leadership-only: the header then carries the prototype's stage segment, quick picks and Notifications (BPA-118 PR 2). */
 export function useIsLeadership(): boolean {
@@ -85,6 +86,19 @@ export function LeadershipNotifications() {
           onClose={() => setOpen(false)}
         />
       ) : null}
+    </>
+  );
+}
+
+/** The Export button of the Leadership header; it opens the "Download a report" drawer (BPA-118 checkpoint 6). */
+export function LeadershipExport() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="dash-pill" onClick={() => setOpen(true)}>
+        Export
+      </button>
+      {open ? <ExportDrawer onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

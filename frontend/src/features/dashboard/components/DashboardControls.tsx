@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { showDate } from '@/utils/dates';
 import { useDashboardFilters } from '../DashboardFilters';
-import { LeadershipNotifications, QuickPicks, StageSegment, useIsLeadership } from './LeadershipControls';
+import { LeadershipExport, LeadershipNotifications, QuickPicks, StageSegment, useIsLeadership } from './LeadershipControls';
 
 const DAY = 86_400_000;
 const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -83,6 +83,7 @@ export function DashboardControls() {
           </div>
         ) : null}
       </div>
+      {leadership ? <LeadershipExport /> : null}
       {leadership ? <LeadershipNotifications /> : null}
     </div>
   );

@@ -1370,3 +1370,22 @@ button.donut-row {
   width: 2px;
   background: #b88a00;
 }
+
+/* BPA-118 checkpoint 6: the Export drawer's dates and report list */
+.export-dates {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0;
+}
+.export-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.export-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line, #e3e3e3);
+}
