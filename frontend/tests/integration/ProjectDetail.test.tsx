@@ -92,6 +92,14 @@ const LIVE = {
     actualHours: 42,
     workers: 3,
     dateToComplete: '2026-12-20',
+    ...(i === 1
+      ? {
+          crew: [
+            { badgeNo: 'E3001', name: 'Worker E3001', position: 'Fitter', estimatedHours: 40 },
+            { badgeNo: 'E3002', name: 'Worker E3002', position: 'Welder', estimatedHours: 48 },
+          ],
+        }
+      : {}),
   })),
   hoursByWeek: rows(3, (i) => ({
     week: `Week ${44 + i}`,
@@ -302,6 +310,23 @@ describe('BPA-131 Leadership project on one page', () => {
       }
       previous = section;
     }
+  });
+
+  it('BPA118_aWorkPackRowOpensItsCrew', async () => {
+    open('leadership', '/projects');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'View PRJ-139' }));
+    const section = await region('Work Packs');
+
+    await user.click(await within(section).findByRole('button', { name: 'Crew of WP-000001' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Crew of WP-000001' });
+    expect(within(dialog).getByText('Worker E3001')).toBeInTheDocument();
+    expect(within(dialog).getByText('Welder')).toBeInTheDocument();
+    expect(within(dialog).getByText('48')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Crew of WP-000001' })).not.toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Crew of WP-000002' })).not.toBeInTheDocument(); // nobody assigned: no crew to open
   });
 
   it('BPA131_noFiltersOnDetail', async () => {

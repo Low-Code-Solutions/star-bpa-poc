@@ -1389,3 +1389,14 @@ button.donut-row {
   padding: 6px 0;
   border-bottom: 1px solid var(--line, #e3e3e3);
 }
+
+/* BPA-118 checkpoint 7: a number that opens a list (the crew of a Work Pack) */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

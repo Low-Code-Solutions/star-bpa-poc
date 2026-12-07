@@ -5274,6 +5274,23 @@ components:
                   dateToComplete:
                     type: string
                     format: date
+                  crew:
+                    type: array
+                    description: >-
+                      The Workers assigned to the Work Pack (BPA-118 checkpoint 7; decision of the Build Lead, 8 Dec 2026, without the Product Owner's approval): leadership has no Work Pack
+                      read (plan question 2), so the crew is on the project page. Absent when nobody is assigned. Position is worker.role (S3).
+                    items:
+                      type: object
+                      required: [badgeNo, name, position, estimatedHours]
+                      properties:
+                        badgeNo:
+                          type: string
+                        name:
+                          type: string
+                        position:
+                          type: string
+                        estimatedHours:
+                          type: number
             hoursByWeek:
               type: array
               items:
