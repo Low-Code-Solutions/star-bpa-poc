@@ -37,6 +37,15 @@ function open(group: string) {
           detail: 'Your groups do not allow this call, or the CSRF token is missing',
         });
       }
+      // BPA-118 checkpoint 3: leadership draws every section, so the dashboard reads answer a valid empty body (not [])
+      if (p === '/api/v1/me/dashboard/work')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', statuses: [], tasksPending: [] });
+      if (p === '/api/v1/me/dashboard/man-hours')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', workpacks: 0, estimatedHours: 0 });
+      if (p === '/api/v1/me/dashboard/manpower')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', workers: 0, directHire: 0, rental: 0 });
+      if (p === '/api/v1/me/dashboard/work-pack-hours') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
+      if (p === '/api/v1/me/dashboard/projects') return json(200, { rows: [] });
       return json(200, []);
     }),
   );
@@ -59,8 +68,9 @@ describe('BPA-122 leadership Dashboard', () => {
     const summary = await screen.findByRole('region', { name: 'Summary' });
     const attention = await screen.findByRole('region', { name: 'Needs attention' });
 
-    expect(await within(summary).findByRole('button', { name: /My projects/ })).toBeInTheDocument();
-    expect(within(summary).getByText('No tasks for your role: Leadership reads the dashboard only.')).toBeInTheDocument();
+    // BPA-118 checkpoint 3 (changed from the BPA-122 stub text, decision of the Build Lead, 7 Dec 2026): Summary is the prototype's sentence, not "No tasks for your role"
+    expect(await within(summary).findByText('No week is locked yet, so earned man-hours are not stated.')).toBeInTheDocument();
+    expect(within(summary).queryByText('No tasks for your role: Leadership reads the dashboard only.')).not.toBeInTheDocument();
     expect(within(attention).getByText('No tasks for your role.')).toBeInTheDocument();
     expect(screen.queryByText('We couldn’t load your data.')).not.toBeInTheDocument();
     expect(within(summary).queryByRole('button', { name: /My open tasks/ })).not.toBeInTheDocument();
@@ -69,7 +79,7 @@ describe('BPA-122 leadership Dashboard', () => {
   it('BPA122_leadershipDoesNotCallTheTaskWorkPackOrNotificationReads', async () => {
     open('leadership');
     await screen.findByRole('region', { name: 'Needs attention' });
-    await within(await screen.findByRole('region', { name: 'Summary' })).findByRole('button', { name: /My projects/ });
+    await within(await screen.findByRole('region', { name: 'Summary' })).findByText(/No week is locked yet/);
 
     expect(taskReadCalls).toEqual([]);
   });

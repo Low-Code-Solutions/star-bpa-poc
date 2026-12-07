@@ -14,6 +14,13 @@ import {
   TasksPendingSection,
   WaitingSection,
 } from '@/features/dashboard/components/DashboardSections';
+import {
+  LeadershipManpower,
+  LeadershipProgress,
+  LeadershipProjects,
+  LeadershipSummary,
+  LeadershipTasksPending,
+} from '@/features/dashboard/components/LeadershipSections';
 import { useDashboardFilters } from '@/features/dashboard/DashboardFilters';
 import { sectionsFor, type SectionNumber } from '@/features/dashboard/sections';
 import { useMyProjects } from '@/features/projects';
@@ -49,16 +56,17 @@ function DashboardBody({ api }: { api: Api }) {
     .filter(Boolean)
     .join(' · ');
   const none = filters.allProjects.length > 0 && filters.projects.length === 0;
+  const leadership = isLeadership(me.groups); // BPA-118: its own Summary, Progress, Projects, Tasks pending and Manpower; the rest are the persona sections
   const section: Record<SectionNumber, ReactNode> = {
-    1: <SummarySection key={1} api={api} />,
+    1: leadership ? <LeadershipSummary key={1} /> : <SummarySection key={1} api={api} />,
     2: <NeedsAttentionSection key={2} api={api} />,
     3: <WaitingSection key={3} />,
-    4: <ProgressSection key={4} api={api} />,
-    5: <ProjectsSection key={5} api={api} />,
-    6: <TasksPendingSection key={6} />,
+    4: leadership ? <LeadershipProgress key={4} /> : <ProgressSection key={4} api={api} />,
+    5: leadership ? <LeadershipProjects key={5} /> : <ProjectsSection key={5} api={api} />,
+    6: leadership ? <LeadershipTasksPending key={6} /> : <TasksPendingSection key={6} />,
     7: <ManHoursSection key={7} />,
     8: <PhaseSection key={8} />,
-    9: <ManpowerSection key={9} />,
+    9: leadership ? <LeadershipManpower key={9} /> : <ManpowerSection key={9} />,
   };
   return (
     <>

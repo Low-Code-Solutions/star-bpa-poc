@@ -200,6 +200,14 @@ function open(group: string, path: string, stubs: Stubs = {}) {
       if (p === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
       }
+      // BPA-118 checkpoint 3: the leadership dashboard draws every section, so its reads answer a valid empty body
+      if (p === '/api/v1/me/dashboard/work')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', statuses: [], tasksPending: [] });
+      if (p === '/api/v1/me/dashboard/man-hours')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', workpacks: 0, estimatedHours: 0 });
+      if (p === '/api/v1/me/dashboard/manpower')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', workers: 0, directHire: 0, rental: 0 });
+      if (p === '/api/v1/me/dashboard/work-pack-hours') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
       if (p.startsWith('/mock/')) {
         mockCalls.push(p); // BPA-118 checkpoint 2: nothing of the project reads goes to WireMock any more
         return json(404, {});

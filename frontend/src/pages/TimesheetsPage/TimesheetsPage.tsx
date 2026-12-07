@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { LeadershipTimeSheetHeat } from '@/features/dashboard/components/LeadershipTimeSheetHeat';
+import { isLeadership } from '@/features/navigation/navigation';
 import { TimeSheetsSection } from '@/features/dashboard/components/TimeSheetsSection';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
 import { screenFor } from '@/features/tasks/taskScreens';
@@ -23,7 +25,8 @@ const SUPERVISOR = 'supervisor';
 export function TimesheetsPage({ api }: { api: Api }) {
   const { me } = useAuth();
   const queryClient = useQueryClient();
-  const read = useTasksRead(api);
+  const leadership = isLeadership(me?.groups ?? []); // BPA-118: leadership may not read tasks (the backend answers 403), so the page does not ask
+  const read = useTasksRead(api, !leadership);
   const [open, setOpen] = useState<TaskSummary | null>(null);
   const Screen = open ? screenFor(open.elementId) : undefined;
   useTrail([{ label: 'Time sheets', to: '/timesheets' }]);
@@ -63,6 +66,7 @@ export function TimesheetsPage({ api }: { api: Api }) {
         }
         icon="clock"
       />
+      {leadership ? <LeadershipTimeSheetHeat /> : null}
       <TimeSheetsSection bookHours={supervisor ? { tasks, onOpen: setOpen } : undefined} />
     </>
   );

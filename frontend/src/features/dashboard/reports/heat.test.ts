@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { heatLevel, tasksHeat, timeSheetHeat } from './heat';
+
+describe('heatLevel', () => {
+  it('BPA118_zeroHasNoColourAndTheMaximumIsTheDarkest', () => {
+    expect(heatLevel(0, 10)).toBe(0);
+    expect(heatLevel(10, 10)).toBe(4);
+    expect(heatLevel(1, 10)).toBe(1);
+    expect(heatLevel(5, 0)).toBe(0); // no maximum: nothing to compare with
+  });
+});
+
+describe('tasksHeat', () => {
+  const statuses = [
+    {
+      status: 'Draft',
+      count: 3,
+      roles: [{ group: 'time-method-analyst', task: 'Confirm Work Pack', count: 3, unit: 'Work Packs', oldestWaitHours: 12 }],
+    },
+    {
+      status: 'Released',
+      count: 2,
+      roles: [{ group: 'production-planner', task: 'Schedule Work Pack', count: 2, unit: 'Work Packs' }],
+    },
+    { status: 'In Progress', count: 0, roles: [] },
+  ] as Parameters<typeof tasksHeat>[0];
+
+  it('BPA118_everyRoleCardIsARowWithItsCountUnderItsStatusAndNothingElsewhere', () => {
+    const heat = tasksHeat(statuses);
+
+    expect(heat.columns).toEqual(['Draft', 'Released', 'In Progress']);
+    expect(heat.rows).toHaveLength(2);
+    expect(heat.rows[0].cells.map((c) => c.count)).toEqual([3, 0, 0]);
+    expect(heat.rows[1].cells.map((c) => c.count)).toEqual([0, 2, 0]);
+    expect(heat.rows[0].cells[1].level).toBe(0); // zero shows an empty cell
+    expect(heat.rows[0].cells[0].level).toBe(4);
+  });
+
+  it('BPA118_noRoleCardsGiveNoRows', () => {
+    expect(tasksHeat([{ status: 'Draft', count: 0, roles: [] }] as Parameters<typeof tasksHeat>[0]).rows).toEqual([]);
+  });
+});
+
+describe('timeSheetHeat', () => {
+  const rows = [
+    { id: '1', workpackNumber: 'WP-1', yardSupervisor: 'Yard A', status: 'Returned' },
+    { id: '2', workpackNumber: 'WP-1', yardSupervisor: 'Yard A', status: 'Approved' },
+    { id: '3', workpackNumber: 'WP-2', status: 'Returned' },
+    { id: '4', workpackNumber: 'WP-9', yardSupervisor: 'Yard B', status: 'With Timekeeper' },
+  ] as Parameters<typeof timeSheetHeat>[0];
+  const projectOf = new Map([
+    ['WP-1', 'PRJ-139'],
+    ['WP-2', 'PRJ-140'],
+  ]);
+
+  it('BPA118_countsTimeSheetsByStatusForEachRowOfTheChosenView', () => {
+    const heat = timeSheetHeat(rows, 'Yard Supervisor', { projectOf, facilityOf: () => undefined });
+
+    expect(heat.columns).toEqual([
+      'Draft',
+      'With Timekeeper',
+      'With Production Supervisor',
+      'With PPC Team',
+      'Returned',
+      'Approved',
+    ]);
+    const yardA = heat.rows.find((r) => r.label === 'Yard A');
+    expect(yardA?.cells.map((c) => c.count)).toEqual([0, 0, 0, 0, 1, 1]);
+    const none = heat.rows.find((r) => r.label === 'No supervisor'); // a time sheet row with no yard supervisor
+    expect(none?.cells[4].count).toBe(1);
+  });
+
+  it('BPA118_byProjectUsesTheWorkPacksProjectAndAnUnknownWorkPackIsNotSet', () => {
+    const heat = timeSheetHeat(rows, 'Project', { projectOf, facilityOf: () => undefined });
+
+    expect(heat.rows.map((r) => r.label).sort()).toEqual(['Not set', 'PRJ-139', 'PRJ-140']);
+  });
+
+  it('BPA118_byFacilityTypeUsesTheProjectsFacilityType', () => {
+    const heat = timeSheetHeat(rows, 'Facility Type', { projectOf, facilityOf: (p) => (p === 'PRJ-139' ? 'Module' : undefined) });
+
+    expect(heat.rows.map((r) => r.label).sort()).toEqual(['Module', 'Not set']);
+  });
+
+  it('BPA118_sortByReturnedPutsTheMostReturnedFirst', () => {
+    const heat = timeSheetHeat(rows, 'Yard Supervisor', { projectOf, facilityOf: () => undefined }, 'Returned');
+
+    expect(heat.rows[0].cells[4].count).toBeGreaterThanOrEqual(heat.rows[1].cells[4].count);
+  });
+});
