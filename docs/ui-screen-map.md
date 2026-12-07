@@ -2,6 +2,7 @@
 
 Status: **DRAFT, 27 Nov 2026**, written from Jira and the prototype export only (see "Inputs"). Owner: Ahsan. The standing reference for BPA-125 to BPA-137.
 The repo is the master copy (ADR 0015). Questions in section 9 are open; every rule they would settle is marked ASSUMPTION below.
+Amended 8 Dec 2026 (BPA-118 PR 3; **decision of the Build Lead, without the Product Owner's approval**): the Leadership dashboard now has its Export drawer (CSV only, eleven reports on the prototype's four table shapes, its own dates), a header Filters drawer (Facility Type, Project health; Yard Construction shown disabled; no "Contract" group) and a project page whose nine lists come from the backend, with the crew of each Work Pack. Details: intent/BPA-117-leadership-manpower-dashboard/plans/BPA-118.md, section 13.
 
 ## Inputs and precedence
 - **Read:** Jira BPA-124 and BPA-125 to BPA-137 (Description, Gherkin, BPMN Reference, SOR Notes, Source Reference, status, comments), read only on 27 Nov 2026; the 19 prototype files in `docs/ui-prototype/` (outlined with a throwaway script, nothing written there); `frontend/`; ADRs 0003, 0004, 0005, 0006, 0013, 0014, 0015, 0017; `personas.yaml`; `api/openapi.yaml`.
