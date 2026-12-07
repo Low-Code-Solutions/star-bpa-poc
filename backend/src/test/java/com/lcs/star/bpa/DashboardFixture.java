@@ -162,6 +162,28 @@ final class DashboardFixture {
         jdbc.update("INSERT INTO bpa.activity_plan_week (activity_ref, week_ending, planned_hours, created_by, updated_by) VALUES (?, DATE '" + weekEnding + "', ?, 'test', 'test')", activity, hours);
     }
 
+    /** BPA-118: a second Returned submission of the Work Pack (round 7), so a Returned line counts two returns. */
+    void returnedAgain(String number) {
+        jdbc.update("INSERT INTO bpa.hours_submission (workpack_id, process_instance_key, round_no, submitted_by, submitted_at, stage, outcome, created_by, updated_by) "
+                + "SELECT id, ?, 7, 'supervisor', now(), 'Closed', 'Returned', 'test', 'test' FROM bpa.workpack WHERE workpack_number = ?", keyOf(number), number);
+    }
+
+    /** BPA-118: a retraction request on the Work Pack's progress row of the week; {@code decision} null = waiting. */
+    void retraction(String number, String weekEnding, String decision) {
+        jdbc.update("INSERT INTO bpa.progress_retraction (workpack_progress_id, requested_by, reason, approved_pct, decision, decision_reason, decided_by, decided_at, task_key, created_by, updated_by) "
+                + "SELECT g.id, 'production-supervisor', 'Synthetic reason', 30, ?, NULL, CASE WHEN ?::text IS NULL THEN NULL ELSE 'project-manager' END, CASE WHEN ?::text IS NULL THEN NULL ELSE now() END, ?, 'test', 'test' "
+                + "FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id JOIN bpa.progress_period p ON p.id = g.progress_period_id WHERE w.workpack_number = ? AND p.week_ending = DATE '" + weekEnding + "'",
+                decision, decision, decision, KEYS.incrementAndGet(), number);
+    }
+
+    /** BPA-118: one row of an FMS completion report for the Work Pack, with the given outcome ("Read" or the first rule it failed). */
+    void completionRow(String number, String outcome) {
+        jdbc.update("INSERT INTO bpa.completion_report (progress_period_id, file_name, sha256, uploaded_by, received_at, created_by, updated_by) "
+                + "SELECT p.id, 'synthetic.xlsx', 'x', 'ppc-team', now(), 'test', 'test' FROM bpa.progress_period p ORDER BY p.week_ending LIMIT 1");
+        jdbc.update("INSERT INTO bpa.completion_report_row (completion_report_id, row_number, workpack_number, completion_pct_raw, actual_hours_raw, outcome, source, created_by, updated_by) "
+                + "SELECT c.id, (SELECT count(*) + 1 FROM bpa.completion_report_row), ?, '40', '10', ?, 'FMS', 'test', 'test' FROM bpa.completion_report c ORDER BY c.created_at DESC LIMIT 1", number, outcome);
+    }
+
     private long keyOf(String number) {
         return 9_600_000_000_000L + Long.parseLong(number.substring(3));
     }

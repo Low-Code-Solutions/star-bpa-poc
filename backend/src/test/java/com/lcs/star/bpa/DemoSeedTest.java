@@ -68,7 +68,7 @@ class DemoSeedTest {
         assertThat(byKey(jdbc, "SELECT coalesce(assignment_state, 'none'), count(*) FROM bpa.workpack WHERE workpack_number LIKE 'WP-9%' AND status = 'Released' GROUP BY 1")).as(
                 "Released Work Packs: waiting for the file, or assigned").containsKeys("AwaitingFile", "Assigned");
         assertThat(jdbc.queryForObject("SELECT count(DISTINCT wa.worker_id) FROM bpa.worker_assignment wa JOIN bpa.workpack w ON w.id = wa.workpack_id WHERE w.workpack_number LIKE 'WP-9%'",
-                Integer.class)).as("the 12 seeded Workers are assigned across them").isEqualTo(12);
+                Integer.class)).as("the 12 seeded Workers and the 10 of the leadership seed (BPA-118, E3001 to E3010) are assigned across them").isEqualTo(22);
 
         Integer lines = jdbc.queryForObject("SELECT count(*) FROM bpa.digital_timesheet_line", Integer.class);
         assertThat(lines).as("about 300 time sheet lines").isBetween(280, 340);
@@ -125,6 +125,31 @@ class DemoSeedTest {
                 """, String.class);
         assertThat(mismatches).as("activity_progress rows that do not follow the formula").isEmpty();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.activity_progress", Integer.class)).isGreaterThan(0);
+    }
+
+    /** BPA-118 checkpoint 4: the leadership demo seed (Build Lead decision of 7 Dec 2026): the prototype's positions, leave inside next week, reservations; run twice it changes nothing. */
+    @Test
+    void BPA118_leadershipDemoSeedGivesNextWeekACrewByPrototypePosition() throws Exception {
+        JdbcTemplate jdbc = migrateWithDemo();
+
+        assertThat(jdbc.queryForList("SELECT DISTINCT role FROM bpa.worker WHERE employee_ref LIKE 'E30%' ORDER BY 1", String.class))
+                .containsExactly("Blaster", "Electrician", "Fitter", "Grinder", "Painter", "Pipe Fitter", "Welder");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.worker WHERE employee_ref LIKE 'E30%' AND name NOT LIKE 'Worker E30%'", Integer.class)).as("no name that looks like a person").isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.worker_leave v JOIN bpa.worker k ON k.id = v.worker_id WHERE k.employee_ref LIKE 'E30%' AND v.leave_from >= DATE '2026-11-20' AND v.leave_to <= DATE '2026-11-26'",
+                Integer.class)).as("approved leave inside next week of the demo clock").isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.workpack w WHERE w.workpack_number IN ('WP-900001', 'WP-900004') AND w.status = 'Draft' AND NOT EXISTS (SELECT 1 FROM bpa.workpack_material m "
+                + "WHERE m.workpack_id = w.id AND NOT EXISTS (SELECT 1 FROM bpa.material_reservation r WHERE r.drawing_ref = w.drawing_ref AND r.material_ref = m.material_ref))", Integer.class))
+                .as("two Draft Work Packs have all their materials reserved").isEqualTo(2);
+        String before = jdbc.queryForObject("SELECT (SELECT count(*) FROM bpa.worker) || '/' || (SELECT count(*) FROM bpa.worker_assignment) || '/' || (SELECT count(*) FROM bpa.material_reservation) || '/' || (SELECT count(*) FROM bpa.worker_leave) "
+                + "|| '/' || (SELECT count(*) FROM bpa.digital_timesheet)", String.class);
+        String seed;
+        try (var in = new ClassPathResource("db/demo/R__seed_reference_data_demo_leadership.sql").getInputStream()) {
+            seed = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        jdbc.execute(seed);
+        jdbc.execute(seed);
+        assertThat(jdbc.queryForObject("SELECT (SELECT count(*) FROM bpa.worker) || '/' || (SELECT count(*) FROM bpa.worker_assignment) || '/' || (SELECT count(*) FROM bpa.material_reservation) || '/' || (SELECT count(*) FROM bpa.worker_leave) "
+                + "|| '/' || (SELECT count(*) FROM bpa.digital_timesheet)", String.class)).as("run again, no row is added").isEqualTo(before);
     }
 
     @Test

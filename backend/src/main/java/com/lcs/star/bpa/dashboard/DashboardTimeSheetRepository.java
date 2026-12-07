@@ -1,6 +1,7 @@
 package com.lcs.star.bpa.dashboard;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Repository;
 class DashboardTimeSheetRepository {
 
     /** One line: the stored status and the submission stage are mapped by {@link LineStatus}; {@code yardSupervisor} is null when the Worker's yard has no supervisor row. */
-    record SheetRow(String id, String workpackNumber, LocalDate workDate, BigDecimal hours, String phase, String status, String stage, String yardSupervisor) {
+    record SheetRow(String id, String workpackNumber, LocalDate workDate, BigDecimal hours, String phase, String status, String stage, String yardSupervisor, Instant entered, int returned) {
     }
 
     private final NamedParameterJdbcTemplate jdbc;
@@ -26,14 +27,18 @@ class DashboardTimeSheetRepository {
 
     /** Lines dated in the range ({@code BETWEEN}, so both end dates count), any status but Rejected, oldest first. */
     List<SheetRow> rows(List<String> projects, LocalDate from, LocalDate to) {
-        return jdbc.query("SELECT l.id, w.workpack_number, l.work_date, l.hours, l.phase, l.status, hs.stage, y.supervisor_name "
+        return jdbc.query("SELECT l.id, w.workpack_number, l.work_date, l.hours, l.phase, l.status, hs.stage, y.supervisor_name, coalesce(d.decided_at, hs.submitted_at) AS entered, "
+                + "(SELECT count(*) FROM bpa.hours_submission x WHERE x.workpack_id = w.id AND x.outcome = 'Returned') AS returned_n "
                 + "FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id JOIN bpa.worker k ON k.id = t.worker_id "
                 + "JOIN bpa.workpack w ON w.id = t.workpack_id JOIN bpa.activity a ON a.activity_ref = w.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
                 + "LEFT JOIN bpa.hours_submission hs ON hs.id = l.hours_submission_id LEFT JOIN bpa.yard y ON y.work_location = k.work_location "
+                + "LEFT JOIN LATERAL (SELECT max(x.decided_at) AS decided_at FROM bpa.hours_decision x WHERE x.hours_submission_id = hs.id "
+                + "AND x.step = CASE hs.stage WHEN 'ProductionSupervisor' THEN 'Timekeeper' WHEN 'Ppc' THEN 'ProductionSupervisor' END) d ON true "
                 + "WHERE l.status <> 'Rejected' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) ORDER BY l.work_date, w.workpack_number, l.phase, l.id",
                 new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to),
                 (rs, i) -> new SheetRow(rs.getString("id"), rs.getString("workpack_number"), rs.getObject("work_date", LocalDate.class), rs.getBigDecimal("hours"), rs.getString("phase"),
-                        rs.getString("status"), rs.getString("stage"), rs.getString("supervisor_name")));
+                        rs.getString("status"), rs.getString("stage"), rs.getString("supervisor_name"),
+                        rs.getTimestamp("entered") == null ? null : rs.getTimestamp("entered").toInstant(), rs.getInt("returned_n")));
     }
 
     /**

@@ -49,6 +49,17 @@ class DashboardWorkerRepository {
                         rs.getBoolean("on_leave")));
     }
 
+    /** BPA-118: a crew member of the projects (ASSUMPTION): a Worker assigned to a Released or In Progress Work Pack; on leave when approved leave overlaps the week. */
+    record CrewMember(String role, boolean onLeave) {
+    }
+
+    List<CrewMember> crew(List<String> projects, LocalDate from, LocalDate to) {
+        return jdbc.query("SELECT k.role, EXISTS (SELECT 1 FROM bpa.worker_leave v WHERE v.worker_id = k.id AND v.leave_from <= :to AND v.leave_to >= :from) AS on_leave FROM bpa.worker k "
+                + "WHERE k.id IN (SELECT wa.worker_id FROM bpa.worker_assignment wa JOIN bpa.workpack w ON w.id = wa.workpack_id" + SCOPE
+                + "WHERE w.status IN ('Released', 'In Progress') AND b.project_ref IN (:projects)) ORDER BY k.employee_ref",
+                new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to), (rs, i) -> new CrewMember(rs.getString("role"), rs.getBoolean("on_leave")));
+    }
+
     Optional<Worker> worker(String badgeNo) {
         return jdbc.query("SELECT id, employee_ref, name, role, agency_flag, department_ref FROM bpa.worker WHERE employee_ref = :ref", new MapSqlParameterSource("ref", badgeNo),
                 (rs, i) -> new Worker(rs.getObject("id", UUID.class), rs.getString("employee_ref"), rs.getString("name"), rs.getString("role"), rs.getBoolean("agency_flag"),

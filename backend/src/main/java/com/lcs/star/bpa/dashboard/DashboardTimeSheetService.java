@@ -16,8 +16,11 @@ public class DashboardTimeSheetService {
 
     private final DashboardTimeSheetRepository repository;
 
-    DashboardTimeSheetService(DashboardTimeSheetRepository repository) {
+    private final java.time.Clock clock;
+
+    DashboardTimeSheetService(DashboardTimeSheetRepository repository, java.time.Clock clock) {
         this.repository = repository;
+        this.clock = clock;
     }
 
     public DashboardTimeSheets timeSheets(DashboardRange.Resolved r, java.util.Set<String> groups) {
@@ -32,6 +35,14 @@ public class DashboardTimeSheetService {
                         DashboardTimeSheetsRowsInner.PhaseEnum.fromValue(s.phase()));
                 if (s.yardSupervisor() != null) {
                     row.setYardSupervisor(s.yardSupervisor());
+                }
+                // BPA-118 (ASSUMPTION): how long a sheet at an approval stage has waited (server clock), and how often a Returned sheet's Work Pack was returned
+                if (status.startsWith("With ") && s.entered() != null) {
+                    long minutes = Math.max(0, java.time.Duration.between(s.entered(), clock.instant()).toMinutes());
+                    row.setWaitingHours(java.math.BigDecimal.valueOf(minutes).divide(java.math.BigDecimal.valueOf(60), 1, java.math.RoundingMode.HALF_UP));
+                }
+                if ("Returned".equals(status)) {
+                    row.setReturnedTimes(s.returned());
                 }
                 rows.add(row);
             }
