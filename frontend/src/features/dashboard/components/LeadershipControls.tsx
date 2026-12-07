@@ -12,6 +12,7 @@ import { openWeek } from '../sections';
 import { showDate } from '@/utils/dates';
 import { DataDrawer } from './DataDrawer';
 import { ExportDrawer } from './ExportDrawer';
+import { FiltersDrawer } from './FiltersDrawer';
 
 /** Is the signed-in user leadership-only: the header then carries the prototype's stage segment, quick picks and Notifications (BPA-118 PR 2). */
 export function useIsLeadership(): boolean {
@@ -99,6 +100,26 @@ export function LeadershipExport() {
         Export
       </button>
       {open ? <ExportDrawer onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** The Filters button of the Leadership header, with the chips of what is picked (BPA-118 checkpoint 8). */
+export function LeadershipFilters() {
+  const [open, setOpen] = useState(false);
+  const { attrs } = useDashboardFilters();
+  const chips = [...attrs.facilityType.map((v) => `Facility Type: ${v}`), ...attrs.health.map((v) => `Project health: ${v}`)];
+  return (
+    <>
+      <button type="button" className="dash-pill" onClick={() => setOpen(true)}>
+        Filters
+      </button>
+      {chips.map((c) => (
+        <span key={c} className="dash-chip">
+          {c}
+        </span>
+      ))}
+      {open ? <FiltersDrawer onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

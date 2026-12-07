@@ -1400,3 +1400,20 @@ button.donut-row {
   cursor: pointer;
   font: inherit;
 }
+
+/* BPA-118 checkpoint 8: the Filters drawer's groups and the chips of what is picked */
+.filters-group {
+  border: 0;
+  margin: 8px 0;
+  padding: 0;
+}
+.filters-group legend {
+  font-weight: 600;
+}
+.dash-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--surface-2, #eef1f5);
+  font-size: 12px;
+}
