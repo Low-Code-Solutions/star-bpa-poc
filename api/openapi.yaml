@@ -2815,7 +2815,7 @@ components:
       name: taskKey
       in: path
       required: true
-      description: Camunda user task key
+      description: Camunda user task key. A value that does not match the pattern answers 404 "Task not found" (BPA-109).
       schema:
         type: string
         pattern: '^[0-9]{1,19}$'
@@ -3014,9 +3014,11 @@ components:
             title: Forbidden
             detail: You are not allowed to work on this task
     TaskNotFound:
-      description: No open or completed task with this key (BPA-26 "Unknown task")
+      description: |
+        No open or completed task with this key (BPA-26 "Unknown task"). A key that does not match the pattern of the `taskKey` parameter
+        (`^[0-9]{1,19}$`, for example `abc`) is a key no task has, and gets the same 404 "Task not found" on both operations, not a 400 (BPA-109).
       x-assumption: true
-      x-assumption-note: BPA-26 states this text for GET /tasks/{taskKey} only; reused for POST complete
+      x-assumption-note: BPA-26 states this text for GET /tasks/{taskKey} only; reused for POST complete; the 404 for a malformed key is the behaviour built in BPA-26, stated here by BPA-109 (ASSUMPTION, QA run 1, TC-BPA26-13)
       content:
         application/problem+json:
           schema:
