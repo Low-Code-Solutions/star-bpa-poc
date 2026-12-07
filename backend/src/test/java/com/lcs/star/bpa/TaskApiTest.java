@@ -181,6 +181,20 @@ class TaskApiTest {
         assertProblem(browser.get("/api/v1/tasks/9999999999999999999"), 404, "Task not found");
     }
 
+    /**
+     * BPA-109: a key that does not match the contract's pattern ^[0-9]{1,19}$ is answered 404 "Task not found" on both task operations (the contract now says so).
+     * The GET side is in BPA26_unknownTaskIsNotFound; this is the POST side, which had no test.
+     */
+    @Test
+    void BPA26_malformedTaskKeyIsNotFoundOnComplete() {
+        TestBrowser browser = loggedInAs("project-engineer");
+        String body = "{\"variables\":{\"signOffDecision\":\"Approved\"}}";
+
+        assertProblem(browser.post("/api/v1/tasks/abc/complete", body), 404, "Task not found");
+        assertProblem(browser.post("/api/v1/tasks/12345678901234567890/complete", body), 404, "Task not found"); // 20 digits
+        assertProblem(browser.get("/api/v1/tasks/abc"), 404, "Task not found");
+    }
+
     @Test
     void BPA26_completedTaskCannotBeCompletedAgain() {
         String signOff = taskAt(SIGN_OFF, "WP-000457");

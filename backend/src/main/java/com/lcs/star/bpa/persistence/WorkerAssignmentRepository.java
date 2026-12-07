@@ -107,14 +107,14 @@ public class WorkerAssignmentRepository {
                 outcome, Timestamp.from(at), username, rowId);
     }
 
-    /** AwaitingFile to Assigning when at least one row was accepted (D61, data model 8); one audit row. */
-    public void setAssigning(UUID workpackId, String username, Instant at) {
+    /** Every row of the file was rejected: Assigning back to AwaitingFile so the instance can wait for a corrected file (D5, D61, BPA-105), audited. */
+    public void returnToAwaitingFile(UUID workpackId, String username, Instant at) {
         Timestamp now = Timestamp.from(at);
         int changed = jdbc.update("""
-                UPDATE bpa.workpack SET assignment_state = 'Assigning', updated_at = ?, updated_by = ?
-                WHERE id = ? AND assignment_state = 'AwaitingFile'""", now, username, workpackId);
+                UPDATE bpa.workpack SET assignment_state = 'AwaitingFile', updated_at = ?, updated_by = ?
+                WHERE id = ? AND assignment_state = 'Assigning'""", now, username, workpackId);
         if (changed == 1) {
-            audit("workpack", workpackId, "assignment_state", "AwaitingFile", "Assigning", username, now);
+            audit("workpack", workpackId, "assignment_state", "Assigning", "AwaitingFile", username, now);
         }
     }
 

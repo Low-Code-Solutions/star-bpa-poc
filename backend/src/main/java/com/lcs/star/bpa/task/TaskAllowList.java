@@ -27,7 +27,12 @@ public record TaskAllowList(List<String> processIds, Map<String, Lists> allowLis
         return Optional.ofNullable(allowLists.get(elementId));
     }
 
-    public record Lists(List<String> read, List<String> write) {
+    /**
+     * @param omittedToNull BPA-106: when true, a completion of this task writes every {@code write} variable the request left out as null, so the save
+     *        step checks what this completion sent and never what an earlier, rejected completion left in the process scope. Only for tasks whose save
+     *        step validates the whole form (Create and Confirm Work Pack); other tasks keep the values they have.
+     */
+    public record Lists(List<String> read, List<String> write, boolean omittedToNull) {
 
         public Lists {
             read = read == null ? List.of() : List.copyOf(read);

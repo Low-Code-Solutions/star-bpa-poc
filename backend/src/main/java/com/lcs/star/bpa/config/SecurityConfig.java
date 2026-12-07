@@ -146,6 +146,8 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfTokenRepository())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+                // BPA-107: logout is 204 whatever the Accept header (the generated mapping accepts only problem+json); see LogoutAcceptFilter
+                .addFilterBefore(new LogoutAcceptFilter(), CsrfFilter.class)
                 // BPA-122: a leadership-only user is refused everything but the shell reads and the dashboard; after the session is loaded, before the path rules
                 .addFilterAfter(new LeadershipScopeFilter(json), SecurityContextHolderFilter.class)
                 .securityContext(context -> context.securityContextRepository(securityContextRepository()))

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * Gateway_HasAssignedWorkers reads: above 0 the instance goes on to the Hour Journal Lines (BPA-14), otherwise back to wait for a corrected file.
  *
  * <p>Rejected rows are results, not errors: the model has no boundary event here, only the gateway on the count. A Work Pack that is not
- * AwaitingFile fails the job with no retries and says why, so Operate shows an incident and nothing is saved (as BPA-23 did for D8).
+ * Assigning fails the job with no retries and says why, so Operate shows an incident and nothing is saved (as BPA-23 did for D8).
  * Retries and backoff are Camunda's defaults (S7, ADR 0007).
  */
 @Component

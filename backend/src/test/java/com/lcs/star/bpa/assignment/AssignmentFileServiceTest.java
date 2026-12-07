@@ -63,6 +63,68 @@ class AssignmentFileServiceTest {
     private void awaitingFile(String workpackNumber) {
         when(repository.workPack(workpackNumber)).thenReturn(Optional.of(new WorkPackState("Released", "AwaitingFile")));
         when(repository.claim(anyString(), eq(workpackNumber), anyString(), any())).thenReturn(true);
+        // BPA-105: the first file moves AwaitingFile to Assigning by compare-and-set before it is sent; a precondition of the older tests, not an assertion
+        when(repository.startAssigning(eq(workpackNumber), anyString(), any())).thenReturn(true);
+    }
+
+    // --- BPA-105: a first file sets Assigning when it is correlated (D61, C3), so a second file is told "still in progress" ---------
+
+    @Test
+    void BPA12_firstFileMovesToAssigningBeforeTheMessageIsSent() {
+        awaitingFile(A);
+        when(camunda.correlate(eq("AssignmentFileReceived"), eq(A), anyMap())).thenReturn(true);
+
+        service.upload("assign-10.xlsx", file(A), "production-team");
+
+        var order = Mockito.inOrder(repository, camunda);
+        order.verify(repository).startAssigning(eq(A), eq("production-team"), any());
+        order.verify(camunda).correlate(eq("AssignmentFileReceived"), eq(A), anyMap());
+        verify(repository, never()).revertAssigning(anyString(), anyString(), any());
+    }
+
+    @Test
+    void BPA12_secondFileWhileAssignmentInProgressGetsStillInProgressText() {
+        // the claim is free (another content), but the compare-and-set finds the state already moved: the first file is ahead
+        awaitingFile(A);
+        when(repository.startAssigning(eq(A), anyString(), any())).thenReturn(false);
+
+        service.upload("assign-11.xlsx", file(A), "production-team");
+
+        ArgumentCaptor<String> outcome = ArgumentCaptor.forClass(String.class);
+        verify(repository).saveRow(eq(FILE_ID), anyInt(), eq(A), any(), any(), any(), outcome.capture(), anyString(), any());
+        assertThat(outcome.getValue()).isEqualTo("Assignment still in progress; try again later");
+        verify(repository).unclaim(anyString(), eq(A));
+        verify(camunda, never()).correlate(anyString(), anyString(), anyMap());
+    }
+
+    @Test
+    void BPA12_correlateFailureRevertsToAwaitingFileWithD62Text() {
+        awaitingFile(A);
+        awaitingFile(B);
+        when(repository.hasPendingRows(FILE_ID, A)).thenReturn(true);
+        when(repository.hasPendingRows(FILE_ID, B)).thenReturn(true);
+        when(camunda.correlate(eq("AssignmentFileReceived"), eq(A), anyMap())).thenReturn(false); // no instance took it
+        when(camunda.correlate(eq("AssignmentFileReceived"), eq(B), anyMap())).thenThrow(new EngineUnavailableException("Camunda cannot be reached"));
+
+        service.upload("assign-12.xlsx", file(A, B), "production-team");
+
+        for (String number : new String[] {A, B}) {
+            verify(repository).revertAssigning(eq(number), eq("production-team"), any());
+            verify(repository).unclaim(anyString(), eq(number));
+            verify(repository).setPendingRowsOutcome(FILE_ID, number, "Not processed: Work Pack not ready; resend the file");
+        }
+    }
+
+    @Test
+    void BPA12_aFirstFileAnsweredAlthoughItsSendLookedFailedKeepsItsState() {
+        // the engine did start the instance and the worker has answered the rows: the state is the worker's now, so it is not reverted
+        awaitingFile(A);
+        when(camunda.correlate(eq("AssignmentFileReceived"), eq(A), anyMap())).thenThrow(new EngineUnavailableException("Camunda cannot be reached"));
+        when(repository.hasPendingRows(FILE_ID, A)).thenReturn(false);
+
+        service.upload("assign-13.xlsx", file(A), "production-team");
+
+        verify(repository, never()).revertAssigning(anyString(), anyString(), any());
     }
 
     @Test

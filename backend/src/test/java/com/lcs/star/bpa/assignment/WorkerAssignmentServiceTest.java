@@ -55,25 +55,25 @@ class WorkerAssignmentServiceTest {
 
     @Test
     void aWorkerAlreadyAssignedToTheWorkPackIsNotAssignedAgainAndTheTransactionFails() {
-        given("AwaitingFile", row("E1021", "40", "Pending"));
+        given("Assigning", row("E1021", "40", "Pending")); // BPA-105: the upload has set Assigning before the job runs
         when(repository.assign(eq(WORK_PACK), eq(E1021), any(), any(), eq(FILE), anyString(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> service.validate(WORK_PACK, NUMBER, FILE)).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(NUMBER).hasMessageContaining("already assigned");
 
-        verify(repository, never()).setAssigning(any(), anyString(), any());
+        verify(repository, never()).returnToAwaitingFile(any(), anyString(), any());
     }
 
     @Test
-    void everyRowRejectedSavesNothingAndLeavesTheState() {
-        given("AwaitingFile", row("E9999", "40", "Pending"));
+    void BPA22_everyRowRejectedReturnsToAwaitingFileAndSavesNothing() {
+        given("Assigning", row("E9999", "40", "Pending")); // BPA-105: Assigning since the upload; every row rejected sends it back (D5, D61)
 
         int assigned = service.validate(WORK_PACK, NUMBER, FILE);
 
         assertThat(assigned).isZero();
         verify(repository).setOutcome(any(), eq("Worker not in worker master data"), eq("production-team"), any());
         verify(repository, never()).assign(any(), any(), any(), any(), any(), anyString(), any());
-        verify(repository, never()).setAssigning(any(), anyString(), any());
+        verify(repository).returnToAwaitingFile(eq(WORK_PACK), eq("production-team"), any());
     }
 
     @Test
@@ -89,30 +89,30 @@ class WorkerAssignmentServiceTest {
 
         verify(repository, never()).setOutcome(any(), anyString(), anyString(), any());
         verify(repository, never()).assign(any(), any(), any(), any(), any(), anyString(), any());
-        verify(repository, never()).setAssigning(any(), anyString(), any());
+        verify(repository, never()).returnToAwaitingFile(any(), anyString(), any());
     }
 
     @Test
-    void pendingRowsOnAWorkPackThatIsNotAwaitingFileAreRefusedWithItsState() {
-        given("Assigning", row("E1021", "40", "Pending"));
+    void pendingRowsOnAWorkPackThatIsNotAssigningAreRefusedWithItsState() {
+        given("AwaitingFile", row("E1021", "40", "Pending")); // BPA-105: a routed file leaves Assigning, so AwaitingFile is the refused state now
         assertThatThrownBy(() -> service.validate(WORK_PACK, NUMBER, FILE)).isInstanceOf(NotAwaitingFileException.class)
-                .hasMessage("WP-000001 is Assigning, not AwaitingFile, so its assignment rows cannot be validated (D61)");
+                .hasMessage("WP-000001 is AwaitingFile, not Assigning, so its assignment rows cannot be validated (D61)");
 
         given("", row("E1021", "40", "Pending"));
         assertThatThrownBy(() -> service.validate(WORK_PACK, NUMBER, FILE)).isInstanceOf(NotAwaitingFileException.class)
-                .hasMessage("WP-000001 is without an assignment state, not AwaitingFile, so its assignment rows cannot be validated (D61)");
+                .hasMessage("WP-000001 is without an assignment state, not Assigning, so its assignment rows cannot be validated (D61)");
 
         verify(repository, never()).setOutcome(any(), anyString(), anyString(), any());
     }
 
     @Test
-    void anAcceptedRowIsSavedWithTheValidatedHoursAndTheStateMoves() {
-        given("AwaitingFile", row("E1021", "40", "Pending"));
+    void anAcceptedRowIsSavedWithTheValidatedHoursAndTheStateStaysAssigning() {
+        given("Assigning", row("E1021", "40", "Pending")); // BPA-105: the upload set Assigning; the job no longer moves the state on an accepted row
         when(repository.assign(eq(WORK_PACK), eq(E1021), eq(new BigDecimal("40.00")), any(), eq(FILE), eq("production-team"), any())).thenReturn(true);
 
         assertThat(service.validate(WORK_PACK, NUMBER, FILE)).isEqualTo(1);
 
         verify(repository).setOutcome(any(), eq("Assigned"), eq("production-team"), any());
-        verify(repository).setAssigning(eq(WORK_PACK), eq("production-team"), any());
+        verify(repository, never()).returnToAwaitingFile(any(), anyString(), any());
     }
 }

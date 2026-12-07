@@ -308,6 +308,37 @@ class WorkPackApiTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.workpack WHERE activity_ref = 'A-2206'", Integer.class)).as("no Work Pack written").isZero();
     }
 
+    /**
+     * BPA-106 (QA run 1, TC-BPA6-10, API only): the Create task is rejected for a missing activityRef; the returned task is completed again with the
+     * activityRef but no drawingRef. The save step must check what was sent in that completion, so "Drawing is required" comes back; the drawing
+     * of the first attempt (DWG-118) must not be inherited from the process scope. The portal sends every field, so it was never affected.
+     */
+    @Test
+    void BPA6_retriedCompletionWithoutDrawingIsRejectedDrawingIsRequired() {
+        TestBrowser analyst = analyst();
+        HttpResponse<String> started = AssignmentFlow.startWorkPack(analyst, jdbc);
+        String instance = json(started.body()).path("processInstanceKey").asText();
+        String first = createTask(analyst, instance, null);
+        assertThat(analyst.post("/api/v1/tasks/" + first + "/complete", toJson(Map.of("variables", without(validWorkPack(), "activityRef")))).statusCode()).isEqualTo(204);
+        String second = createTask(analyst, instance, first); // back with "Project activity is required"
+        assertThat(json(analyst.get("/api/v1/tasks/" + second).body()).path("validationMessages")).extracting(m -> m.asText()).containsExactly("Project activity is required");
+
+        assertThat(analyst.post("/api/v1/tasks/" + second + "/complete", toJson(Map.of("variables", without(validWorkPack(), "drawingRef")))).statusCode()).isEqualTo(204);
+
+        long until = System.nanoTime() + Duration.ofSeconds(60).toNanos();
+        String third = null;
+        while (third == null && System.nanoTime() < until) {
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.workpack WHERE process_instance_key = ?", Integer.class, Long.parseLong(instance)))
+                    .as("the save must not accept a completion without a drawing (it reused DWG-118 from the first attempt)").isZero();
+            third = findCreateTask(analyst, instance, second);
+            if (third == null) {
+                pause();
+            }
+        }
+        assertThat(third).as("the Create task comes back").isNotNull();
+        assertThat(json(analyst.get("/api/v1/tasks/" + third).body()).path("validationMessages")).extracting(m -> m.asText()).containsExactly("Drawing is required");
+    }
+
     // --- decisions and data-model rules without a scenario of their own (BPA-6 review) -----------------------------------
 
     /** D63: completedBy is set by the task API from the session; a client that sends it is refused. */

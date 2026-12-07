@@ -133,8 +133,8 @@ class WorkerAssignmentApiTest {
         assertThat(settled(upload)).containsExactly("Worker not in worker master data");
         assertThat(assignments(wp)).as("no Worker is assigned").isEmpty();
         backAtCatch(wp, 1);
-        assertThat(flow.state(wp)).as("the state is unchanged").isEqualTo("AwaitingFile");
-        assertThat(stateChanges(wp)).as("and nothing is audited (D64)").isEmpty();
+        assertThat(flow.state(wp)).as("back to AwaitingFile (BPA-105: it was Assigning from the upload until every row was rejected)").isEqualTo("AwaitingFile");
+        assertThat(stateChanges(wp)).as("BPA-105: audited both ways (D64)").containsExactlyInAnyOrder("AwaitingFile->Assigning", "Assigning->AwaitingFile");
         // the corrected file is routed to the waiting instance and assigns
         Upload corrected = flow.upload("production-team", "assign-corrected.xlsx", AssignmentFileBuilder.assignment().row(wp.number(), "E1021", 40).build());
         assertThat(settled(corrected)).containsExactly("Assigned");
@@ -285,7 +285,7 @@ class WorkerAssignmentApiTest {
         assertThat(settled(upload)).containsExactly("Worker not in worker master data");
         assertThat(flow.state(wp)).isEqualTo("AwaitingFile");
         backAtCatch(wp, 1);
-        assertThat(stateChanges(wp)).as("nothing changed, so nothing is audited (D64)").isEmpty();
+        assertThat(stateChanges(wp)).as("BPA-105: Assigning from the upload, back to AwaitingFile by the worker, audited both ways (D64)").containsExactlyInAnyOrder("AwaitingFile->Assigning", "Assigning->AwaitingFile");
         // the same file again is the duplicate of D73 (plan Q3): it was published, so it is not routed; the user changes the file and resends
         Upload same = flow.upload("production-team", "assign-all-rejected-again.xlsx", rejectedFile);
         assertThat(same.body().path("outcome").asText()).isEqualTo("File already processed");
@@ -339,15 +339,15 @@ class WorkerAssignmentApiTest {
         assertThat(flow.state(wp)).as("and does not move the Work Pack on or back").isEqualTo("Assigned");
     }
 
-    /** Rows still Pending on a Work Pack that is no longer AwaitingFile are not validated: an incident that says why, nothing saved (D61). */
+    /** BPA-105: rows still Pending on a Work Pack that is not Assigning (a routed file leaves it Assigning) are not validated: an incident that says why, nothing saved (D61). */
     @Test
-    void aJobForAWorkPackThatIsNotAwaitingFileFailsWithNoRetries() {
+    void aJobForAWorkPackThatIsNotAssigningFailsWithNoRetries() {
         Work wp = flow.awaiting();
         Upload upload = flow.upload("production-team", "assign-guard.xlsx", AssignmentFileBuilder.assignment().row(wp.number(), "E1021", 40).build());
         assertThat(settled(upload)).containsExactly("Assigned");
         flow.awaitEnd(wp); // the process has run on to the end (BPA-14, BPA-15); what follows is set by hand
-        // by hand, since no process path reaches this: the Work Pack is Assigning and one row is Pending again
-        jdbc.update("UPDATE bpa.workpack SET assignment_state = 'Assigning' WHERE id = ?", wp.id());
+        // by hand, since no process path reaches this: the Work Pack is AwaitingFile and one row is Pending again
+        jdbc.update("UPDATE bpa.workpack SET assignment_state = 'AwaitingFile' WHERE id = ?", wp.id());
         jdbc.update("UPDATE bpa.assignment_file_row SET outcome = 'Pending' WHERE assignment_file_id = ?::uuid", upload.id());
         jdbc.update("DELETE FROM bpa.worker_assignment WHERE workpack_id = ?", wp.id());
         JobClient client = Mockito.mock(JobClient.class, Mockito.RETURNS_DEEP_STUBS);
@@ -355,7 +355,7 @@ class WorkerAssignmentApiTest {
         worker.handle(client, job(52L, wp.instance(), upload.id()));
 
         Mockito.verify(client.newFailCommand(52L)).retries(0);
-        Mockito.verify(client.newFailCommand(52L).retries(0)).errorMessage(wp.number() + " is Assigning, not AwaitingFile, so its assignment rows cannot be validated (D61)");
+        Mockito.verify(client.newFailCommand(52L).retries(0)).errorMessage(wp.number() + " is AwaitingFile, not Assigning, so its assignment rows cannot be validated (D61)");
         assertThat(assignments(wp)).as("nothing saved").isEmpty();
         assertThat(rowOutcomes(upload)).containsExactly(PENDING);
     }

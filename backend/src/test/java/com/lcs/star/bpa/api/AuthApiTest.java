@@ -103,6 +103,23 @@ class AuthApiTest {
         assertThat(browser.get("/api/v1/me").statusCode()).isEqualTo(401);
     }
 
+    /**
+     * BPA-107 (QA run 1, TC-AUTH-07): logout is 204 and ends the session whatever the Accept header. A client that asks for JSON (a common default)
+     * used to get 406 and kept its session until the idle expiry.
+     */
+    @Test
+    void BPA43_logoutWithAnyAcceptHeaderEndsTheSession() {
+        for (String accept : new String[] {"application/json", "*/*", "application/problem+json", null}) {
+            browser.login("time-method-analyst", "right");
+            assertThat(browser.get("/api/v1/me").statusCode()).as("logged in before: Accept " + accept).isEqualTo(200);
+
+            HttpResponse<String> logout = browser.postWithAccept("/api/v1/auth/logout", "", accept);
+
+            assertThat(logout.statusCode()).as("logout with Accept " + accept + ": " + logout.body()).isEqualTo(204);
+            assertThat(browser.get("/api/v1/me").statusCode()).as("session ended after Accept " + accept).isEqualTo(401);
+        }
+    }
+
     @Test
     void BPA43_stateChangingCallWithoutCsrfTokenIsRejected() {
         browser.get("/api/v1/me");
