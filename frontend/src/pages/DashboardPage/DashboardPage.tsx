@@ -14,6 +14,7 @@ import {
   TasksPendingSection,
   WaitingSection,
 } from '@/features/dashboard/components/DashboardSections';
+import { LeadershipNeedsAttention } from '@/features/dashboard/components/LeadershipAttention';
 import {
   LeadershipManpower,
   LeadershipProgress,
@@ -59,7 +60,7 @@ function DashboardBody({ api }: { api: Api }) {
   const leadership = isLeadership(me.groups); // BPA-118: its own Summary, Progress, Projects, Tasks pending and Manpower; the rest are the persona sections
   const section: Record<SectionNumber, ReactNode> = {
     1: leadership ? <LeadershipSummary key={1} /> : <SummarySection key={1} api={api} />,
-    2: <NeedsAttentionSection key={2} api={api} />,
+    2: leadership ? <LeadershipNeedsAttention key={2} /> : <NeedsAttentionSection key={2} api={api} />,
     3: <WaitingSection key={3} />,
     4: leadership ? <LeadershipProgress key={4} /> : <ProgressSection key={4} api={api} />,
     5: leadership ? <LeadershipProjects key={5} /> : <ProjectsSection key={5} api={api} />,

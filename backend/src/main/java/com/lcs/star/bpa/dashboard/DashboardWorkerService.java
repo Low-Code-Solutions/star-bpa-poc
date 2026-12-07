@@ -83,7 +83,10 @@ public class DashboardWorkerService {
     public DashboardWorkers workers(DashboardRange.Resolved r) {
         List<DashboardWorkerRow> out = new ArrayList<>();
         for (DashboardWorkerRepository.WorkerRow w : rows(r)) {
-            out.add(new DashboardWorkerRow(w.badgeNo(), w.name(), w.role(), DashboardWorkerRow.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.workpacks(), w.hours(), w.onLeave()));
+            DashboardWorkerRow row = new DashboardWorkerRow(w.badgeNo(), w.name(), w.role(), DashboardWorkerRow.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.workpacks(), w.hours(), w.onLeave());
+            row.setDepartment(w.department()); // BPA-118: for the Manpower views by Department and Yard Supervisor
+            row.setYardSupervisor(w.yardSupervisor());
+            out.add(row);
         }
         return new DashboardWorkers(r.from(), r.to(), out);
     }

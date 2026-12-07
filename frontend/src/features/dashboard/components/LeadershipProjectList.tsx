@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { SegmentedTabs } from '@/components/common/SegmentedTabs';
 import { ListTable } from '@/components/common/ListTable';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { QueryStatus } from '@/components/common/StateView';
 import { useDashboardProjects } from '../hooks/useDashboardReads';
+import { LeadershipTimeline } from './LeadershipTimeline';
 
 /**
  * The Leadership Project list (BPA-131 scenario 1 opens a project "from the Project list"; docs/ui-prototype/02-Leadership-dashboard.html, the Project list): Project, Stage, Health,
@@ -12,10 +15,13 @@ import { useDashboardProjects } from '../hooks/useDashboardReads';
  */
 export function LeadershipProjectList() {
   const read = useDashboardProjects();
+  const [view, setView] = useState<'Project list' | 'Timeline'>('Project list');
   return (
     <SectionPanel id="project-list" title="Project list" icon="folder">
+      <SegmentedTabs label="Project view" options={['Project list', 'Timeline'] as const} value={view} onChange={setView} />
+      {view === 'Timeline' ? <LeadershipTimeline /> : null}
       <QueryStatus query={read} cards={1} />
-      {read.data ? (
+      {view === 'Project list' && read.data ? (
         <ListTable
           label="Project list"
           columns={[

@@ -312,6 +312,24 @@ class LeadershipAdditiveReadsApiTest {
         assertThat(byKey(ok(BASE + "projects").path("rows"), "projectRef", "PRJ-142")).as("not the user's project").isNull();
     }
 
+    @Test
+    void BPA118_workerRowsCarryTheDepartmentAndTheYardSupervisor() {
+        f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
+        f.phase("WP-910006", "Cutting", 100);
+        f.yard("Yard A", "E1301", "Synthetic Yard Supervisor A");
+        f.line("WP-910006", "E1021", "2026-11-10", "Cutting", 8, "Approved", null); // Yard A
+        f.line("WP-910006", "E1150", "2026-11-10", "Cutting", 8, "Approved", null); // Yard B: no supervisor row
+
+        JsonNode rows = ok(BASE + "workers" + RANGE).path("rows");
+
+        JsonNode a = byKey(rows, "badgeNo", "E1021");
+        assertThat(a.path("department").asText()).isEqualTo("Fabrication");
+        assertThat(a.path("yardSupervisor").asText()).isEqualTo("Synthetic Yard Supervisor A");
+        JsonNode b = byKey(rows, "badgeNo", "E1150");
+        assertThat(b.path("department").asText()).isEqualTo("Assembly");
+        assertThat(b.has("yardSupervisor")).as("no yard row, no supervisor").isFalse();
+    }
+
     private static int count(JsonNode tasks, String project, String group) {
         for (JsonNode t : tasks) {
             if (project.equals(t.path("projectRef").asText()) && group.equals(t.path("group").asText())) {

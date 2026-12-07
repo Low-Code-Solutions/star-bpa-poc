@@ -72,3 +72,28 @@ describe('leadershipSummary', () => {
     expect(leadershipSummary({})).toBe('No week is locked yet, so earned man-hours are not stated.');
   });
 });
+
+describe("the whole Summary (BPA-118 PR 2; the prototype's three sentences)", () => {
+  const base = { week: 46, behindPoints: 4, actualVsEarnedPct: 6 };
+
+  it('BPA118_summaryAddsTheReturnedAndWaitingSentences', () => {
+    expect(leadershipSummary({ ...base, returned: 2, waiting: { count: 3, longestStage: 'Timekeeper' } })).toBe(
+      'Up to Week 46: earned man-hours are 4 points behind the P6 plan; actual hours are 6% above earned. In the selected dates, 2 time sheets were returned. Right now, 3 hour packages have waited over 48 h, longest with the Timekeeper.',
+    );
+  });
+
+  it('BPA118_summarySaysNoTimeSheetsReturnedAndNoHoursWaiting', () => {
+    expect(leadershipSummary({ ...base, returned: 0, waiting: { count: 0 } })).toBe(
+      'Up to Week 46: earned man-hours are 4 points behind the P6 plan; actual hours are 6% above earned. In the selected dates, no time sheets were returned. Right now, no hours have waited over 48 h.',
+    );
+  });
+
+  it('BPA118_summaryNamesOneProjectAndTheFurthestBehindOfSeveral', () => {
+    expect(leadershipSummary({ ...base, projectName: 'Synthetic Module Package A' })).toMatch(
+      /^Synthetic Module Package A, up to Week 46: /,
+    );
+    expect(leadershipSummary({ ...base, furthestBehind: ['A', 'B'] })).toContain(
+      'behind the P6 plan, furthest behind A and B; actual hours',
+    );
+  });
+});

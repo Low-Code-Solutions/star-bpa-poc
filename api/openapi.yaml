@@ -5044,6 +5044,12 @@ components:
           type: number
         onLeave:
           type: boolean
+        department:
+          type: string
+          description: BPA-118 (ASSUMPTION). worker.department_ref; absent when the Worker has none
+        yardSupervisor:
+          type: string
+          description: BPA-118 (ASSUMPTION). The supervisor of the yard of worker.work_location (yard table); absent when the yard has no supervisor row
     DashboardWorkers:
       type: object
       required: [from, to, rows]

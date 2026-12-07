@@ -81,26 +81,47 @@ export function utilization({
 }
 
 /**
- * The first sentence of the prototype's Summary (the single-project and "furthest behind" clauses, and the time sheet sentences, are not built: the time sheet sentences need the waiting
- * hours of checkpoint 4). Absent figures give the "no week" sentence.
+ * The Summary of the prototype's three sentences (BPA-118): the progress sentence (with the project's name when one is selected and the two projects furthest behind when several are), then the
+ * returned time sheets of the selected dates, then the hours that have waited over 48 h. A part with no figure is left out. Absent figures give the "no week" sentence.
  */
 export function leadershipSummary({
   week,
   behindPoints,
   actualVsEarnedPct,
+  projectName,
+  furthestBehind,
+  returned,
+  waiting,
 }: {
   week?: number;
   behindPoints?: number;
   actualVsEarnedPct?: number;
+  projectName?: string;
+  furthestBehind?: string[];
+  returned?: number;
+  waiting?: { count: number; longestStage?: string };
 }): string {
+  const times =
+    (returned === undefined
+      ? ''
+      : ` In the selected dates, ${returned > 0 ? `${returned} time sheets were returned` : 'no time sheets were returned'}.`) +
+    (waiting === undefined
+      ? ''
+      : ` Right now, ${
+          waiting.count > 0
+            ? `${waiting.count} hour packages have waited over 48 h${waiting.longestStage ? `, longest with the ${waiting.longestStage}` : ''}`
+            : 'no hours have waited over 48 h'
+        }.`);
   if (week === undefined || behindPoints === undefined) {
-    return 'No week is locked yet, so earned man-hours are not stated.';
+    return 'No week is locked yet, so earned man-hours are not stated.' + times;
   }
   const plan =
     behindPoints > 0 ? `${behindPoints} ${behindPoints === 1 ? 'point' : 'points'} behind the P6 plan` : 'on or ahead of plan';
+  const furthest =
+    furthestBehind && furthestBehind.length > 0 && !projectName ? `, furthest behind ${furthestBehind.join(' and ')}` : '';
   const over =
     actualVsEarnedPct === undefined
       ? ''
       : `; actual hours are ${Math.abs(actualVsEarnedPct)}% ${actualVsEarnedPct >= 0 ? 'above' : 'below'} earned`;
-  return `Up to Week ${week}: earned man-hours are ${plan}${over}.`;
+  return `${projectName ? `${projectName}, up to Week ` : 'Up to Week '}${week}: earned man-hours are ${plan}${furthest}${over}.${times}`;
 }

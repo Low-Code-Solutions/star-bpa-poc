@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { showDate } from '@/utils/dates';
 import { useDashboardFilters } from '../DashboardFilters';
+import { LeadershipNotifications, QuickPicks, StageSegment, useIsLeadership } from './LeadershipControls';
 
 const DAY = 86_400_000;
 const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -11,6 +12,7 @@ const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:0
  */
 export function DashboardControls() {
   const filters = useDashboardFilters();
+  const leadership = useIsLeadership(); // BPA-118 PR 2: its stage segment, quick picks and Notifications (docs/ui-prototype/02-Leadership-dashboard.html)
   const [open, setOpen] = useState<'dates' | 'projects' | null>(null);
   const toggle = (which: 'dates' | 'projects') => setOpen((o) => (o === which ? null : which));
   const { from, to, projects, allProjects } = filters;
@@ -20,6 +22,7 @@ export function DashboardControls() {
 
   return (
     <div className="dash-controls">
+      {leadership ? <StageSegment /> : null}
       <div className="dash-pop">
         <button type="button" className="dash-pill" aria-expanded={open === 'dates'} onClick={() => toggle('dates')}>
           {`Dates: ${from ? showDate(from) : '…'} – ${to ? showDate(to) : '…'}`}
@@ -35,17 +38,21 @@ export function DashboardControls() {
               <input type="date" value={to} onChange={(e) => e.target.value && filters.setRange(from, e.target.value)} />
             </label>
             {dateError ? <p role="alert">{dateError}</p> : null}
-            <div className="dash-pop__quick">
-              <button type="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
-                Previous week
-              </button>
-              <button type="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
-                Next week
-              </button>
-              <button type="button" onClick={() => filters.setRange(shift(to, -27), to)}>
-                Last 4 weeks
-              </button>
-            </div>
+            {leadership ? (
+              <QuickPicks />
+            ) : (
+              <div className="dash-pop__quick">
+                <button type="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
+                  Previous week
+                </button>
+                <button type="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
+                  Next week
+                </button>
+                <button type="button" onClick={() => filters.setRange(shift(to, -27), to)}>
+                  Last 4 weeks
+                </button>
+              </div>
+            )}
           </div>
         ) : null}
       </div>
@@ -76,6 +83,7 @@ export function DashboardControls() {
           </div>
         ) : null}
       </div>
+      {leadership ? <LeadershipNotifications /> : null}
     </div>
   );
 }
