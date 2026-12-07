@@ -28,6 +28,8 @@ const SECTIONS_OF: Record<string, SectionNumber[]> = {
   'ppc-team': [1, 2, 3, 4, 5, 6, 7, 8, 9],
   'project-manager': [1, 2, 3, 4, 5, 6, 7, 8, 9],
   'cost-controller': [1, 2, 4, 6, 7, 8],
+  // BPA-118 (Build Lead, 7 Dec 2026): the Leadership dashboard has every section of docs/ui-prototype/02-Leadership-dashboard.html, in the prototype's order (the same nine)
+  leadership: [1, 2, 3, 4, 5, 6, 7, 8, 9],
 };
 
 /** The persona group of a session: the first group that has a dashboard layout. */

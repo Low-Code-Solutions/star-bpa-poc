@@ -42,7 +42,7 @@ class DashboardManpowerApiTest {
     static final String WORKERS = "/api/v1/me/dashboard/workers";
     static final String RANGE = "from=2026-11-13&to=2026-11-19";
     static final List<String> ALLOWED = List.of("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager");
-    static final List<String> REFUSED = List.of("project-engineer", "time-method-analyst", "workpack-owner", "cost-controller", "leadership");
+    static final List<String> REFUSED = List.of("project-engineer", "time-method-analyst", "workpack-owner", "cost-controller"); // BPA-118: leadership left this list, it reads this now
 
     @Container
     @ServiceConnection

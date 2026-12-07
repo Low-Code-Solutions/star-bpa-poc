@@ -83,6 +83,17 @@ class DashboardRepository {
         return wait("SELECT count(*) AS n, min(cut_off_at) AS entered FROM bpa.progress_period WHERE status IN ('CutOff', 'Reopened')", new MapSqlParameterSource());
     }
 
+    /**
+     * BPA-118: the same weeks, for a leadership-only user: only a week that holds progress (a Work Pack's or an activity's) of the user's projects. A week itself has no project, so without this the
+     * count would also tell leadership about weeks that only concern projects it has not been given (ASSUMPTION, Build Lead decision 7 Dec 2026; other personas keep {@link #weeksWaiting()}).
+     */
+    Wait weeksWaiting(List<String> projects) {
+        return wait("SELECT count(*) AS n, min(p.cut_off_at) AS entered FROM bpa.progress_period p WHERE p.status IN ('CutOff', 'Reopened') AND ("
+                + "EXISTS (SELECT 1 FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)) "
+                + "OR EXISTS (SELECT 1 FROM bpa.activity_progress g JOIN bpa.activity a ON a.activity_ref = g.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)))", params(projects));
+    }
+
     private Wait wait(String sql, MapSqlParameterSource p) {
         return jdbc.query(sql, p, rs -> {
             rs.next();
@@ -187,5 +198,37 @@ class DashboardRepository {
                 params(projects).addValue("from", from).addValue("to", to).addValue("week", weekEnding),
                 (rs, i) -> new WorkPackRow(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("phases"), rs.getBigDecimal("estimated"), rs.getBigDecimal("actual"),
                         rs.getBigDecimal("pct")));
+    }
+
+    // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------
+
+    /** What project_info and the first activity (by activity_ref) say about a project; the strings are stored text. */
+    record Identity(String name, String stage, String health, String facilityType, String crpoNo) {
+    }
+
+    /** Identity by project reference, in the order given. A project with no project_info row is named by its reference with "Not set" (ASSUMPTION); the facility copy may be null. */
+    Map<String, Identity> projectIdentities(List<String> projects) {
+        Map<String, String[]> info = new LinkedHashMap<>();
+        jdbc.query("SELECT project_ref, name, stage, health FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
+            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health")});
+        });
+        Map<String, String[]> facility = new LinkedHashMap<>();
+        jdbc.query("SELECT DISTINCT ON (b.project_ref) b.project_ref, a.fac_type, a.fac_crpo FROM bpa.activity a JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE b.project_ref IN (:projects) ORDER BY b.project_ref, a.activity_ref", params(projects), rs -> {
+                    facility.put(rs.getString("project_ref"), new String[] {rs.getString("fac_type"), rs.getString("fac_crpo")});
+                });
+        Map<String, Identity> result = new LinkedHashMap<>();
+        for (String p : projects) {
+            String[] i = info.get(p);
+            String[] f = facility.get(p);
+            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1]));
+        }
+        return result;
+    }
+
+    /** The projects with at least one Work Pack In Progress (the contract's live rule, ASSUMPTION of BPA-138). */
+    java.util.Set<String> liveProjects(List<String> projects) {
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT DISTINCT b.project_ref FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'In Progress' AND b.project_ref IN (:projects)",
+                params(projects), String.class));
     }
 }

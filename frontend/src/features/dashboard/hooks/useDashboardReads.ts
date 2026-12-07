@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { mockApiClient } from '@/services/mockApiClient';
 import { apiClient, type Api } from '@/services/apiClient';
 import type { DashboardQuery } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
@@ -32,6 +31,20 @@ export const useDashboardWork = (persona: string) => useApiRead('work', persona,
 export const useDashboardManHours = (persona: string) => useApiRead('man-hours', persona, (a, q) => getDashboardManHours(a, q));
 export const useDashboardManpower = (persona: string) => useApiRead('manpower', persona, (a, q) => getDashboardManpower(a, q));
 
+/**
+ * The man-hours read measured AT a Locked week (BPA-118 QA): from 2000-01-01 to the week ending, so the plan, the earned hours and the actual hours are all to the same date, as the project page's totals are.
+ * The selected range may end in an open week whose plan is not earned yet; reading it would show a false gap. Waits for the week.
+ */
+export function useDashboardManHoursAt(weekEnding: string | undefined) {
+  const { projects, ready } = useDashboardFilters();
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', 'man-hours-at', weekEnding, projects],
+    queryFn: () => getDashboardManHours(api, { from: '2000-01-01', to: weekEnding, project: projects }),
+    enabled: ready && projects.length > 0 && weekEnding !== undefined,
+  });
+}
+
 export function useNotifications(api: Api, enabled = true) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
 }
@@ -51,18 +64,18 @@ export function useDashboardWorker(persona: string, badgeNo: string) {
   });
 }
 
-/** The Leadership Project list (BPA-131). Its own query: not narrowed by the dashboard filters. */
-export function useDashboardProjects(persona: string) {
-  const mock = useMemo(() => mockApiClient(), []);
-  return useQuery({ queryKey: ['dashboard', 'projects', persona], queryFn: () => getDashboardProjects(mock, persona) });
+/** The Leadership Project list (BPA-143, real). Its own query: not narrowed by the dashboard filters. The cache is cleared on login and logout, so the key holds no user. */
+export function useDashboardProjects() {
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({ queryKey: ['dashboard', 'projects'], queryFn: () => getDashboardProjects(api) });
 }
 
-/** One project on one page (BPA-131). Keyed by the project reference only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */
-export function useDashboardProject(persona: string, projectRef: string) {
-  const mock = useMemo(() => mockApiClient(), []);
+/** One project on one page (BPA-143, real). Keyed by the project reference only: a detail ignores the dates, the projects and the filters (U-D92). null = not found (403 or 404). */
+export function useDashboardProject(projectRef: string) {
+  const api = useMemo(() => apiClient(), []);
   return useQuery({
-    queryKey: ['dashboard', 'project', persona, projectRef],
-    queryFn: () => getDashboardProject(mock, persona, projectRef),
+    queryKey: ['dashboard', 'project', projectRef],
+    queryFn: () => getDashboardProject(api, projectRef),
     enabled: projectRef !== '',
   });
 }

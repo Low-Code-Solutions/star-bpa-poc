@@ -64,19 +64,55 @@ class LeadershipScopeFilterTest {
         assertThat(statusFor("GET", "/api/v1/dashboardx", "leadership")).isEqualTo(403);
     }
 
-    /** BPA-139: the allow-list gains the two project reads of the dashboard family and nothing else under /api/v1/me/dashboard. */
+    /**
+     * BPA-139: the two project reads of the dashboard family are on the allow-list. BPA-118 (decision of the Build Lead, 7 Dec 2026): the six persona reads join them, so they leave this list of
+     * refused paths (the expectation changed, the look-alike paths are still refused).
+     */
     @Test
     void BPA139_theAllowListGainsOnlyTheTwoProjectReads() throws Exception {
         assertThat(statusFor("GET", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(200);
         assertThat(statusFor("GET", "/api/v1/me/dashboard/projects/PRJ-139", "leadership")).isEqualTo(200);
-        for (String refused : new String[] {"/api/v1/me/dashboard/work", "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/manpower", "/api/v1/me/dashboard/time-sheets",
-                "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/E1021", "/api/v1/me/dashboard", "/api/v1/me/dashboard/",
+        for (String refused : new String[] {"/api/v1/me/dashboard", "/api/v1/me/dashboard/",
                 "/api/v1/me/dashboard/projects/", "/api/v1/me/dashboard/projects/PRJ-139/x", "/api/v1/me/dashboard/Projects", "/api/v1/me/dashboard/projectsx"}) {
             assertThat(statusFor("GET", refused, "leadership")).as(refused).isEqualTo(403);
         }
         assertThat(statusFor("POST", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(403);
         assertThat(statusFor("HEAD", "/api/v1/me/dashboard/projects", "leadership")).isEqualTo(403);
         assertThat(statusFor("GET", "/api/v1/me/dashboard/work", "supervisor")).as("another persona is never touched").isEqualTo(200);
+    }
+
+    /** BPA-118: the six persona reads and the Worker page are on the allow-list, GET only, exact paths. */
+    @Test
+    void BPA118_theAllowListGainsTheSixReadsAndTheWorkerPage() throws Exception {
+        for (String read : new String[] {"work", "man-hours", "manpower", "time-sheets", "work-pack-hours", "workers"}) {
+            assertThat(statusFor("GET", "/api/v1/me/dashboard/" + read, "leadership")).as(read).isEqualTo(200);
+        }
+        assertThat(statusFor("GET", "/api/v1/me/dashboard/workers/E1021", "leadership")).isEqualTo(200);
+        assertThat(statusFor("GET", "/api/v1/me/dashboard/workers/E1021", "leadership", "some-admin-group")).as("an unknown group does not change the answer").isEqualTo(200);
+    }
+
+    /** BPA-118: look-alikes of the new paths stay refused: a trailing slash, a case change, an extra or empty segment, another method, a prefix or a suffix. */
+    @Test
+    void BPA118_lookAlikePathsOfTheSixReadsAreRefused() throws Exception {
+        for (String refused : new String[] {"/api/v1/me/dashboard/work/", "/api/v1/me/dashboard/Work", "/api/v1/me/dashboard/WORK", "/api/v1/me/dashboard/man-hours/x",
+                "/api/v1/me/dashboard/workers/", "/api/v1/me/dashboard/workers/a/b", "/api/v1/me/dashboard/workersx", "/api/v1/me/dashboard/xwork", "/api/v1/me/dashboard/work-packs",
+                "/api/v1/me/dashboard/time-sheets/1", "/api/v1/me/dashboard/manpower/E1021", "/api/v2/me/dashboard/work", "/api/v1/me/dashboardwork"}) {
+            assertThat(statusFor("GET", refused, "leadership")).as(refused).isEqualTo(403);
+        }
+        for (String method : new String[] {"POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}) {
+            assertThat(statusFor(method, "/api/v1/me/dashboard/work", "leadership")).as(method).isEqualTo(403);
+            assertThat(statusFor(method, "/api/v1/me/dashboard/workers/E1021", "leadership")).as(method + " on the Worker page").isEqualTo(403);
+        }
+    }
+
+    /** BPA-118: the leadership-only test is one rule for the filter and the dashboard reads. */
+    @Test
+    void BPA118_leadershipOnlyMeansLeadershipAndNoOtherKnownGroup() {
+        assertThat(PersonaSync.isLeadershipOnly(java.util.Set.of("leadership"))).isTrue();
+        assertThat(PersonaSync.isLeadershipOnly(java.util.Set.of("leadership", "some-admin-group"))).isTrue();
+        assertThat(PersonaSync.isLeadershipOnly(java.util.Set.of("leadership", "supervisor"))).isFalse();
+        assertThat(PersonaSync.isLeadershipOnly(java.util.Set.of("supervisor"))).isFalse();
+        assertThat(PersonaSync.isLeadershipOnly(java.util.Set.of())).isFalse();
     }
 
     @Test

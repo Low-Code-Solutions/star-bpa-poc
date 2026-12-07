@@ -35,6 +35,14 @@ public class PersonaSync implements SmartInitializingSingleton {
     public static final List<String> GROUPS = List.of("time-method-analyst", "project-engineer", "production-planner", "workpack-owner",
             "ppc-team", "supervisor", "production-team", "timekeeper", "production-supervisor", "cost-controller", "project-manager", "leadership");
 
+    /**
+     * BPA-118: true for a user whose only known group is {@code leadership} (the dashboard-only persona, ADR 0005). One rule for {@link LeadershipScopeFilter} and for the dashboard figures that
+     * are scoped for this user only. A group the app does not know (an admin group) does not lift the restriction; any other persona group does.
+     */
+    public static boolean isLeadershipOnly(Set<String> groups) {
+        return groups.contains("leadership") && GROUPS.stream().filter(g -> !"leadership".equals(g)).noneMatch(groups::contains);
+    }
+
     private static final Set<String> PROCESS_PERMISSIONS = Set.of("READ_USER_TASK", "UPDATE_USER_TASK", "COMPLETE_USER_TASK",
             "UPDATE_PROCESS_INSTANCE", "CREATE_PROCESS_INSTANCE");
 

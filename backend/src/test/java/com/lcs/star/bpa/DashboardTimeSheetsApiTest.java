@@ -41,7 +41,7 @@ class DashboardTimeSheetsApiTest {
     static final String SHEETS = "/api/v1/me/dashboard/time-sheets";
     static final String RANGE = "from=2026-11-13&to=2026-11-19";
     static final List<String> ALLOWED = List.of("production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team");
-    static final List<String> REFUSED = List.of("project-engineer", "project-manager", "production-planner", "workpack-owner", "time-method-analyst", "cost-controller", "leadership");
+    static final List<String> REFUSED = List.of("project-engineer", "project-manager", "production-planner", "workpack-owner", "time-method-analyst", "cost-controller"); // BPA-118: leadership left this list, it reads this now
 
     @Container
     @ServiceConnection

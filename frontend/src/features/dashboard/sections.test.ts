@@ -26,6 +26,11 @@ describe('dashboard sections', () => {
     expect(sectionsFor(['production-supervisor'])).toEqual([1, 2, 3, 4, 6, 7, 9]);
   });
 
+  it('BPA118_leadershipSeesAllNineSectionsInTheAgreedOrder', () => {
+    expect(sectionsFor(['leadership'])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(personaGroup(['leadership'])).toBe('leadership');
+  });
+
   it('showsSummaryAndNeedsAttentionToAUserInNoKnownGroup', () => {
     expect(sectionsFor([])).toEqual([1, 2]);
     expect(sectionsFor(['somebody-else'])).toEqual([1, 2]);

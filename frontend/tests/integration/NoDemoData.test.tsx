@@ -186,10 +186,10 @@ function open(group: string, path: string) {
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
-      if (p === '/mock/api/v1/me/dashboard/projects') return json(200, { rows: PROJECT_LIST });
-      if (p === '/mock/api/v1/me/dashboard/project') {
-        const ref = url.searchParams.get('projectRef') ?? '';
-        return ref === 'PRJ-142' ? json(200, NOT_LIVE) : ref === 'PRJ-139' ? json(200, LIVE) : json(404, {});
+      if (p === '/api/v1/me/dashboard/projects') return json(200, { rows: PROJECT_LIST }); // BPA-118 checkpoint 2: the real reads, no WireMock
+      if (p.startsWith('/api/v1/me/dashboard/projects/')) {
+        const ref = p.slice('/api/v1/me/dashboard/projects/'.length);
+        return ref === 'PRJ-142' ? json(200, NOT_LIVE) : ref === 'PRJ-139' ? json(200, LIVE) : json(403, {});
       }
       return json(200, []);
     }),
@@ -204,14 +204,14 @@ function open(group: string, path: string) {
  */
 async function settled(group: string, route: string) {
   await screen.findAllByRole('heading');
-  // only leadership reads the simulated project data (the other personas' Projects page is the real master-data list)
+  // only leadership reads the project reads (the other personas' Projects page is the real master-data list)
   const read =
     group !== 'leadership'
       ? null
       : route === '/projects'
-        ? '/mock/api/v1/me/dashboard/projects'
+        ? '/api/v1/me/dashboard/projects'
         : route.startsWith('/projects/')
-          ? '/mock/api/v1/me/dashboard/project'
+          ? '/api/v1/me/dashboard/projects/' + route.slice('/projects/'.length)
           : null;
   if (read) {
     await waitFor(() => expect(asked).toContain(read));
