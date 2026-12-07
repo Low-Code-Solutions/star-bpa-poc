@@ -29,8 +29,8 @@ export type ReportInput = {
     stage: string;
     health: string;
     live: boolean;
-    workpacks: number;
-    estimatedHours: number;
+    workpacks?: number;
+    estimatedHours?: number;
     earnedPct?: number;
     deltaHours?: number;
   }[];
@@ -54,21 +54,44 @@ export function buildReport(shape: Shape, input: ReportInput): Table {
   if (shape === 'workpack') {
     return {
       head: ['Work Pack', 'Project', 'Phases', 'Status', 'Estimated h', 'Earned h', 'Actual h in period'],
-      rows: input.workPacks.map((w) => [w.workpackNumber, w.projectRef, w.phases.join(', '), w.status ?? '', n(w.estimatedHours), n(w.earnedHours), n(w.actualHours)]),
+      rows: input.workPacks.map((w) => [
+        w.workpackNumber,
+        w.projectRef,
+        w.phases.join(', '),
+        w.status ?? '',
+        n(w.estimatedHours),
+        n(w.earnedHours),
+        n(w.actualHours),
+      ]),
     };
   }
   if (shape === 'phase') {
-    return { head: ['Discipline (phase)', 'Estimated h', 'Actual h in period'], rows: input.phases.map((p) => [p.phase, n(p.estimatedHours), n(p.actualHours)]) };
+    return {
+      head: ['Discipline (phase)', 'Estimated h', 'Actual h in period'],
+      rows: input.phases.map((p) => [p.phase, n(p.estimatedHours), n(p.actualHours)]),
+    };
   }
   if (shape === 'cbs') {
-    return { head: ['CBS', 'Budget h', 'Earned h', 'Actual h'], rows: input.cbs.map((c) => [c.cbsCode, n(c.budgetHours), n(c.earnedHours), n(c.actualHours)]) };
+    return {
+      head: ['CBS', 'Budget h', 'Earned h', 'Actual h'],
+      rows: input.cbs.map((c) => [c.cbsCode, n(c.budgetHours), n(c.earnedHours), n(c.actualHours)]),
+    };
   }
   const actual = (ref: string) => input.workPacks.filter((w) => w.projectRef === ref).reduce((sum, w) => sum + w.actualHours, 0);
   return {
     head: ['Project', 'Name', 'Stage', 'Work Packs', 'Estimated h', 'Earned %', 'Ahead or behind plan h', 'Actual h in period'],
     rows: input.projects
       .filter((p) => p.live)
-      .map((p) => [p.projectRef, p.name, p.stage, n(p.workpacks), n(p.estimatedHours), n(p.earnedPct), n(p.deltaHours), n(actual(p.projectRef))]),
+      .map((p) => [
+        p.projectRef,
+        p.name,
+        p.stage,
+        n(p.workpacks),
+        n(p.estimatedHours),
+        n(p.earnedPct),
+        n(p.deltaHours),
+        n(actual(p.projectRef)),
+      ]),
   };
 }
 

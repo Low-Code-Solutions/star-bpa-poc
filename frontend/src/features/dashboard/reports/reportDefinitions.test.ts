@@ -3,11 +3,37 @@ import { REPORTS, buildReport, exportDatesError, exportFileName, scopeLabel, typ
 
 const INPUT: ReportInput = {
   projects: [
-    { projectRef: 'PRJ-139', name: 'Synthetic Package A', stage: 'In Progress', health: 'Behind plan', live: true, workpacks: 4, estimatedHours: 800, earnedPct: 40, deltaHours: -60 },
-    { projectRef: 'PRJ-142', name: 'Synthetic Package C', stage: 'Bid', health: 'No plan data', live: false, workpacks: 0, estimatedHours: 0 },
+    {
+      projectRef: 'PRJ-139',
+      name: 'Synthetic Package A',
+      stage: 'In Progress',
+      health: 'Behind plan',
+      live: true,
+      workpacks: 4,
+      estimatedHours: 800,
+      earnedPct: 40,
+      deltaHours: -60,
+    },
+    {
+      projectRef: 'PRJ-142',
+      name: 'Synthetic Package C',
+      stage: 'Bid',
+      health: 'No plan data',
+      live: false,
+      workpacks: 0,
+      estimatedHours: 0,
+    },
   ],
   workPacks: [
-    { workpackNumber: 'WP-1', projectRef: 'PRJ-139', phases: ['Cutting', 'Welding'], estimatedHours: 100, earnedHours: 40, actualHours: 50, status: 'In Progress' },
+    {
+      workpackNumber: 'WP-1',
+      projectRef: 'PRJ-139',
+      phases: ['Cutting', 'Welding'],
+      estimatedHours: 100,
+      earnedHours: 40,
+      actualHours: 50,
+      status: 'In Progress',
+    },
     { workpackNumber: 'WP-2', projectRef: 'PRJ-139', phases: ['Welding'], estimatedHours: 60, earnedHours: 0, actualHours: 5 },
   ],
   phases: [
@@ -46,7 +72,9 @@ describe('BPA118 report definitions', () => {
   });
 
   it('BPA118_theFileNameFollowsTheScopeAndDatesWithEnDashes', () => {
-    expect(exportFileName('Project report', '2 projects', '2026-11-13', '2026-11-19')).toBe('Project report – 2 projects – 13-Nov-2026 to 19-Nov-2026');
+    expect(exportFileName('Project report', '2 projects', '2026-11-13', '2026-11-19')).toBe(
+      'Project report – 2 projects – 13-Nov-2026 to 19-Nov-2026',
+    );
     expect(scopeLabel(2, 2)).toBe('All projects');
     expect(scopeLabel(1, 2)).toBe('1 project');
     expect(scopeLabel(2, 3)).toBe('2 projects');
@@ -68,7 +96,16 @@ describe('BPA118 report definitions', () => {
 
   it('BPA118_theProjectShapeListsLiveProjectsOnlyWithTheActualHoursOfThePeriod', () => {
     const t = buildReport('project', INPUT);
-    expect(t.head).toEqual(['Project', 'Name', 'Stage', 'Work Packs', 'Estimated h', 'Earned %', 'Ahead or behind plan h', 'Actual h in period']);
+    expect(t.head).toEqual([
+      'Project',
+      'Name',
+      'Stage',
+      'Work Packs',
+      'Estimated h',
+      'Earned %',
+      'Ahead or behind plan h',
+      'Actual h in period',
+    ]);
     expect(t.rows).toEqual([['PRJ-139', 'Synthetic Package A', 'In Progress', '4', '800', '40', '-60', '55']]);
   });
 
