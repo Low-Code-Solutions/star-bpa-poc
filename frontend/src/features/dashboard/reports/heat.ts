@@ -1,5 +1,6 @@
 import type { DashboardTimeSheets } from '../dashboard.types';
 import type { StatusColumn } from '../dashboard.types';
+import { PERSONAS } from '@/utils/personas';
 import { countBy } from './groups';
 
 /** 0 for an empty cell, then 1 to 4 by the share of the largest count (the darkest is the maximum). */
@@ -87,4 +88,40 @@ export function timeSheetHeat(
       a.label.localeCompare(b.label),
   );
   return { columns: TIME_SHEET_STATUSES, rows: built };
+}
+
+/** The department of each group that holds work (the prototype's four; ASSUMPTION, the same departments as `utils/personas`). */
+export const DEPARTMENT_OF: Record<string, string> = {
+  'time-method-analyst': 'PPC',
+  'production-planner': 'PPC',
+  'ppc-team': 'PPC',
+  'production-team': 'Production',
+  timekeeper: 'Production',
+  'production-supervisor': 'Production',
+  'project-engineer': 'Engineering',
+  'project-manager': 'Project Management',
+};
+const DEPARTMENTS = ['PPC', 'Production', 'Engineering', 'Project Management'];
+
+/** Open tasks as a heat table (BPA-118 PR 2): a row per group (its department beside it), a column per selected project. No overdue figure (Q9). */
+export function openTasksHeat(openTasks: { projectRef: string; group: string; count: number }[], projects: string[]): Heat {
+  const mine = openTasks.filter((t) => projects.includes(t.projectRef));
+  const groups = [...new Set(mine.map((t) => t.group))].sort(
+    (a, b) =>
+      DEPARTMENTS.indexOf(DEPARTMENT_OF[a] ?? '') - DEPARTMENTS.indexOf(DEPARTMENT_OF[b] ?? '') ||
+      (PERSONAS[a]?.name ?? a).localeCompare(PERSONAS[b]?.name ?? b),
+  );
+  const columns = projects.filter((p) => mine.some((t) => t.projectRef === p));
+  const count = (g: string, p: string) =>
+    mine.filter((t) => t.group === g && t.projectRef === p).reduce((s, t) => s + t.count, 0);
+  const max = Math.max(0, ...groups.flatMap((g) => columns.map((p) => count(g, p))));
+  return {
+    columns,
+    rows: groups.map((g) => ({
+      key: g,
+      label: PERSONAS[g]?.name ?? g,
+      sub: DEPARTMENT_OF[g],
+      cells: columns.map((p) => ({ count: count(g, p), level: heatLevel(count(g, p), max) })),
+    })),
+  };
 }

@@ -29,3 +29,30 @@ export function valueBy<T>(
 }
 
 const label = (s: Share) => s.label;
+
+/**
+ * Direct Hire against Rental by a text key (BPA-118 PR 2: Manpower by Yard Supervisor or Department): biggest group first, then by label; the rows with no key are gathered under `unknown`, always last.
+ */
+export function splitBy<T extends { employeeType: string }>(
+  items: T[],
+  key: (item: T) => string | undefined,
+  unknown: string,
+): { label: string; directHire: number; rental: number }[] {
+  const groups = new Map<string, { label: string; directHire: number; rental: number }>();
+  for (const item of items) {
+    const label = key(item) || unknown;
+    const g = groups.get(label) ?? { label, directHire: 0, rental: 0 };
+    if (item.employeeType === 'Rental') {
+      g.rental += 1;
+    } else {
+      g.directHire += 1;
+    }
+    groups.set(label, g);
+  }
+  return [...groups.values()].sort(
+    (a, b) =>
+      (a.label === unknown ? 1 : 0) - (b.label === unknown ? 1 : 0) ||
+      b.directHire + b.rental - (a.directHire + a.rental) ||
+      a.label.localeCompare(b.label),
+  );
+}

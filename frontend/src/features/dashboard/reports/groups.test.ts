@@ -46,3 +46,24 @@ describe('valueBy', () => {
     ]);
   });
 });
+
+import { splitBy } from './groups';
+
+describe('splitBy (BPA-118 PR 2: Manpower by Yard Supervisor or Department)', () => {
+  it('BPA118_manpowerSplitsDirectHireAndRentalByTheKeyLargestFirstUnknownLast', () => {
+    const w = (employeeType: string, key?: string) => ({ employeeType, key });
+    const rows = [
+      w('Direct Hire', 'B'),
+      w('Rental', 'B'),
+      w('Direct Hire', 'A'),
+      w('Direct Hire'),
+      w('Direct Hire', 'B'),
+      w('Rental'),
+    ];
+    expect(splitBy(rows, (r) => r.key, 'No supervisor')).toEqual([
+      { label: 'B', directHire: 2, rental: 1 },
+      { label: 'A', directHire: 1, rental: 0 },
+      { label: 'No supervisor', directHire: 1, rental: 1 },
+    ]);
+  });
+});

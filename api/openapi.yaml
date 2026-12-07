@@ -4734,6 +4734,85 @@ components:
               unit:
                 type: string
                 enum: [count, hours]
+        readiness:
+          type: object
+          description: >-
+            BPA-118 (Build Lead decision 7 Dec 2026, without the Product Owner's approval; ASSUMPTION). The Draft Work Packs of the selected projects by what holds their release, by the release check's own two
+            rules (ReleaseInputsRepository, never a second copy): materials not all reserved on the drawing, then the drawing's latest non-Superseded revision not IFC or As-Built, else ready.
+            The four groups add up to drafts. waitingRevision is 0: no source says what an open revision notice blocks (Q4).
+          required: [drafts, ready, waitingMaterials, waitingDrawing, waitingRevision]
+          properties:
+            drafts:
+              type: integer
+            ready:
+              type: integer
+            waitingMaterials:
+              type: integer
+            waitingDrawing:
+              type: integer
+            waitingRevision:
+              type: integer
+        signals:
+          type: object
+          description: >-
+            BPA-118 (ASSUMPTION): the facts behind the leadership Needs attention list and its notifications, for the selected projects. The server holds no threshold; the portal does. A week is "reopened" when
+            it is in status Reopened and holds progress of the selected projects. A row is "not read" when its outcome is not Read and its Work Pack is in the selected projects.
+          required: [retractionsWaiting, fmsRowsNotRead, reopenedWeeks, cbs]
+          properties:
+            retractionsWaiting:
+              type: integer
+              description: Progress retraction requests with no decision yet
+            fmsRowsNotRead:
+              type: integer
+              description: Rows of FMS completion reports whose outcome is not Read
+            reopenedWeeks:
+              type: array
+              items:
+                type: object
+                required: [weekEnding, reopenedBy, reopenedAt, reason]
+                properties:
+                  weekEnding:
+                    type: string
+                    format: date
+                  reopenedBy:
+                    type: string
+                  reopenedAt:
+                    type: string
+                    format: date-time
+                  reason:
+                    type: string
+            cbs:
+              type: array
+              description: One line per CBS code of the selected projects' activities that has a forecast. Actual is the sum of the frozen approved man-hours; earned is the stored earned man-hours at the last Locked week.
+              items:
+                type: object
+                required: [cbsCode, budgetHours, actualHours, earnedHours]
+                properties:
+                  cbsCode:
+                    type: string
+                  budgetHours:
+                    type: number
+                    description: cbs_forecast.current_forecast_mh (ASSUMPTION, the budget the prototype compares with)
+                  actualHours:
+                    type: number
+                  earnedHours:
+                    type: number
+        openTasks:
+          type: array
+          description: >-
+            BPA-118 (ASSUMPTION): the work waiting at each group, by project, counted from the POC database (Work Packs awaiting the assignment file, Released and not scheduled, time sheets at each stage, weeks at
+            the Project Manager). The two cards only Camunda knows (Confirm Work Pack, Sign off release) are not counted here. No overdue figure: a task carries no due date (Q9).
+          items:
+            type: object
+            required: [projectRef, group, count]
+            properties:
+              projectRef:
+                type: string
+              group:
+                type: string
+                description: The Camunda group that holds the work
+              count:
+                type: integer
     DashboardStatusColumn:
       type: object
       required: [status, count, roles]
@@ -4832,6 +4911,31 @@ components:
                 type: integer
               rental:
                 type: integer
+        nextWeek:
+          type: object
+          description: >-
+            BPA-118 (ASSUMPTION; Q3). The crew assigned to the selected projects' Released and In Progress Work Packs (worker_assignment), by position (worker.role), for next week = the Friday to Thursday after the
+            business date. A Worker is on leave when approved leave overlaps next week.
+          required: [from, to, positions]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            positions:
+              type: array
+              items:
+                type: object
+                required: [position, available, onLeave]
+                properties:
+                  position:
+                    type: string
+                  available:
+                    type: integer
+                  onLeave:
+                    type: integer
     DashboardTimeSheets:
       type: object
       required: [from, to, yardSupervisors, rows]
@@ -4870,6 +4974,12 @@ components:
               phase:
                 type: string
                 enum: [Engineering, Cutting, Welding, Finishing]
+              waitingHours:
+                type: number
+                description: BPA-118 (ASSUMPTION). Server now minus the entry into the stage (the submission, or the previous step's decision), for a row With Timekeeper, With Production Supervisor or With PPC Team. Absent otherwise.
+              returnedTimes:
+                type: integer
+                description: BPA-118 (ASSUMPTION). On a Returned row, the number of Returned submissions of its Work Pack. Absent otherwise.
     DashboardWorkPackHours:
       type: object
       required: [from, to, rows]
@@ -4901,6 +5011,18 @@ components:
                 description: approved_pct / 100 x estimated (ASSUMPTION; shown to Faraz)
               actualHours:
                 type: number
+              status:
+                type: string
+                enum: [Released, In Progress, Completed]
+                description: BPA-118. The Work Pack's status.
+              plannedStart:
+                type: string
+                format: date
+                description: BPA-118. workpack_schedule.planned_start_date; absent when the Work Pack has no schedule
+              plannedEnd:
+                type: string
+                format: date
+                description: BPA-118. workpack_schedule.planned_end_date; absent when the Work Pack has no schedule
     DashboardWorkerRow:
       type: object
       required: [badgeNo, name, position, employeeType, workpackCount, hours, onLeave]
@@ -4922,6 +5044,12 @@ components:
           type: number
         onLeave:
           type: boolean
+        department:
+          type: string
+          description: BPA-118 (ASSUMPTION). worker.department_ref; absent when the Worker has none
+        yardSupervisor:
+          type: string
+          description: BPA-118 (ASSUMPTION). The supervisor of the yard of worker.work_location (yard table); absent when the yard has no supervisor row
     DashboardWorkers:
       type: object
       required: [from, to, rows]
@@ -5038,6 +5166,19 @@ components:
               description: Earned minus plan hours (the plan from activity_plan_week)
             actualHours:
               type: number
+            workpackStatus:
+              type: object
+              description: BPA-118. The project's Work Packs by status, returned for a project that is not live too (all zero when it has none).
+              required: [draft, released, inProgress, completed]
+              properties:
+                draft:
+                  type: integer
+                released:
+                  type: integer
+                inProgress:
+                  type: integer
+                completed:
+                  type: integer
     DashboardProject:
       allOf:
         - $ref: '#/components/schemas/DashboardProjectIdentity'

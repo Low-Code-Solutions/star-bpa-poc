@@ -39,13 +39,24 @@ function open(group: string) {
       }
       // BPA-118 checkpoint 3: leadership draws every section, so the dashboard reads answer a valid empty body (not [])
       if (p === '/api/v1/me/dashboard/work')
-        return json(200, { from: '2026-11-13', to: '2026-11-19', statuses: [], tasksPending: [] });
+        return json(200, {
+          from: '2026-11-13',
+          to: '2026-11-19',
+          statuses: [],
+          tasksPending: [],
+          readiness: { drafts: 0, ready: 0, waitingMaterials: 0, waitingDrawing: 0, waitingRevision: 0 },
+          signals: { retractionsWaiting: 0, fmsRowsNotRead: 0, reopenedWeeks: [], cbs: [] },
+          openTasks: [],
+        });
       if (p === '/api/v1/me/dashboard/man-hours')
         return json(200, { from: '2026-11-13', to: '2026-11-19', workpacks: 0, estimatedHours: 0 });
       if (p === '/api/v1/me/dashboard/manpower')
         return json(200, { from: '2026-11-13', to: '2026-11-19', workers: 0, directHire: 0, rental: 0 });
       if (p === '/api/v1/me/dashboard/work-pack-hours') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
       if (p === '/api/v1/me/dashboard/projects') return json(200, { rows: [] });
+      if (p === '/api/v1/me/dashboard/time-sheets')
+        return json(200, { from: '2026-11-13', to: '2026-11-19', yardSupervisors: [], rows: [] });
+      if (p === '/api/v1/me/dashboard/workers') return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] });
       return json(200, []);
     }),
   );
@@ -69,9 +80,14 @@ describe('BPA-122 leadership Dashboard', () => {
     const attention = await screen.findByRole('region', { name: 'Needs attention' });
 
     // BPA-118 checkpoint 3 (changed from the BPA-122 stub text, decision of the Build Lead, 7 Dec 2026): Summary is the prototype's sentence, not "No tasks for your role"
-    expect(await within(summary).findByText('No week is locked yet, so earned man-hours are not stated.')).toBeInTheDocument();
+    expect(
+      await within(summary).findByText(
+        'No week is locked yet, so earned man-hours are not stated. In the selected dates, no time sheets were returned. Right now, no hours have waited over 48 h.',
+      ),
+    ).toBeInTheDocument();
     expect(within(summary).queryByText('No tasks for your role: Leadership reads the dashboard only.')).not.toBeInTheDocument();
-    expect(within(attention).getByText('No tasks for your role.')).toBeInTheDocument();
+    // BPA-118 PR 2 (changed from the BPA-122 stub text): Needs attention is the nine rules of the prototype, none of them firing here
+    expect(await within(attention).findAllByText('Nothing needs attention')).toHaveLength(3);
     expect(screen.queryByText('We couldn’t load your data.')).not.toBeInTheDocument();
     expect(within(summary).queryByRole('button', { name: /My open tasks/ })).not.toBeInTheDocument();
   });

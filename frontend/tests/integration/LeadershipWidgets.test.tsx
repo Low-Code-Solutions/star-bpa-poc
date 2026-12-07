@@ -26,6 +26,83 @@ const WORK = {
   ],
   progress: { earnedHours: 350, estimatedHours: 1000, lastWeekEnding: '2026-11-12', gainedLastWeekPoints: 2 },
   tasksPending: [],
+  readiness: { drafts: 6, ready: 2, waitingMaterials: 1, waitingDrawing: 2, waitingRevision: 1 },
+  signals: {
+    retractionsWaiting: 2,
+    fmsRowsNotRead: 3,
+    reopenedWeeks: [
+      { weekEnding: '2026-11-12', reopenedBy: 'project-manager', reopenedAt: '2026-11-18T08:00:00Z', reason: 'Late hours' },
+    ],
+    cbs: [{ cbsCode: 'CBS-1', budgetHours: 500, actualHours: 260, earnedHours: 200 }],
+  },
+  openTasks: [
+    { projectRef: 'PRJ-139', group: 'timekeeper', count: 4 },
+    { projectRef: 'PRJ-140', group: 'production-planner', count: 2 },
+  ],
+};
+const TIME_SHEETS = {
+  from: '2026-11-13',
+  to: '2026-11-19',
+  yardSupervisors: [],
+  rows: [
+    {
+      id: 'a',
+      workpackNumber: 'WP-000001',
+      workDate: '2026-11-14',
+      hours: 8,
+      phase: 'Cutting',
+      status: 'With Timekeeper',
+      waitingHours: 60,
+    },
+    {
+      id: 'b',
+      workpackNumber: 'WP-000001',
+      workDate: '2026-11-15',
+      hours: 8,
+      phase: 'Cutting',
+      status: 'Returned',
+      returnedTimes: 2,
+    },
+    { id: 'c', workpackNumber: 'WP-000002', workDate: '2026-11-16', hours: 8, phase: 'Welding', status: 'Approved' },
+  ],
+};
+const WORKERS = {
+  from: '2026-11-13',
+  to: '2026-11-19',
+  rows: [
+    {
+      badgeNo: 'E1',
+      name: 'Worker E1',
+      position: 'Welder',
+      employeeType: 'Direct Hire',
+      workpackCount: 1,
+      hours: 8,
+      onLeave: false,
+      department: 'Fabrication',
+      yardSupervisor: 'Synthetic Yard Supervisor A',
+    },
+    {
+      badgeNo: 'E2',
+      name: 'Worker E2',
+      position: 'Fitter',
+      employeeType: 'Rental',
+      workpackCount: 1,
+      hours: 8,
+      onLeave: false,
+      department: 'Fabrication',
+    },
+    {
+      badgeNo: 'E3',
+      name: 'Worker E3',
+      position: 'Fitter',
+      employeeType: 'Direct Hire',
+      workpackCount: 1,
+      hours: 8,
+      onLeave: false,
+      department: 'Assembly',
+      yardSupervisor: 'Synthetic Yard Supervisor A',
+    },
+  ],
 };
 const MAN_HOURS = {
   from: '2026-11-13',
@@ -51,6 +128,14 @@ const MANPOWER = {
     { position: 'Welder', directHire: 4, rental: 1 },
     { position: 'Fitter', directHire: 2, rental: 3 },
   ],
+  nextWeek: {
+    from: '2026-11-20',
+    to: '2026-11-26',
+    positions: [
+      { position: 'Welder', available: 1, onLeave: 0 },
+      { position: 'Fitter', available: 3, onLeave: 1 },
+    ],
+  },
 };
 const WORK_PACK_HOURS = {
   from: '2026-11-13',
@@ -59,10 +144,13 @@ const WORK_PACK_HOURS = {
     {
       workpackNumber: 'WP-000001',
       projectRef: 'PRJ-139',
-      phases: ['Cutting'],
+      phases: ['Cutting', 'Welding'],
       estimatedHours: 700,
       earnedHours: 250,
       actualHours: 300,
+      status: 'In Progress',
+      plannedStart: '2026-11-10',
+      plannedEnd: '2026-11-30',
     },
     {
       workpackNumber: 'WP-000002',
@@ -84,6 +172,10 @@ const PROJECTS = {
       facilityType: 'Module',
       crpoNo: 'C-1',
       live: true,
+      estimatedHours: 1000,
+      earnedPct: 35,
+      deltaHours: -60,
+      workpackStatus: { draft: 1, released: 1, inProgress: 2, completed: 0 },
     },
     {
       projectRef: 'PRJ-140',
@@ -93,8 +185,16 @@ const PROJECTS = {
       facilityType: 'Skid',
       crpoNo: 'C-2',
       live: false,
+      workpackStatus: { draft: 4, released: 0, inProgress: 0, completed: 0 },
     },
-    { projectRef: 'PRJ-142', name: 'Synthetic Package C', stage: 'In Progress', health: 'On track', live: true },
+    {
+      projectRef: 'PRJ-142',
+      name: 'Synthetic Package C',
+      stage: 'In Progress',
+      health: 'On track',
+      live: true,
+      workpackStatus: { draft: 0, released: 0, inProgress: 0, completed: 0 },
+    },
   ],
 };
 
@@ -132,6 +232,8 @@ function open(group = 'leadership', stubs: Record<string, () => Response> = {}) 
       if (p === '/api/v1/me/dashboard/manpower') return json(200, MANPOWER);
       if (p === '/api/v1/me/dashboard/work-pack-hours') return json(200, WORK_PACK_HOURS);
       if (p === '/api/v1/me/dashboard/projects') return json(200, PROJECTS);
+      if (p === '/api/v1/me/dashboard/time-sheets') return json(200, TIME_SHEETS);
+      if (p === '/api/v1/me/dashboard/workers') return json(200, WORKERS);
       return json(200, []);
     }),
   );
@@ -139,7 +241,11 @@ function open(group = 'leadership', stubs: Record<string, () => Response> = {}) 
   render(<App />);
 }
 
-const rowOf = (section: HTMLElement, label: string) => within(section).getByText(label).closest('.donut-row') as HTMLElement;
+const rowOf = (section: HTMLElement, label: string) =>
+  within(section)
+    .getAllByText(label)
+    .map((e) => e.closest('.donut-row'))
+    .find(Boolean) as HTMLElement;
 const region = (name: string) => screen.findByRole('region', { name });
 const follows = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
@@ -172,7 +278,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     expect(
       await within(summary).findByText(
-        'Up to Week 46: earned man-hours are 5 points behind the P6 plan; actual hours are 9% above earned.',
+        'Up to Week 46: earned man-hours are 5 points behind the P6 plan, furthest behind Synthetic Package A; actual hours are 9% above earned. In the selected dates, 1 time sheets were returned. Right now, 1 hour packages have waited over 48 h, longest with the Timekeeper.',
       ),
     ).toBeInTheDocument();
   });
@@ -192,7 +298,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Projects & Work Packs');
 
-    await within(section).findByText('In Progress');
+    await within(section).findAllByText('In Progress');
     expect(rowOf(section, 'In Progress')).toHaveTextContent('2');
     await user.click(within(section).getByRole('tab', { name: 'Facility Type' }));
     expect(rowOf(section, 'Module')).toHaveTextContent('1');
@@ -232,12 +338,13 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Manpower');
 
-    expect(await within(section).findByText('Welder')).toBeInTheDocument();
+    expect(await within(section).findByRole('tab', { name: 'Employee Type' })).toBeInTheDocument();
+    expect(within(section).getAllByText('Welder').length).toBeGreaterThan(0);
     await user.click(within(section).getByRole('tab', { name: 'Employee Type' }));
 
     expect(within(section).getByText('Direct Hire')).toBeInTheDocument();
     expect(within(section).getByText('Rental')).toBeInTheDocument();
-    expect(within(section).queryByText('Welder')).not.toBeInTheDocument();
+    expect(within(section).queryByText('Direct Hire')).toBeInTheDocument();
   });
 
   it('BPA118_theLeadershipDashboardReadsOnlyTheRealReads', async () => {
@@ -284,7 +391,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     expect(
       await within(summary).findByText(
-        'Up to Week 46: earned man-hours are on or ahead of plan; actual hours are 3% above earned.',
+        'Synthetic Package A, up to Week 46: earned man-hours are on or ahead of plan; actual hours are 3% above earned. In the selected dates, no time sheets were returned. Right now, no hours have waited over 48 h.',
       ),
     ).toBeInTheDocument();
     expect(reads.some((q) => q.get('to') === '2026-11-12' && q.get('from') !== '2026-11-13')).toBe(true); // a read that ends at the Locked week and starts before the range
@@ -295,6 +402,119 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     const summary = await region('Summary');
 
-    expect(await within(summary).findByText('No week is locked yet, so earned man-hours are not stated.')).toBeInTheDocument();
+    expect(
+      await within(summary).findByText(
+        'No week is locked yet, so earned man-hours are not stated. In the selected dates, 1 time sheets were returned. Right now, 1 hour packages have waited over 48 h, longest with the Timekeeper.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  // ---- PR 2 (checkpoints 4 and 5): the widgets on the additive fields. Written after the code, so they were not shown failing first.
+  it('BPA118_needsAttentionShowsTheNineRulesInThreeGroupsAndOpensADrawer', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Needs attention');
+
+    const delivery = await within(section).findByRole('group', { name: 'Delivery' });
+    expect(within(delivery).getByText(/Synthetic Package A furthest behind \(-60 h\)/)).toBeInTheDocument();
+    expect(within(delivery).getByText(/CBS CBS-1 \+30%/)).toBeInTheDocument();
+    expect(within(delivery).getByText(/Grinder 2 short/)).toBeInTheDocument();
+    const approvals = within(section).getByRole('group', { name: 'Approvals waiting' });
+    expect(within(approvals).getByText(/Longest at Timekeeper · 60 h/)).toBeInTheDocument();
+    expect(within(approvals).getByText(/Week 46 · reopened/)).toBeInTheDocument();
+    const data = within(section).getByRole('group', { name: 'Data and documents' });
+    expect(within(data).getByText(/1 returned twice/)).toBeInTheDocument();
+    expect(within(data).getByText(/3 rows not read/)).toBeInTheDocument();
+    expect(within(data).queryByText(/Open revision notices/)).not.toBeInTheDocument(); // zero: no row, no drawer
+
+    await user.click(within(delivery).getByRole('button', { name: /Projects behind plan/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Projects behind plan' });
+    expect(within(drawer).getByText('Synthetic Package A')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Projects behind plan' })).not.toBeInTheDocument();
+  });
+
+  it('BPA118_readinessReadsNOfMDraftWorkPacks', async () => {
+    open();
+    const section = await region('Projects & Work Packs');
+
+    expect(await within(section).findByRole('img', { name: '2 of 6 Draft Work Packs are ready to release' })).toBeInTheDocument();
+    expect(within(section).getByText('Waiting for drawing (IFC)')).toBeInTheDocument();
+    expect(within(section).getByText('Waiting for revision notice')).toBeInTheDocument();
+  });
+
+  it('BPA118_theStatusShareByProjectSortsAndNamesItsOrder', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Projects & Work Packs');
+
+    expect(await within(section).findByText('8 Work Packs in 3 projects · sorted by most Work Packs')).toBeInTheDocument();
+    expect(
+      within(section).getByRole('img', { name: 'Synthetic Package A: Draft 25%, Released 25%, In Progress 50%, Completed 0%' }),
+    ).toBeInTheDocument();
+    await user.selectOptions(within(section).getByLabelText('Sort'), 'draft');
+    expect(within(section).getByText('8 Work Packs in 3 projects · sorted by most Draft')).toBeInTheDocument();
+  });
+
+  it('BPA118_requiredVsAvailableNamesTheShortPositions', async () => {
+    open();
+    const section = await region('Manpower');
+
+    expect(await within(section).findByText('1 Position short')).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: 'Grinder: required 2, available 0' })).toBeInTheDocument();
+    expect(within(section).getByText('2 short')).toBeInTheDocument();
+    expect(within(section).getAllByText('OK').length).toBeGreaterThan(0); // Pipe Fitter: nothing required, nobody
+  });
+
+  it('BPA118_manpowerRegroupsByYardSupervisorAndDepartment', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Manpower');
+
+    await user.click(await within(section).findByRole('tab', { name: 'Yard Supervisor' }));
+    expect(within(section).getByText('Synthetic Yard Supervisor A')).toBeInTheDocument();
+    expect(within(section).getByText('No supervisor')).toBeInTheDocument();
+    await user.click(within(section).getByRole('tab', { name: 'Department' }));
+    expect(within(section).getByText('Fabrication')).toBeInTheDocument();
+    expect(within(section).getByText('Assembly')).toBeInTheDocument();
+  });
+
+  it('BPA118_tasksPendingAlsoShowsOpenTasksByPersonaAndProject', async () => {
+    open();
+
+    const section = await region('Tasks pending');
+    const table = await within(section).findByRole('table', { name: 'Open tasks by persona and project' });
+
+    const row = within(table).getByRole('row', { name: /Timekeeper/ });
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['Timekeeper Production', '4', '']);
+    expect(within(table).getByRole('row', { name: /Production Planner/ })).toBeInTheDocument();
+  });
+
+  it('BPA118_theHeaderHasTheStageSegmentQuickPicksAndNotifications', async () => {
+    open();
+    const user = userEvent.setup();
+    await region('Summary');
+
+    await user.click(await screen.findByRole('button', { name: 'In Progress' }));
+    expect(screen.getByRole('button', { name: 'Projects: 2 of 3' })).toBeInTheDocument(); // PRJ-139 and PRJ-142 are In Progress
+    await user.click(screen.getByRole('button', { name: 'All stages' }));
+    expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^Dates:/ }));
+    expect(
+      within(screen.getByRole('group', { name: 'Quick date ranges' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['This week (open)', 'Last week', 'Last 4 weeks', 'Month to date', 'Last 3 months']);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Latest' });
+    expect(within(drawer).getByText('1 time sheets waited more than 48 h; approvers reminded')).toBeInTheDocument();
+    expect(within(drawer).getByText('1 locked weeks reopened by Project Managers')).toBeInTheDocument();
+    expect(within(drawer).getByText('Week 46 locked')).toBeInTheDocument();
   });
 });

@@ -1,6 +1,12 @@
 package com.lcs.star.bpa.dashboard;
 
 import com.lcs.star.bpa.adapter.CamundaTaskClient;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkOpenTasksInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkReadiness;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignals;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsCbsInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsReopenedWeeksInner;
+import com.lcs.star.bpa.persistence.ReleaseInputsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.lcs.star.bpa.api.generated.model.DashboardManHours;
@@ -43,11 +49,13 @@ public class DashboardService {
     private final DashboardRepository repository;
     private final Clock clock;
     private final CamundaTaskClient camunda;
+    private final ReleaseInputsRepository releaseInputs;
 
-    DashboardService(DashboardRepository repository, Clock clock, CamundaTaskClient camunda) {
+    DashboardService(DashboardRepository repository, Clock clock, CamundaTaskClient camunda, ReleaseInputsRepository releaseInputs) {
         this.repository = repository;
         this.clock = clock;
         this.camunda = camunda;
+        this.releaseInputs = releaseInputs;
     }
 
     /**
@@ -103,7 +111,58 @@ public class DashboardService {
 
         DashboardWork work = new DashboardWork(r.from(), r.to(), statuses, tasksPending(r, groups, counts, sheets, awaiting, unscheduled, weeks));
         work.setProgress(progress(r));
+        work.setReadiness(readiness(projects));
+        work.setSignals(signals(r));
+        work.setOpenTasks(openTasks(r));
         return work;
+    }
+
+    /**
+     * BPA-118 (ASSUMPTION): the Draft Work Packs by what holds their release, using the release check's own two queries (ReleaseInputsRepository), one Work Pack at a time: a POC has a few dozen Drafts.
+     * Materials first, then the drawing, as the check reads them; waitingRevision has no source (Q4) and is 0.
+     */
+    private DashboardWorkReadiness readiness(List<String> projects) {
+        int ready = 0;
+        int materials = 0;
+        int drawing = 0;
+        List<java.util.UUID> drafts = projects.isEmpty() ? List.of() : repository.draftWorkPacks(projects);
+        for (java.util.UUID id : drafts) {
+            if (!releaseInputs.materialsReserved(id)) {
+                materials++;
+            } else if (!releaseInputs.drawingApproved(id)) {
+                drawing++;
+            } else {
+                ready++;
+            }
+        }
+        return new DashboardWorkReadiness(drafts.size(), ready, materials, drawing, 0);
+    }
+
+    private DashboardWorkSignals signals(DashboardRange.Resolved r) {
+        List<String> projects = r.projects();
+        if (projects.isEmpty()) {
+            return new DashboardWorkSignals(0, 0, List.of(), List.of());
+        }
+        List<DashboardWorkSignalsReopenedWeeksInner> reopened = new ArrayList<>();
+        for (DashboardRepository.Reopened w : repository.reopenedWeeks(projects)) {
+            reopened.add(new DashboardWorkSignalsReopenedWeeksInner(w.weekEnding(), w.by(), java.time.OffsetDateTime.ofInstant(w.at(), java.time.ZoneOffset.UTC), w.reason()));
+        }
+        LocalDate week = repository.lastLockedWeek(r.to()).orElse(null);
+        List<DashboardWorkSignalsCbsInner> cbs = new ArrayList<>();
+        for (DashboardRepository.CbsLine c : repository.cbsLines(projects, week)) {
+            cbs.add(new DashboardWorkSignalsCbsInner(c.code(), c.budget(), c.actual(), c.earned()));
+        }
+        return new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+    }
+
+    private List<DashboardWorkOpenTasksInner> openTasks(DashboardRange.Resolved r) {
+        List<DashboardWorkOpenTasksInner> out = new ArrayList<>();
+        if (!r.projects().isEmpty()) {
+            for (DashboardRepository.OpenTask t : repository.openTasks(r.projects(), r.from(), r.to())) {
+                out.add(new DashboardWorkOpenTasksInner(t.project(), t.group(), t.count()));
+            }
+        }
+        return out;
     }
 
     private static DashboardStatusColumn column(DashboardStatusColumn.StatusEnum status, int count, List<DashboardRoleCard> roles) {
@@ -206,7 +265,11 @@ public class DashboardService {
             for (DashboardRepository.WorkPackRow w : repository.workPackRows(r.projects(), r.from(), r.to(), week)) {
                 BigDecimal earned = w.approvedPct() == null ? BigDecimal.ZERO : w.approvedPct().multiply(w.estimated()).divide(BigDecimal.valueOf(100), 1, RoundingMode.HALF_UP);
                 List<String> phases = w.phases().isEmpty() ? List.of() : Arrays.asList(w.phases().split(","));
-                rows.add(new DashboardWorkPackHoursRowsInner(w.number(), w.project(), phases, w.estimated(), earned, w.actual()));
+                DashboardWorkPackHoursRowsInner row = new DashboardWorkPackHoursRowsInner(w.number(), w.project(), phases, w.estimated(), earned, w.actual());
+                row.setStatus(DashboardWorkPackHoursRowsInner.StatusEnum.fromValue(w.status()));
+                row.setPlannedStart(w.plannedStart());
+                row.setPlannedEnd(w.plannedEnd());
+                rows.add(row);
             }
         }
         return new DashboardWorkPackHours(r.from(), r.to(), rows);

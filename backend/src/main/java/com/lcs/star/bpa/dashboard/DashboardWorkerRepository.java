@@ -20,7 +20,7 @@ class DashboardWorkerRepository {
     private static final String LINES = " FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE;
 
     /** A Worker with hours in the range: the Workers list row, and the source of every Manpower figure. */
-    record WorkerRow(String badgeNo, String name, String role, boolean agency, int workpacks, BigDecimal hours, boolean onLeave) {
+    record WorkerRow(String badgeNo, String name, String role, boolean agency, int workpacks, BigDecimal hours, boolean onLeave, String department, String yardSupervisor) {
     }
 
     record Worker(UUID id, String badgeNo, String name, String role, boolean agency, String department) {
@@ -40,13 +40,24 @@ class DashboardWorkerRepository {
 
     /** Workers with a non-Rejected line dated in the range, in the projects; on leave = a leave row overlaps the range (the last selected day counts). */
     List<WorkerRow> workersWithHours(List<String> projects, LocalDate from, LocalDate to) {
-        return jdbc.query("SELECT k.employee_ref, k.name, k.role, k.agency_flag, count(DISTINCT t.workpack_id) AS wps, sum(l.hours) AS hrs, "
+        return jdbc.query("SELECT k.employee_ref, k.name, k.role, k.agency_flag, k.department_ref, y.supervisor_name, count(DISTINCT t.workpack_id) AS wps, sum(l.hours) AS hrs, "
                 + "EXISTS (SELECT 1 FROM bpa.worker_leave v WHERE v.worker_id = k.id AND v.leave_from <= :to AND v.leave_to >= :from) AS on_leave"
-                + LINES.replace("JOIN bpa.workpack w", "JOIN bpa.worker k ON k.id = t.worker_id JOIN bpa.workpack w")
-                + "WHERE l.status <> 'Rejected' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY k.id ORDER BY k.employee_ref",
+                + LINES.replace("JOIN bpa.workpack w", "JOIN bpa.worker k ON k.id = t.worker_id LEFT JOIN bpa.yard y ON y.work_location = k.work_location JOIN bpa.workpack w")
+                + "WHERE l.status <> 'Rejected' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY k.id, y.supervisor_name ORDER BY k.employee_ref",
                 new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to),
                 (rs, i) -> new WorkerRow(rs.getString("employee_ref"), rs.getString("name"), rs.getString("role"), rs.getBoolean("agency_flag"), rs.getInt("wps"), rs.getBigDecimal("hrs"),
-                        rs.getBoolean("on_leave")));
+                        rs.getBoolean("on_leave"), rs.getString("department_ref"), rs.getString("supervisor_name")));
+    }
+
+    /** BPA-118: a crew member of the projects (ASSUMPTION): a Worker assigned to a Released or In Progress Work Pack; on leave when approved leave overlaps the week. */
+    record CrewMember(String role, boolean onLeave) {
+    }
+
+    List<CrewMember> crew(List<String> projects, LocalDate from, LocalDate to) {
+        return jdbc.query("SELECT k.role, EXISTS (SELECT 1 FROM bpa.worker_leave v WHERE v.worker_id = k.id AND v.leave_from <= :to AND v.leave_to >= :from) AS on_leave FROM bpa.worker k "
+                + "WHERE k.id IN (SELECT wa.worker_id FROM bpa.worker_assignment wa JOIN bpa.workpack w ON w.id = wa.workpack_id" + SCOPE
+                + "WHERE w.status IN ('Released', 'In Progress') AND b.project_ref IN (:projects)) ORDER BY k.employee_ref",
+                new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to), (rs, i) -> new CrewMember(rs.getString("role"), rs.getBoolean("on_leave")));
     }
 
     Optional<Worker> worker(String badgeNo) {

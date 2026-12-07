@@ -12,12 +12,17 @@ import {
   useDashboardManHoursAt,
   useDashboardManpower,
   useDashboardProjects,
+  useDashboardTimeSheets,
   useDashboardWork,
   useDashboardWorkPackHours,
+  useDashboardWorkers,
 } from '../hooks/useDashboardReads';
-import { countBy, valueBy } from '../reports/groups';
-import { tasksHeat } from '../reports/heat';
+import { WAIT_LIMIT_HOURS } from '../reports/attention';
+import { countBy, splitBy, valueBy } from '../reports/groups';
+import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
+import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
+import { useRequiredVsAvailable } from './LeadershipAttention';
 
 /**
  * The Leadership sections that differ from the persona ones (BPA-118 checkpoint 3; docs/ui-prototype/02-Leadership-dashboard.html): Summary, Progress to date with its Production Resource
@@ -50,19 +55,32 @@ function useProgress() {
   return { hoursRead, workRead, atWeek, d, at, lastWeekEnding, figures, ready };
 }
 
-/** 1 Summary: the rule-based sentence (the first of the prototype's three). */
+/** 1 Summary: the rule-based sentences of the prototype (progress, returned time sheets, hours waiting over 48 h). */
 export function LeadershipSummary() {
   const { hoursRead, lastWeekEnding, figures, ready } = useProgress();
+  const sheets = useDashboardTimeSheets(NONE);
+  const projects = useDashboardProjects();
+  const { projects: selected } = useDashboardFilters();
   const stated = figures.verdict !== undefined && lastWeekEnding !== undefined;
+  const rows = sheets.data?.rows ?? [];
+  const waiting = rows
+    .filter((r) => (r.waitingHours ?? 0) > WAIT_LIMIT_HOURS)
+    .sort((a, b) => (b.waitingHours ?? 0) - (a.waitingHours ?? 0));
+  const mine = (projects.data?.rows ?? []).filter((p) => selected.includes(p.projectRef));
+  const behind = mine.filter((p) => (p.deltaHours ?? 0) < 0).sort((a, b) => (a.deltaHours ?? 0) - (b.deltaHours ?? 0));
   const sentence = leadershipSummary({
     week: stated ? isoWeek(lastWeekEnding) : undefined,
     behindPoints: stated ? figures.behindPoints : undefined,
     actualVsEarnedPct: figures.actualVsEarnedPct,
+    projectName: mine.length === 1 ? mine[0].name : undefined,
+    furthestBehind: behind.slice(0, 2).map((p) => p.name),
+    returned: sheets.data ? rows.filter((r) => r.status === 'Returned').length : undefined,
+    waiting: sheets.data ? { count: waiting.length, longestStage: waiting[0]?.status.replace('With ', '') } : undefined,
   });
   return (
     <SectionPanel id="h-sum" title="Summary" icon="tasks">
       <QueryStatus query={hoursRead} cards={1} />
-      {ready ? <p className="section-panel__sub">{sentence}</p> : null}
+      {ready && !sheets.isLoading ? <p className="section-panel__sub">{sentence}</p> : null}
     </SectionPanel>
   );
 }
@@ -146,6 +164,12 @@ export function LeadershipProgress() {
 
 const PROJECT_VIEWS = ['Stage', 'Health', 'Facility Type'] as const;
 const WP_METRICS = ['Count', 'Estimated', 'Earned', 'Actual'] as const;
+const SORT_LINE: Record<StatusSort, string> = {
+  size: 'most Work Packs',
+  draft: 'most Draft',
+  done: 'least completed',
+  behind: 'most behind plan',
+};
 
 /** 5 Projects & Work Packs: the projects donut (by Stage, Health or Facility Type; no Yard, no source links a project to a yard) and the Work Packs donut (by project, for four measures). */
 export function LeadershipProjects() {
@@ -167,6 +191,18 @@ export function LeadershipProjects() {
     metric === 'Count' ? 1 : metric === 'Estimated' ? r.estimatedHours : metric === 'Earned' ? r.earnedHours : r.actualHours;
   const wpShares = valueBy(wp, (r) => r.projectRef, pick);
   const wpTotal = wpShares.reduce((s, x) => s + x.count, 0);
+  const work = useDashboardWork(NONE);
+  const readiness = work.data?.readiness ? readinessGroups(work.data.readiness) : undefined;
+  const [sort, setSort] = useState<StatusSort>('size');
+  const shareRows = statusShare(
+    rows.flatMap((p) =>
+      p.workpackStatus
+        ? [{ projectRef: p.projectRef, name: p.name, deltaHours: p.deltaHours, workpackStatus: p.workpackStatus }]
+        : [],
+    ),
+    sort,
+  );
+  const shareTotal = shareRows.reduce((s, r) => s + r.total, 0);
   const wpRows: DonutRow[] = wpShares.map((s, i) => ({
     label: s.label,
     value: metric === 'Count' ? String(s.count) : hours(s.count),
@@ -195,7 +231,73 @@ export function LeadershipProjects() {
               rows={wpRows}
             />
           ) : null}
+          {readiness ? (
+            <div className="readiness">
+              <span>
+                <strong>{readiness.line.split(' of ')[0]}</strong>
+                {` of ${readiness.line.split(' of ')[1]}`}
+              </span>
+              <span className="readiness__bar" role="img" aria-label={readiness.line}>
+                <span style={{ width: `${readiness.barPct}%` }} />
+              </span>
+              {readiness.rows.map((r) => (
+                <div key={r.label} className="readiness__row">
+                  <span className="readiness__dot" style={{ background: r.color }} aria-hidden="true" />
+                  <span>{r.label}</span>
+                  <strong>{r.count}</strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
+      </div>
+      <div className="bar-card status-share">
+        <div className="status-share__head">
+          <div>
+            <div className="bar-card__title">Work Pack status by project</div>
+            <span className="section-panel__sub">Share of each project's Work Packs in each status.</span>
+          </div>
+          <label>
+            Sort
+            <select value={sort} onChange={(e) => setSort(e.target.value as StatusSort)}>
+              {STATUS_SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="status-share__legend">
+          {Object.entries(STATUS_COLORS).map(([label, color]) => (
+            <span key={label}>
+              <span className="readiness__dot" style={{ background: color }} aria-hidden="true" />
+              {label}
+            </span>
+          ))}
+        </div>
+        {shareRows.map((r) => (
+          <div key={r.projectRef} className="status-share__row">
+            <span>{r.name}</span>
+            <span
+              className="status-share__bar"
+              role="img"
+              aria-label={`${r.name}: ${r.segments.map((s) => `${s.label} ${Math.round(s.pct)}%`).join(', ')}`}
+            >
+              {r.segments.map((s) => (
+                <span
+                  key={s.label}
+                  title={`${s.label} ${s.count}`}
+                  style={{ width: `${s.pct}%`, background: STATUS_COLORS[s.label] }}
+                />
+              ))}
+            </span>
+            <strong>{r.total}</strong>
+          </div>
+        ))}
+        <span className="section-panel__sub">
+          {`${shareTotal} Work Packs in ${shareRows.length} ${shareRows.length === 1 ? 'project' : 'projects'} · sorted by ${SORT_LINE[sort]}`}
+        </span>
       </div>
     </SectionPanel>
   );
@@ -204,7 +306,9 @@ export function LeadershipProjects() {
 /** 6 Tasks pending: a heat table of the role cards by Work Pack status. No "overdue": no task carries a due date (plan question 9). */
 export function LeadershipTasksPending() {
   const work = useDashboardWork(NONE);
+  const { projects: selected } = useDashboardFilters();
   const heat = work.data ? tasksHeat(work.data.statuses) : undefined;
+  const byProject = work.data?.openTasks ? openTasksHeat(work.data.openTasks, selected) : undefined;
   return (
     <SectionPanel id="h-dp" title="Tasks pending" subtitle="Open work by role and Work Pack status." icon="tasks">
       <QueryStatus query={work} />
@@ -217,17 +321,37 @@ export function LeadershipTasksPending() {
           empty="Nothing is waiting."
         />
       ) : null}
+      {byProject && byProject.rows.length > 0 ? (
+        <HeatTable
+          label="Open tasks by persona and project"
+          first="Department · persona"
+          columns={byProject.columns}
+          rows={byProject.rows}
+          empty="Nothing is waiting."
+        />
+      ) : null}
     </SectionPanel>
   );
 }
 
-const MANPOWER_VIEWS = ['Position', 'Employee Type'] as const;
+const MANPOWER_VIEWS = ['Position', 'Employee Type', 'Yard Supervisor', 'Department'] as const;
 
-/** 9 Manpower: by Position (Direct Hire against Rental) or by Employee Type. Yard Supervisor and Department views need fields the reads do not carry yet (checkpoint 4). */
+/** 9 Manpower: by Position, Employee Type, Yard Supervisor or Department, and Required vs Available next week. */
 export function LeadershipManpower() {
   const read = useDashboardManpower(NONE);
+  const people = useDashboardWorkers(NONE);
+  const rva = useRequiredVsAvailable();
   const [view, setView] = useState<(typeof MANPOWER_VIEWS)[number]>('Position');
   const d = read.data;
+  const workers = people.data?.rows ?? [];
+  const split =
+    view === 'Yard Supervisor'
+      ? splitBy(workers, (w) => w.yardSupervisor, 'No supervisor')
+      : view === 'Department'
+        ? splitBy(workers, (w) => w.department, 'Not set')
+        : [];
+  const max = Math.max(1, ...(rva ?? []).flatMap((r) => [r.required, r.available]));
+  const short = (rva ?? []).filter((r) => r.gap < 0);
   return (
     <SectionPanel id="h-mp" title="Manpower" subtitle="Workers who booked hours in the selected dates." icon="user">
       <QueryStatus query={read} cards={1} />
@@ -245,6 +369,8 @@ export function LeadershipManpower() {
           <SegmentedTabs label="View by" options={MANPOWER_VIEWS} value={view} onChange={setView} />
           {view === 'Position' ? (
             <ButterflyList rows={(d.positions ?? []).map((p) => ({ label: p.position, left: p.directHire, right: p.rental }))} />
+          ) : view === 'Yard Supervisor' || view === 'Department' ? (
+            <ButterflyList rows={split.map((g) => ({ label: g.label, left: g.directHire, right: g.rental }))} />
           ) : (
             <DonutCard
               total={d.workers}
@@ -256,6 +382,38 @@ export function LeadershipManpower() {
               ]}
             />
           )}
+          {rva ? (
+            <div className="rva">
+              <strong>Required vs Available next week</strong>
+              <span className="section-panel__sub">
+                {short.length > 0
+                  ? `${short.length} ${short.length === 1 ? 'Position' : 'Positions'} short`
+                  : 'Enough people for next week'}
+              </span>
+              {rva.map((r) => (
+                <div key={r.position} className="rva__row">
+                  <span>{r.position}</span>
+                  <span
+                    className="rva__track"
+                    role="img"
+                    aria-label={`${r.position}: required ${r.required}, available ${r.available}`}
+                  >
+                    <span
+                      className={r.gap < 0 ? 'rva__link rva__link--short' : 'rva__link'}
+                      style={{
+                        left: `${(Math.min(r.required, r.available) / max) * 100}%`,
+                        width: `${(Math.abs(r.required - r.available) / max) * 100}%`,
+                      }}
+                    />
+                    <span className="rva__dot rva__dot--req" style={{ left: `${(r.required / max) * 100}%` }} />
+                    <span className="rva__dot rva__dot--av" style={{ left: `${(r.available / max) * 100}%` }} />
+                  </span>
+                  <span>{`${r.required} · ${r.available}`}</span>
+                  <strong className={r.gap < 0 ? 'rva__gap rva__gap--short' : 'rva__gap'}>{r.gapLabel}</strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </>
       ) : null}
     </SectionPanel>

@@ -184,7 +184,7 @@ class DashboardRepository {
     }
 
     /** One row per Work Pack Released, In Progress or Completed: phases in order, estimate, approved hours in the range, approved percentage of the week. */
-    record WorkPackRow(String number, String project, String phases, BigDecimal estimated, BigDecimal actual, BigDecimal approvedPct) {
+    record WorkPackRow(String number, String project, String phases, BigDecimal estimated, BigDecimal actual, BigDecimal approvedPct, String status, LocalDate plannedStart, LocalDate plannedEnd) {
     }
 
     List<WorkPackRow> workPackRows(List<String> projects, LocalDate from, LocalDate to, LocalDate weekEnding) {
@@ -193,11 +193,105 @@ class DashboardRepository {
                 + "coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS estimated, "
                 + "coalesce((SELECT sum(l.hours) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id WHERE t.workpack_id = w.id AND l.status = 'Approved' "
                 + "AND l.work_date BETWEEN :from AND :to), 0) AS actual, "
-                + "(SELECT wp.approved_pct FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id WHERE wp.workpack_id = w.id AND pp.week_ending = :week) AS pct "
+                + "(SELECT wp.approved_pct FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id WHERE wp.workpack_id = w.id AND pp.week_ending = :week) AS pct, w.status, "
+                + "(SELECT k.planned_start_date FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) AS planned_start, (SELECT k.planned_end_date FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) AS planned_end "
                 + "FROM bpa.workpack w" + SCOPE + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) ORDER BY w.workpack_number",
                 params(projects).addValue("from", from).addValue("to", to).addValue("week", weekEnding),
                 (rs, i) -> new WorkPackRow(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("phases"), rs.getBigDecimal("estimated"), rs.getBigDecimal("actual"),
-                        rs.getBigDecimal("pct")));
+                        rs.getBigDecimal("pct"), rs.getString("status"), rs.getObject("planned_start", LocalDate.class), rs.getObject("planned_end", LocalDate.class)));
+    }
+
+    // --- BPA-118 checkpoint 4: facts for the leadership widgets (additive fields; no threshold here, the portal holds them) -------------------------------------
+
+    /** Work Packs by project and status, for every status. */
+    Map<String, Map<String, Integer>> workPacksByProjectAndStatus(List<String> projects) {
+        Map<String, Map<String, Integer>> result = new LinkedHashMap<>();
+        jdbc.query("SELECT b.project_ref, w.status, count(*) AS n FROM bpa.workpack w" + SCOPE + "WHERE b.project_ref IN (:projects) GROUP BY b.project_ref, w.status", params(projects), rs -> {
+            result.computeIfAbsent(rs.getString("project_ref"), k -> new LinkedHashMap<>()).put(rs.getString("status"), rs.getInt("n"));
+        });
+        return result;
+    }
+
+    /** The Draft Work Packs of the projects (ids, for the release check's own two queries). */
+    List<java.util.UUID> draftWorkPacks(List<String> projects) {
+        return jdbc.queryForList("SELECT w.id FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects), java.util.UUID.class);
+    }
+
+    /** Retraction requests with no decision yet, for Work Packs of the projects. */
+    int retractionsWaiting(List<String> projects) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM bpa.progress_retraction r JOIN bpa.workpack_progress g ON g.id = r.workpack_progress_id JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+                + "WHERE r.decision IS NULL AND b.project_ref IN (:projects)", params(projects), Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    /** Rows of FMS completion reports whose outcome is not Read, for Work Packs of the projects (a row naming no Work Pack of theirs is not counted). */
+    int fmsRowsNotRead(List<String> projects) {
+        Integer n = jdbc.queryForObject("SELECT count(*) FROM bpa.completion_report_row r JOIN bpa.workpack w ON w.workpack_number = r.workpack_number" + SCOPE
+                + "WHERE r.outcome <> 'Read' AND b.project_ref IN (:projects)", params(projects), Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    record Reopened(LocalDate weekEnding, String by, Instant at, String reason) {
+    }
+
+    /** Reopened weeks that hold progress of the projects, oldest first. */
+    List<Reopened> reopenedWeeks(List<String> projects) {
+        return jdbc.query("SELECT p.week_ending, p.reopened_by, p.reopened_at, p.reopen_reason FROM bpa.progress_period p WHERE p.status = 'Reopened' AND " + PROGRESS_OF_PROJECTS + " ORDER BY p.week_ending",
+                params(projects), (rs, i) -> new Reopened(rs.getObject("week_ending", LocalDate.class), rs.getString("reopened_by"), instant(rs, "reopened_at"), rs.getString("reopen_reason")));
+    }
+
+    /** A week that holds progress (a Work Pack's or an activity's) of the projects. */
+    private static final String PROGRESS_OF_PROJECTS = "(EXISTS (SELECT 1 FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+            + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)) "
+            + "OR EXISTS (SELECT 1 FROM bpa.activity_progress g JOIN bpa.activity a ON a.activity_ref = g.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+            + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)))";
+
+    record CbsLine(String code, BigDecimal budget, BigDecimal actual, BigDecimal earned) {
+    }
+
+    /** One line per CBS code of the projects' activities with a forecast: forecast, frozen approved man-hours, and stored earned man-hours at the week (zero when there is no week). */
+    List<CbsLine> cbsLines(List<String> projects, LocalDate lockedWeek) {
+        return jdbc.query("SELECT f.cbs_code_ref, f.current_forecast_mh, "
+                + "coalesce((SELECT sum(s.approved_manhours) FROM bpa.cbs_manhour_snapshot s JOIN bpa.activity a ON a.activity_ref = s.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE s.cbs_code_ref = f.cbs_code_ref AND b.project_ref IN (:projects)), 0) AS actual, "
+                + "coalesce((SELECT sum(ap.earned_manhours) FROM bpa.activity_progress ap JOIN bpa.progress_period pp ON pp.id = ap.progress_period_id JOIN bpa.cbs_activity ca ON ca.activity_ref = ap.activity_ref "
+                + "JOIN bpa.activity a ON a.activity_ref = ap.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref WHERE ca.cbs_code_ref = f.cbs_code_ref AND pp.week_ending = :week AND b.project_ref IN (:projects)), 0) AS earned "
+                + "FROM bpa.cbs_forecast f WHERE f.current_forecast_mh IS NOT NULL AND EXISTS (SELECT 1 FROM bpa.cbs_activity ca JOIN bpa.activity a ON a.activity_ref = ca.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE ca.cbs_code_ref = f.cbs_code_ref AND b.project_ref IN (:projects)) ORDER BY f.cbs_code_ref", params(projects).addValue("week", lockedWeek),
+                (rs, i) -> new CbsLine(rs.getString("cbs_code_ref"), rs.getBigDecimal("current_forecast_mh"), rs.getBigDecimal("actual"), rs.getBigDecimal("earned")));
+    }
+
+    /** What waits at each group, by project: group, project and count. Same sources as the role cards of the work read, grouped by project. */
+    record OpenTask(String project, String group, int count) {
+    }
+
+    List<OpenTask> openTasks(List<String> projects, LocalDate from, LocalDate to) {
+        List<OpenTask> out = new java.util.ArrayList<>();
+        MapSqlParameterSource p = params(projects).addValue("from", from).addValue("to", to);
+        jdbc.query("SELECT b.project_ref, count(*) AS n FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Released' AND w.assignment_state = 'AwaitingFile' AND b.project_ref IN (:projects) GROUP BY b.project_ref", p,
+                rs -> {
+                    out.add(new OpenTask(rs.getString("project_ref"), "production-team", rs.getInt("n")));
+                });
+        jdbc.query("SELECT b.project_ref, count(*) AS n FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Released' AND NOT EXISTS (SELECT 1 FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) "
+                + "AND b.project_ref IN (:projects) GROUP BY b.project_ref", p, rs -> {
+                    out.add(new OpenTask(rs.getString("project_ref"), "production-planner", rs.getInt("n")));
+                });
+        jdbc.query("SELECT b.project_ref, hs.stage, count(DISTINCT t.id) AS n FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id "
+                + "JOIN bpa.hours_submission hs ON hs.id = l.hours_submission_id JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE
+                + "WHERE l.status = 'Submitted' AND hs.stage IN ('Timekeeper', 'ProductionSupervisor', 'Ppc') AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY b.project_ref, hs.stage", p, rs -> {
+                    String group = switch (rs.getString("stage")) {
+                        case "Timekeeper" -> "timekeeper";
+                        case "ProductionSupervisor" -> "production-supervisor";
+                        default -> "ppc-team";
+                    };
+                    out.add(new OpenTask(rs.getString("project_ref"), group, rs.getInt("n")));
+                });
+        jdbc.query("SELECT j.project_ref, count(*) AS n FROM bpa.progress_period p CROSS JOIN LATERAL (SELECT DISTINCT b.project_ref FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+                + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects) UNION SELECT b.project_ref FROM bpa.activity_progress g JOIN bpa.activity a ON a.activity_ref = g.activity_ref "
+                + "JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)) j WHERE p.status IN ('CutOff', 'Reopened') GROUP BY j.project_ref", p, rs -> {
+                    out.add(new OpenTask(rs.getString("project_ref"), "project-manager", rs.getInt("n")));
+                });
+        return out;
     }
 
     // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------

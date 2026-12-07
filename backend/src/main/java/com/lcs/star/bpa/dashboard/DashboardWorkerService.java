@@ -1,6 +1,8 @@
 package com.lcs.star.bpa.dashboard;
 
 import com.lcs.star.bpa.api.generated.model.DashboardManpower;
+import com.lcs.star.bpa.api.generated.model.DashboardManpowerNextWeek;
+import com.lcs.star.bpa.api.generated.model.DashboardManpowerNextWeekPositionsInner;
 import com.lcs.star.bpa.api.generated.model.DashboardManpowerPositionsInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorker;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkerHoursInner;
@@ -61,13 +63,30 @@ public class DashboardWorkerService {
         List<DashboardManpowerPositionsInner> positions = new ArrayList<>();
         byRole.forEach((role, n) -> positions.add(new DashboardManpowerPositionsInner(role, n[0], n[1])));
         m.setPositions(positions);
+        m.setNextWeek(nextWeek(r.projects()));
         return m;
+    }
+
+    /** BPA-118 (ASSUMPTION; Q3): next week = the Friday to Thursday after the business date; the crew of the projects by position, and who is on leave in it. */
+    private DashboardManpowerNextWeek nextWeek(List<String> projects) {
+        LocalDate from = LocalDate.ofInstant(clock.instant(), businessZone).with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.FRIDAY));
+        LocalDate to = from.plusDays(6);
+        Map<String, int[]> byRole = new TreeMap<>();
+        for (DashboardWorkerRepository.CrewMember c : repository.crew(projects, from, to)) {
+            byRole.computeIfAbsent(c.role(), k -> new int[2])[c.onLeave() ? 1 : 0]++;
+        }
+        List<DashboardManpowerNextWeekPositionsInner> positions = new ArrayList<>();
+        byRole.forEach((role, n) -> positions.add(new DashboardManpowerNextWeekPositionsInner(role, n[0], n[1])));
+        return new DashboardManpowerNextWeek(from, to, positions);
     }
 
     public DashboardWorkers workers(DashboardRange.Resolved r) {
         List<DashboardWorkerRow> out = new ArrayList<>();
         for (DashboardWorkerRepository.WorkerRow w : rows(r)) {
-            out.add(new DashboardWorkerRow(w.badgeNo(), w.name(), w.role(), DashboardWorkerRow.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.workpacks(), w.hours(), w.onLeave()));
+            DashboardWorkerRow row = new DashboardWorkerRow(w.badgeNo(), w.name(), w.role(), DashboardWorkerRow.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.workpacks(), w.hours(), w.onLeave());
+            row.setDepartment(w.department()); // BPA-118: for the Manpower views by Department and Yard Supervisor
+            row.setYardSupervisor(w.yardSupervisor());
+            out.add(row);
         }
         return new DashboardWorkers(r.from(), r.to(), out);
     }

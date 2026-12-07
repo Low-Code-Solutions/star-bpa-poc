@@ -3,6 +3,7 @@ package com.lcs.star.bpa.dashboard;
 import com.lcs.star.bpa.api.generated.model.DashboardProject;
 import com.lcs.star.bpa.api.generated.model.DashboardProjectAllOfTotals;
 import com.lcs.star.bpa.api.generated.model.DashboardProjectRow;
+import com.lcs.star.bpa.api.generated.model.DashboardProjectRowAllOfWorkpackStatus;
 import com.lcs.star.bpa.api.generated.model.DashboardProjects;
 import com.lcs.star.bpa.scope.ProjectScope;
 import java.math.BigDecimal;
@@ -67,11 +68,14 @@ public class DashboardProjectService {
         if (!projects.isEmpty()) {
             var identities = repository.projectIdentities(projects);
             Set<String> live = repository.liveProjects(projects);
+            var byStatus = repository.workPacksByProjectAndStatus(projects);
             for (String p : projects) {
                 var i = identities.get(p);
                 DashboardProjectRow row = new DashboardProjectRow(p, i.name(), i.stage(), i.health(), live.contains(p));
                 row.setFacilityType(i.facilityType());
                 row.setCrpoNo(i.crpoNo());
+                var s = byStatus.getOrDefault(p, java.util.Map.of());
+                row.setWorkpackStatus(new DashboardProjectRowAllOfWorkpackStatus(s.getOrDefault("Draft", 0), s.getOrDefault("Released", 0), s.getOrDefault("In Progress", 0), s.getOrDefault("Completed", 0)));
                 if (live.contains(p)) {
                     Figures f = figures(p);
                     row.setWorkpacks(f.workpacks());

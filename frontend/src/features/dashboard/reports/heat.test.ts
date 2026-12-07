@@ -102,3 +102,34 @@ describe('timeSheetHeat', () => {
     ]); // Yard B 2, Yard A 1, No supervisor 1
   });
 });
+
+import { DEPARTMENT_OF, openTasksHeat } from './heat';
+
+describe('open tasks by persona and project (BPA-118 PR 2)', () => {
+  const open = [
+    { projectRef: 'PRJ-139', group: 'timekeeper', count: 4 },
+    { projectRef: 'PRJ-140', group: 'timekeeper', count: 1 },
+    { projectRef: 'PRJ-139', group: 'production-planner', count: 2 },
+  ];
+
+  it('BPA118_tasksPendingHeatHasADepartmentAndAPersonaPerRowAndAProjectPerColumn', () => {
+    const h = openTasksHeat(open, ['PRJ-139', 'PRJ-140']);
+    expect(h.columns).toEqual(['PRJ-139', 'PRJ-140']);
+    const rows = h.rows.map((r) => [r.sub, r.label, r.cells.map((c) => c.count)]);
+    expect(rows).toEqual([
+      ['PPC', 'Production Planner', [2, 0]],
+      ['Production', 'Timekeeper', [4, 1]],
+    ]);
+    expect(h.rows[1].cells[0].level).toBe(4);
+    expect(h.rows[1].cells[1].level).toBe(1);
+  });
+
+  it('BPA118_everyGroupHasADepartment', () => {
+    expect(Object.values(DEPARTMENT_OF).every(Boolean)).toBe(true);
+    expect(DEPARTMENT_OF['project-engineer']).toBe('Engineering');
+  });
+
+  it('BPA118_aProjectNotSelectedIsLeftOutOfTheColumns', () => {
+    expect(openTasksHeat(open, ['PRJ-140']).rows.map((r) => r.label)).toEqual(['Timekeeper']);
+  });
+});
