@@ -19,10 +19,7 @@ screen, use the `new-task-screen` skill.
 - **All API calls go through `src/services/apiClient.ts`** (openapi-fetch) with the types generated into
   `src/services/schema.d.ts` by `npm run gen:api` from `api/openapi.yaml` (S21). Never edit `schema.d.ts`. No axios, no
   fetch calls of your own, no store (ADR 0017).
-- **React calls only the backend, never Camunda** (09 S2, ADR 0004). One demo exception (BPA-127, decided by Ahsan, 30 Nov 2026; ADR 0004
-  amendment; narrowed 3 Dec 2026, BPA-144): the two project reads (the Leadership project list and the project page) stay simulated from
-  WireMock through `/mock` with `src/services/mockApiClient.ts`, only when `VITE_DASHBOARD_MOCK=true`. No project endpoint is built, the
-  project figures are **synthetic**, and no widget in the portal shows a "Demo data" chip. Nothing else may use that client.
+- **React calls only the backend, never Camunda** (09 S2, ADR 0004). The demo exception of BPA-127 (WireMock through `/mock`, `mockApiClient.ts`, `VITE_DASHBOARD_MOCK`) ended on 7 Dec 2026: BPA-118 checkpoint 2 built the two project reads in the backend (decision of the Build Lead, without the Product Owner's approval) and removed the client. No widget shows a "Demo data" chip.
 - **Task screens are built on `TaskScreenShell`** (`src/features/tasks/components/TaskScreenShell`) and registered in
   `src/features/tasks/taskScreens.ts` by BPMN element ID. The shell loads the task, shows `validationMessages`, completes it
   and shows the contract's error text; the screen supplies its fields, `check()` and `variables()`.

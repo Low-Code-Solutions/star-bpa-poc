@@ -199,4 +199,36 @@ class DashboardRepository {
                 (rs, i) -> new WorkPackRow(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("phases"), rs.getBigDecimal("estimated"), rs.getBigDecimal("actual"),
                         rs.getBigDecimal("pct")));
     }
+
+    // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------
+
+    /** What project_info and the first activity (by activity_ref) say about a project; the strings are stored text. */
+    record Identity(String name, String stage, String health, String facilityType, String crpoNo) {
+    }
+
+    /** Identity by project reference, in the order given. A project with no project_info row is named by its reference with "Not set" (ASSUMPTION); the facility copy may be null. */
+    Map<String, Identity> projectIdentities(List<String> projects) {
+        Map<String, String[]> info = new LinkedHashMap<>();
+        jdbc.query("SELECT project_ref, name, stage, health FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
+            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health")});
+        });
+        Map<String, String[]> facility = new LinkedHashMap<>();
+        jdbc.query("SELECT DISTINCT ON (b.project_ref) b.project_ref, a.fac_type, a.fac_crpo FROM bpa.activity a JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE b.project_ref IN (:projects) ORDER BY b.project_ref, a.activity_ref", params(projects), rs -> {
+                    facility.put(rs.getString("project_ref"), new String[] {rs.getString("fac_type"), rs.getString("fac_crpo")});
+                });
+        Map<String, Identity> result = new LinkedHashMap<>();
+        for (String p : projects) {
+            String[] i = info.get(p);
+            String[] f = facility.get(p);
+            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1]));
+        }
+        return result;
+    }
+
+    /** The projects with at least one Work Pack In Progress (the contract's live rule, ASSUMPTION of BPA-138). */
+    java.util.Set<String> liveProjects(List<String> projects) {
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT DISTINCT b.project_ref FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'In Progress' AND b.project_ref IN (:projects)",
+                params(projects), String.class));
+    }
 }

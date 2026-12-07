@@ -4,11 +4,9 @@ import { ListTable } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { EmptyState, QueryStatus } from '@/components/common/StateView';
-import { useAuth } from '@/context/AuthContext';
 import { useSectionMenu, useScrollSpy, type MenuSection } from '@/features/navigation/SectionMenu';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useDashboardProject } from '../hooks/useDashboardReads';
-import { personaGroup } from '../sections';
 import { ProjectSection } from './ProjectSection';
 
 const NO_LIVE_DATA = 'No POC activity · only In Progress projects have live data';
@@ -33,21 +31,21 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n} h`;
 
 /**
  * A project on one page (BPA-131, U-D92; docs/ui-prototype/02-Leadership-dashboard.html, the project detail, whose tabs the story replaces by one page and a side menu): the header,
- * four totals and nine sections, each with eight rows a page. No endpoint reads a project (C20) and every real read that could feed it is refused for the leadership persona, so the
- * whole page is synthetic WireMock data (no project endpoint is built, decision of Ahsan, 3 Dec 2026), with no chip. A detail ignores the dates, the projects and the filters (U-D92): no filter control is drawn and the read takes the project reference only.
+ * four totals and nine sections, each with eight rows a page. The page is the backend's own read (BPA-143, built by BPA-118 checkpoint 2; decision of the Build Lead, 7 Dec 2026), no longer WireMock. A detail ignores the dates, the projects and the filters (U-D92): no filter control is drawn and the read takes the project reference only.
  * A project that is not live shows its stage, Facility Type and CRPO No. and "No POC activity ...", with no totals and no section (ASSUMPTION: the template's totals would be empty).
  * ASSUMPTIONS: the health text is the stub's (no rule, no source); no Yard Supervisor (no source).
  */
 export function ProjectDetail({ projectRef }: { projectRef: string }) {
-  const { me } = useAuth();
-  const read = useDashboardProject(personaGroup(me?.groups ?? []) ?? me?.groups[0] ?? '', projectRef);
+  const read = useDashboardProject(projectRef);
   const project = read.data ?? undefined;
   useTrail([{ label: 'Projects', to: '/projects' }, { label: project?.name ?? projectRef }]);
   const live = Boolean(project?.live);
-  useSectionMenu(project ? (live ? MENU : OVERVIEW_ONLY) : null);
+  // BPA-118 checkpoint 2: the nine sections are built in checkpoint 7; until then a live project has identity and totals only, and no empty table is drawn
+  const sections = live && project?.facilities !== undefined;
+  useSectionMenu(project ? (sections ? MENU : OVERVIEW_ONLY) : null);
   useScrollSpy(
     MENU.map((m) => m.id),
-    live,
+    sections,
   );
 
   const t = project?.totals;
@@ -56,7 +54,11 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
       <div id="pd-top">
         <PageHeader
           title={project?.name ?? projectRef}
-          subtitle={project ? [project.stage, project.facilityType, project.crpoNo, project.health].join(' · ') : undefined}
+          subtitle={
+            project
+              ? [project.stage, project.facilityType, project.crpoNo, project.health].filter(Boolean).join(' · ')
+              : undefined
+          }
           icon="folder"
         />
         <QueryStatus query={read} cards={1} />
@@ -85,14 +87,14 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             columns={['Item', 'Value']}
             rows={[
               { key: 'stage', cells: ['Stage', project.stage] },
-              { key: 'ftype', cells: ['Facility Type', project.facilityType] },
-              { key: 'crpo', cells: ['CRPO No.', project.crpoNo] },
+              { key: 'ftype', cells: ['Facility Type', project.facilityType ?? '-'] },
+              { key: 'crpo', cells: ['CRPO No.', project.crpoNo ?? '-'] },
             ]}
             empty="No rows"
           />
         </SectionPanel>
       ) : null}
-      {project && live ? (
+      {project && sections ? (
         <div className="dashboard-sections project-detail">
           <ProjectSection
             id="pd-facilities"

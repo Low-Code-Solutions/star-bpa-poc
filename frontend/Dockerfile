@@ -17,8 +17,6 @@ COPY api/openapi.yaml api/openapi.yaml
 COPY frontend/ frontend/
 WORKDIR /build/frontend
 # prebuild runs gen:api (types from ../api/openapi.yaml); then tsc --noEmit and vite build into dist/.
-ARG VITE_DASHBOARD_MOCK=false
-ENV VITE_DASHBOARD_MOCK=$VITE_DASHBOARD_MOCK
 RUN npm run build
 
 FROM nginx:1.31.7-alpine

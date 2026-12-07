@@ -1,5 +1,3 @@
-import type { MockApi } from '@/services/mockApiClient';
-import { MOCK_ENABLED } from '@/services/mockApiClient';
 import type { Api } from '@/services/apiClient';
 import type { Notification } from '@/types/api';
 import type {
@@ -15,8 +13,7 @@ import type {
   DashboardWorkers,
 } from '../dashboard.types';
 
-// Every dashboard read is the real backend (through `apiClient`, `readApi`) except the two project reads, `getDashboardProjects` and `getDashboardProject`: the project data stays simulated from WireMock
-// through `/mock` (`mockApiClient`, `VITE_DASHBOARD_MOCK`), no project endpoint is built, and no widget shows a "Demo data" chip (decision of Ahsan, 3 Dec 2026, BPA-144).
+// Every dashboard read is the real backend, through `apiClient` (BPA-118 checkpoint 2 built the two project reads; WireMock and `/mock` are no longer used by the portal).
 
 /** A real read (BPA-140 on): the session cookie, no persona header; a failed call throws and the section shows "Try again". */
 async function readApi<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
@@ -26,19 +23,6 @@ async function readApi<T>(call: () => Promise<{ data?: T; response: Response }>,
   }
   return data;
 }
-
-async function read<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
-  if (!MOCK_ENABLED) {
-    throw new Error('The demo data is switched off');
-  }
-  const { data, response } = await call();
-  if (!response.ok || !data) {
-    throw new Error(`${what} could not be read (${response.status})`);
-  }
-  return data;
-}
-
-const headers = (persona: string) => ({ 'X-Persona': persona });
 
 /** GET /api/v1/me/dashboard/work (BPA-140, real): the waiting cards, the history figures and the Tasks pending rows. */
 export function getDashboardWork(api: Api, query: DashboardQuery): Promise<DashboardWork> {
@@ -94,24 +78,18 @@ export async function getDashboardWorker(api: Api, badgeNo: string): Promise<Das
   return data;
 }
 
-/** GET /api/v1/me/dashboard/projects (draft, demo): the Leadership Project list (BPA-131). No filters: the list is not narrowed by the dashboard selection. */
-export function getDashboardProjects(mock: MockApi, persona: string): Promise<DashboardProjects> {
-  return read(
-    () => mock.GET('/api/v1/me/dashboard/projects', { params: { query: {} }, headers: headers(persona) }),
-    'The projects',
-  );
+/** GET /api/v1/me/dashboard/projects (BPA-143, real): the Leadership Project list, scoped to the user's projects. No filters: the list is not narrowed by the dashboard selection. */
+export function getDashboardProjects(api: Api): Promise<DashboardProjects> {
+  return readApi(() => api.GET('/api/v1/me/dashboard/projects'), 'The projects');
 }
 
-/** GET /api/v1/me/dashboard/project?projectRef= (draft, demo): one project on one page (BPA-131). The read takes the project reference only: a detail page ignores the dates, the projects and the filters (U-D92). A 404 is "Project not found". */
-export async function getDashboardProject(mock: MockApi, persona: string, projectRef: string): Promise<DashboardProject | null> {
-  if (!MOCK_ENABLED) {
-    throw new Error('The demo data is switched off');
-  }
-  const { data, response } = await mock.GET('/api/v1/me/dashboard/project', {
-    params: { query: { projectRef } },
-    headers: headers(persona),
-  });
-  if (response.status === 404) {
+/**
+ * GET /api/v1/me/dashboard/projects/{projectRef} (BPA-143, real): one project on one page. The read takes the project reference only: a detail page ignores the dates, the projects and the filters
+ * (U-D92). 403 (not the user's project, or no such project: the backend does not say which) is "Project not found": null.
+ */
+export async function getDashboardProject(api: Api, projectRef: string): Promise<DashboardProject | null> {
+  const { data, response } = await api.GET('/api/v1/me/dashboard/projects/{projectRef}', { params: { path: { projectRef } } });
+  if (response.status === 403 || response.status === 404) {
     return null;
   }
   if (!response.ok || !data) {

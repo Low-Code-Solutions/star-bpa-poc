@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { mockApiClient } from '@/services/mockApiClient';
 import { apiClient, type Api } from '@/services/apiClient';
 import type { DashboardQuery } from '../dashboard.types';
 import { useDashboardFilters } from '../DashboardFilters';
@@ -51,18 +50,18 @@ export function useDashboardWorker(persona: string, badgeNo: string) {
   });
 }
 
-/** The Leadership Project list (BPA-131). Its own query: not narrowed by the dashboard filters. */
-export function useDashboardProjects(persona: string) {
-  const mock = useMemo(() => mockApiClient(), []);
-  return useQuery({ queryKey: ['dashboard', 'projects', persona], queryFn: () => getDashboardProjects(mock, persona) });
+/** The Leadership Project list (BPA-143, real). Its own query: not narrowed by the dashboard filters. The cache is cleared on login and logout, so the key holds no user. */
+export function useDashboardProjects() {
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({ queryKey: ['dashboard', 'projects'], queryFn: () => getDashboardProjects(api) });
 }
 
-/** One project on one page (BPA-131). Keyed by the project reference only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */
-export function useDashboardProject(persona: string, projectRef: string) {
-  const mock = useMemo(() => mockApiClient(), []);
+/** One project on one page (BPA-143, real). Keyed by the project reference only: a detail ignores the dates, the projects and the filters (U-D92). null = not found (403 or 404). */
+export function useDashboardProject(projectRef: string) {
+  const api = useMemo(() => apiClient(), []);
   return useQuery({
-    queryKey: ['dashboard', 'project', persona, projectRef],
-    queryFn: () => getDashboardProject(mock, persona, projectRef),
+    queryKey: ['dashboard', 'project', projectRef],
+    queryFn: () => getDashboardProject(api, projectRef),
     enabled: projectRef !== '',
   });
 }

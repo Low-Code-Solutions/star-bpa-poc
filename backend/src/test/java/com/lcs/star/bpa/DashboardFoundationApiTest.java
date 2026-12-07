@@ -62,6 +62,7 @@ class DashboardFoundationApiTest {
     void background() {
         flow = new AssignmentFlow(port, jdbc);
         new RevisionFlow(port, jdbc).seedAppUsers();
+        AssignmentFlow.assignPersonasTheSeededProjects(jdbc); // BPA-118 CP2: the project page of PRJ-139 is answered for an assigned user (the handler is built)
     }
 
     @Test
@@ -71,8 +72,8 @@ class DashboardFoundationApiTest {
         List<String> wrong = new ArrayList<>();
         for (String path : PROJECT_PATHS) {
             int status = leadership.get(path).statusCode();
-            if (status != 404) { // QA review: exactly 404 until BPA-143 (no handler), then 200; a 500 must not pass
-                wrong.add("GET " + path + " -> " + status + " (must be allowed: 404 until BPA-143, then 200)");
+            if (status != 200) { // BPA-118 CP2: the handler is built, so exactly 200 (it was 404 until then); a 500 must not pass
+                wrong.add("GET " + path + " -> " + status + " (must be 200 for leadership since BPA-118 checkpoint 2)");
             }
         }
         for (String path : OTHER_READS) {

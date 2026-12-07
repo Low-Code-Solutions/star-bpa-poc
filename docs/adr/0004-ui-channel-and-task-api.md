@@ -71,6 +71,7 @@ and a server-side validation workaround (07 G2). The Work Pack print also has to
   The exception ends read by read: when the backend serves a figure (the proposed `GET /api/v1/me/dashboard/*`, not yet approved
   by the PO), the mapping is deleted and the label goes. React still never calls Camunda, and every other call still goes through
   the backend. Plan: `intent/BPA-124-portal-ui-and-navigation/plans/BPA-127.md`.
+  **Ended 7 Dec 2026 (BPA-118 checkpoint 2; decision of the Build Lead, without the Product Owner's approval):** the last two simulated reads, the project list and the project page, are now backend reads (`GET /api/v1/me/dashboard/projects` and `/{projectRef}`), `mockApiClient.ts` and `VITE_DASHBOARD_MOCK` are removed, and the portal calls no `/mock` path. The `/mock` proxy and the WireMock project mappings are left for a clean-up.
 - Amended 3 Dec 2026 (BPA-144; decided by Ahsan, Build Lead): the two project reads (the Leadership project list and the project page) stay simulated from WireMock and carry no "Demo data" chip, no project endpoint is built, and the project figures are synthetic; every other dashboard read is served by the backend.
 
 ## Sources

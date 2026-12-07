@@ -177,11 +177,15 @@ const MENU = [
 
 type Stubs = { project?: (ref: string) => Response };
 let projectReads: URL[] = [];
+let mockCalls: string[] = [];
+let personaHeaders: (string | null)[] = [];
 let observers: { callback: IntersectionObserverCallback; targets: Element[] }[] = [];
 const scrollSpy = vi.fn();
 
 function open(group: string, path: string, stubs: Stubs = {}) {
   projectReads = [];
+  mockCalls = [];
+  personaHeaders = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
@@ -196,16 +200,22 @@ function open(group: string, path: string, stubs: Stubs = {}) {
       if (p === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
       }
-      if (p === '/mock/api/v1/me/dashboard/projects') {
+      if (p.startsWith('/mock/')) {
+        mockCalls.push(p); // BPA-118 checkpoint 2: nothing of the project reads goes to WireMock any more
+        return json(404, {});
+      }
+      if (p === '/api/v1/me/dashboard/projects') {
+        personaHeaders.push(input.headers.get('X-Persona'));
         return json(200, { rows: PROJECT_LIST });
       }
-      if (p === '/mock/api/v1/me/dashboard/project') {
+      if (p.startsWith('/api/v1/me/dashboard/projects/')) {
         projectReads.push(url);
-        const ref = url.searchParams.get('projectRef') ?? '';
+        personaHeaders.push(input.headers.get('X-Persona'));
+        const ref = p.slice('/api/v1/me/dashboard/projects/'.length);
         if (stubs.project) {
           return stubs.project(ref);
         }
-        return ref === 'PRJ-142' ? json(200, NOT_LIVE) : ref === 'PRJ-139' ? json(200, LIVE) : json(404, {});
+        return ref === 'PRJ-142' ? json(200, NOT_LIVE) : ref === 'PRJ-139' ? json(200, LIVE) : json(403, {}); // a project that is not the user's, or not there, is 403
       }
       if (p.startsWith('/api/v1/me/dashboard/workers/')) {
         return json(200, {
@@ -300,7 +310,7 @@ describe('BPA-131 Leadership project on one page', () => {
     expect(document.querySelector('.dash-pill')).toBeNull(); // no filter control
     expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
     for (const u of projectReads) {
-      expect([...u.searchParams.keys()]).toEqual(['projectRef']); // no dates, no projects, no filter
+      expect([...u.searchParams.keys()]).toEqual([]); // no dates, no projects, no filter: the reference is the path (BPA-118 checkpoint 2)
     }
     // The page shows the stub's totals as they come: the proof that they are not narrowed is the read above (the reference is its only parameter). The story's Discipline filter does not exist
     // in the portal (BPA-130 built none), so the filters set here are the project picker's.
@@ -376,6 +386,51 @@ describe('BPA-131 Leadership project on one page', () => {
     for (const title of SECTIONS) {
       expect(screen.queryByRole('region', { name: title })).not.toBeInTheDocument(); // no empty sections
     }
+    expect(screen.queryByRole('group', { name: 'Estimated' })).not.toBeInTheDocument();
+  });
+
+  // BPA-118 checkpoint 2: the project reads are the backend's, scoped to the user (decision of the Build Lead, 7 Dec 2026)
+  it('BPA118_theProjectReadsGoToTheBackendWithNoMockAndNoPersonaHeader', async () => {
+    open('leadership', '/projects');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('link', { name: 'View PRJ-139' }));
+    await screen.findByRole('group', { name: 'Estimated' });
+
+    expect(projectReads).toHaveLength(1);
+    expect(mockCalls).toEqual([]);
+    expect(personaHeaders.every((h) => h === null)).toBe(true);
+  });
+
+  it('BPA118_aLiveProjectWithNoSectionsYetShowsItsIdentityAndTotalsOnly', async () => {
+    const {
+      facilities,
+      activities,
+      workpacks,
+      hoursByWeek,
+      workers,
+      materials,
+      weeklyProgress,
+      cbs,
+      history,
+      ...identityAndTotals
+    } = LIVE;
+    void [facilities, activities, workpacks, hoursByWeek, workers, materials, weeklyProgress, cbs, history];
+    open('leadership', '/projects/PRJ-139', { project: () => json(200, identityAndTotals) });
+
+    expect(await screen.findByRole('group', { name: 'Estimated' })).toBeInTheDocument();
+    for (const title of SECTIONS) {
+      expect(screen.queryByRole('region', { name: title })).not.toBeInTheDocument(); // no empty tables
+    }
+  });
+
+  it('BPA118_aLiveProjectWithNoTotalsShowsNoTiles', async () => {
+    const { totals, ...noTotals } = LIVE;
+    void totals;
+    open('leadership', '/projects/PRJ-139', { project: () => json(200, noTotals) });
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Project PRJ-139' })).toBeInTheDocument();
+    expect(await region('Facilities')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Estimated' })).not.toBeInTheDocument();
   });
 

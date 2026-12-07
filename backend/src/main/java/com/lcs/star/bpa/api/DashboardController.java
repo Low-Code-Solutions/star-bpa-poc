@@ -10,6 +10,7 @@ import com.lcs.star.bpa.api.generated.model.DashboardWork;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkPackHours;
 import com.lcs.star.bpa.api.generated.model.DashboardWorker;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkers;
+import com.lcs.star.bpa.dashboard.DashboardProjectService;
 import com.lcs.star.bpa.dashboard.DashboardRange;
 import com.lcs.star.bpa.dashboard.DashboardService;
 import com.lcs.star.bpa.dashboard.DashboardTimeSheetService;
@@ -26,7 +27,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,12 +42,14 @@ public class DashboardController implements DashboardApi {
     private final DashboardService service;
     private final DashboardWorkerService workers;
     private final DashboardTimeSheetService sheets;
+    private final DashboardProjectService projects;
 
-    public DashboardController(DashboardRange range, DashboardService service, DashboardWorkerService workers, DashboardTimeSheetService sheets) {
+    public DashboardController(DashboardRange range, DashboardService service, DashboardWorkerService workers, DashboardTimeSheetService sheets, DashboardProjectService projects) {
         this.range = range;
         this.service = service;
         this.workers = workers;
         this.sheets = sheets;
+        this.projects = projects;
     }
 
     @Override
@@ -88,20 +90,15 @@ public class DashboardController implements DashboardApi {
         return ResponseEntity.ok(sheets.timeSheets(range.resolve(user().getName(), from, to, project), groups(user())));
     }
 
-    // --- not built yet: BPA-143 (projects) -------------------------------------
-
+    // BPA-143, built under BPA-118 checkpoint 2: the page carries identity and totals; its nine sections are checkpoint 7
     @Override
     public ResponseEntity<DashboardProject> getDashboardProject(String projectRef) {
-        throw notBuilt();
+        return ResponseEntity.ok(projects.project(user().getName(), projectRef));
     }
 
     @Override
     public ResponseEntity<DashboardProjects> listDashboardProjects() {
-        throw notBuilt();
-    }
-
-    private static ErrorResponseException notBuilt() {
-        return new ErrorResponseException(HttpStatus.NOT_FOUND, ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Not found"), null);
+        return ResponseEntity.ok(projects.list(user().getName()));
     }
 
     private static Authentication user() {

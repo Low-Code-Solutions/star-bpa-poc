@@ -2729,6 +2729,9 @@ paths:
         `/api/v1/me/dashboard` family). One row per project of the user: name, stage and health come from the new `project_info` table (SOR D365 F&O Project Management, seeded copy;
         **health is stored text, never computed**); Facility Type and CRPO No. from `activity.fac_type` and `fac_crpo` (the first by `activity_ref` when a project has several: ASSUMPTION);
         `live` = at least one Work Pack In Progress; the totals are the project page's. The list is not narrowed by any filter.
+        **Built by BPA-118 checkpoint 2** (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval; it reverses the 3 Dec decision that these two reads stay on WireMock): a real read
+        of the POC database, scoped to the user's projects. A project with no `project_info` row is listed by its reference with stage and health "Not set" (ASSUMPTION). The totals are those of the
+        Locked week on or before the business date: `earnedPct` and `deltaHours` need stored earned hours (and a plan for the delta), `actualHours` needs the Locked week; each is absent when it cannot be stated.
       x-assumption: true
       x-assumption-note: the shape, the project_info table and the live rule are ASSUMPTIONs of the plan (BPA-138)
       x-groups: [leadership]
@@ -2753,7 +2756,8 @@ paths:
       description: |
         BPA-138 (slice BPA-143; BPA-131's page). Group leadership only. **No parameter besides the path: the page ignores dates and filters (U-D92).** A project that is not the user's, or
         does not exist, is 403 (ProjectScope: the answer does not say whether it exists), so this path has no 404. A project that is not live (no Work Pack In Progress) carries its identity
-        only (`live` false: stage, Facility Type, CRPO No.), with no totals and no section. Sections: facilities (distinct `activity.fac_*`), activities (P6), Work Packs, hours by week and
+        only (`live` false: stage, Facility Type, CRPO No.), with no totals and no section. **BPA-118 checkpoint 2 builds the identity and `totals` only** (the Locked week's ISO week number is `week` and
+        `actualWeek`, ASSUMPTION; `totals` is absent while there is no Locked week, no stored earned hours or no plan); the sections below follow in checkpoint 7 and are absent until then. Sections: facilities (distinct `activity.fac_*`), activities (P6), Work Packs, hours by week and
         status, Workers, materials and drawings, weekly progress (`progress_period`), CBS man-hours (Budget Hours = Σ `activity.budgeted_units`, ASSUMPTION: the unit is man-hours, not stated
         by the P6 seed; Forecast `cbs_forecast`; Earned and Actual as the other reads), history (`audit_log`).
       x-assumption: true
