@@ -135,9 +135,11 @@ bpa:
         read: [weekEnding]
       "[UserTask_CreateWorkPack]": # time-method-analyst (G9), BPA-6
         write: [activityRef, drawingRef, departmentRef, completionDate, phases, materials]
+        omitted-to-null: true # BPA-106: a field left out of a completion is cleared, not inherited from an earlier rejected attempt
         read: [activityRef, drawingRef, departmentRef, completionDate, phases, materials, projectRef] # BPA-78: projectRef is read only (the start sets it), never written by the screen
       "[UserTask_ConfirmWorkPack]": # time-method-analyst (G9), BPA-8, BPA-23; a material line's id sits inside materials
         write: [activityRef, drawingRef, departmentRef, completionDate, phases, materials]
+        omitted-to-null: true # BPA-106, as for Create Work Pack
         read: [activityRef, drawingRef, departmentRef, completionDate, phases, materials]
       "[UserTask_SignOffRelease]": # project-engineer (G9), BPA-9
         write: [signOffDecision, declineReason]

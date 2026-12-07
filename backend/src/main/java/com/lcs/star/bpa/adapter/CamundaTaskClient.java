@@ -152,10 +152,22 @@ public class CamundaTaskClient {
     }
 
     public void complete(String taskKey, Map<String, Object> variables) {
-        command("/v2/user-tasks/{key}/completion", taskKey, Map.of("variables", variables));
+        // A null value must reach Camunda as a JSON null (BPA-106: it clears a variable), but the app's mapper leaves nulls out (default-property-inclusion: non_null),
+        // so the variables are built as a tree, where a null node is always written.
+        var tree = json.createObjectNode();
+        variables.forEach((name, value) -> {
+            if (value == null) {
+                tree.putNull(name);
+            } else {
+                tree.set(name, json.valueToTree(value));
+            }
+        });
+        var body = json.createObjectNode();
+        body.set("variables", tree);
+        command("/v2/user-tasks/{key}/completion", taskKey, body);
     }
 
-    private void command(String path, String taskKey, Map<String, Object> body) {
+    private void command(String path, String taskKey, Object body) {
         call(() -> rest.post().uri(path, taskKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)

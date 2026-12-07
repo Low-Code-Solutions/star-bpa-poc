@@ -188,6 +188,10 @@ public class TaskService {
             // BPA-9 (Ahsan, 5 Nov): likewise the key of the task being completed, which a job worker needs as its re-run key
             // (D65): a job carries only its own key. Never from the request either.
             Map<String, Object> completion = new LinkedHashMap<>(submitted);
+            if (allowList.forElement(task.elementId()).orElseThrow().omittedToNull()) {
+                // BPA-106: a variable the client left out is written as null, so a rejected earlier attempt cannot supply it (ADR 0006: validate what was sent)
+                writable.stream().filter(name -> !completion.containsKey(name)).forEach(name -> completion.put(name, null));
+            }
             completion.put(COMPLETED_BY, username);
             completion.put(COMPLETED_TASK_KEY, task.key());
             try {
