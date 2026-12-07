@@ -123,6 +123,19 @@ class ConfirmWorkPackApiTest {
                 UUID.class, wp.id())).as("updated in place, not re-inserted (F13)").isEqualTo(pipeLine);
     }
 
+    /** BPA-106 on Confirm Workpack: a correction that leaves out the drawing is rejected, it does not inherit the saved one from the process scope. */
+    @Test
+    void BPA23_correctionWithoutDrawingIsRejectedDrawingIsRequired() {
+        Draft wp = draftWithConfirmOpen();
+        Map<String, Object> withoutDrawing = new LinkedHashMap<>(wp.variables());
+        withoutDrawing.remove("drawingRef");
+
+        Outcome outcome = complete(wp, withoutDrawing);
+
+        assertThat(outcome.saved()).isFalse();
+        assertThat(outcome.validationMessages()).containsExactly("Drawing is required");
+    }
+
     @Test
     void BPA23_invalidCorrectionIsRejected() {
         Draft wp = draftWithConfirmOpen();

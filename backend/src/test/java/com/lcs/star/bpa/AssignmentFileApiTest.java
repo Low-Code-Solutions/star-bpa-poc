@@ -165,6 +165,26 @@ class AssignmentFileApiTest {
         assertThat(rowOutcomeInDatabase(upload)).as("and the stored row says the same").containsExactly(NOT_PROCESSED);
     }
 
+    /**
+     * BPA-105, deterministic: the upload itself sets Assigning when it routes a first file, and puts AwaitingFile back when nothing correlates. The instance here
+     * cannot receive the message, so no worker runs: both state changes in the audit trail are the upload's (by production-team), and the Work Pack ends as it began.
+     */
+    @Test
+    void BPA12_theUploadSetsAssigningAndRevertsItWhenNothingCorrelates() {
+        Work wp = released();
+        jdbc.update("UPDATE bpa.workpack SET assignment_state = 'AwaitingFile' WHERE id = ?", wp.id()); // by hand, as in the not-deliverable test
+
+        Upload upload = upload("production-team", "assign-audit-105.xlsx", AssignmentFileBuilder.assignment().row(wp.number(), "E1021", 40).build());
+
+        assertThat(outcomes(upload)).containsExactly(NOT_PROCESSED);
+        assertThat(state(wp)).isEqualTo("AwaitingFile");
+        assertThat(jdbc.queryForList("""
+                SELECT old_value || '->' || new_value || ' by ' || username FROM bpa.audit_log
+                WHERE table_name = 'workpack' AND record_id = ? AND column_name = 'assignment_state' AND old_value IS NOT NULL ORDER BY changed_at, id
+                """, String.class, wp.id())).as("D64: written by the upload, not by a worker")
+                .containsExactlyInAnyOrder("AwaitingFile->Assigning by production-team", "Assigning->AwaitingFile by production-team");
+    }
+
     @Test
     void BPA12_assignmentInProgressRejectsUpload() {
         // Examples: | Assigning | Assignment still in progress; try again later |, | Replacing | Replacement already in progress |
