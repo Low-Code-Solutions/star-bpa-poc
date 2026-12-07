@@ -20,7 +20,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * BPA-122 (ADR 0005, BPA-118): a user whose only group is {@code leadership} (GM / CFO) may read the dashboard and nothing else. Every other path is 403 by default, so
  * an endpoint added later is refused without a rule: the per-group rules of {@link SecurityConfig} alone would leave the paths that are {@code authenticated()} (the
  * Work Packs reads, the master data, the task list) open to any logged-in user. The allow-list is the session and shell reads the portal needs to sign in and to
- * pick a project (ASSUMPTION, plan BPA-122 Q2) and {@code GET /api/v1/dashboard/**} (BPA-117; no handler exists yet, so the path answers 404). A user in another
+ * pick a project (ASSUMPTION, plan BPA-122 Q2), {@code GET /api/v1/dashboard/**} (BPA-117; no handler exists yet, so the path answers 404), the two project reads (BPA-139) and, since BPA-118
+ * (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval; ADR 0005), the six persona dashboard reads and the Worker page, scoped to the user's projects. A user in another
  * known group as well (one of {@link PersonaSync#GROUPS}) is not touched: that group's rules decide. A group the app does not know, such as an admin group, does not lift
  * the restriction (QA review: otherwise the default would fail open on group drift in Camunda or an identity provider).
  */
@@ -33,6 +34,10 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
     /** BPA-139: the two project reads of the dashboard family (the Leadership Project list and page, BPA-143); nothing else under /api/v1/me/dashboard. */
     private static final String PROJECTS = "/api/v1/me/dashboard/projects";
     private static final Pattern PROJECT = Pattern.compile("/api/v1/me/dashboard/projects/[^/]+");
+    /** BPA-118 (decision of the Build Lead, 7 Dec 2026): the six persona reads of the dashboard family and the Worker page, GET only, exact paths. */
+    private static final Set<String> DASHBOARD_READS = Set.of("/api/v1/me/dashboard/work", "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/manpower",
+            "/api/v1/me/dashboard/time-sheets", "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers");
+    private static final Pattern WORKER = Pattern.compile("/api/v1/me/dashboard/workers/[^/]+");
     private static final AntPathMatcher PATHS = new AntPathMatcher();
 
     private final ObjectMapper json;
@@ -54,15 +59,15 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        Set<String> groups = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
-        return groups.contains(LEADERSHIP) && PersonaSync.GROUPS.stream().filter(g -> !LEADERSHIP.equals(g)).noneMatch(groups::contains);
+        return PersonaSync.isLeadershipOnly(authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet()));
     }
 
     private static boolean allowed(HttpServletRequest request) {
         String method = request.getMethod();
         String path = request.getRequestURI();
         if ("GET".equals(method)) {
-            return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path) || PROJECTS.equals(path) || PROJECT.matcher(path).matches();
+            return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path) || PROJECTS.equals(path) || PROJECT.matcher(path).matches()
+                    || DASHBOARD_READS.contains(path) || WORKER.matcher(path).matches();
         }
         // logout, and a new login while a session is still held (the login itself is permitAll; without this a re-login would be refused)
         return "POST".equals(method) && ("/api/v1/auth/logout".equals(path) || "/api/v1/auth/login".equals(path));

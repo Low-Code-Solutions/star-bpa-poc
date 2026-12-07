@@ -20,7 +20,7 @@ public class DashboardTimeSheetService {
         this.repository = repository;
     }
 
-    public DashboardTimeSheets timeSheets(DashboardRange.Resolved r) {
+    public DashboardTimeSheets timeSheets(DashboardRange.Resolved r, java.util.Set<String> groups) {
         List<DashboardTimeSheetsRowsInner> rows = new ArrayList<>();
         if (!r.projects().isEmpty()) {
             for (DashboardTimeSheetRepository.SheetRow s : repository.rows(r.projects(), r.from(), r.to())) {
@@ -36,6 +36,9 @@ public class DashboardTimeSheetService {
                 rows.add(row);
             }
         }
-        return new DashboardTimeSheets(r.from(), r.to(), repository.yardSupervisors(), rows);
+        // a leadership-only user is listed the supervisors of its own projects' yards only; a user with no project none (BPA-118)
+        List<String> supervisors = !com.lcs.star.bpa.config.PersonaSync.isLeadershipOnly(groups) ? repository.yardSupervisors()
+                : r.projects().isEmpty() ? List.of() : repository.yardSupervisors(r.projects());
+        return new DashboardTimeSheets(r.from(), r.to(), supervisors, rows);
     }
 }

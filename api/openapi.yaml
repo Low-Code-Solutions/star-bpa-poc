@@ -2399,7 +2399,7 @@ paths:
       operationId: getDashboardWork
       summary: Work Packs by status and who holds the work, progress to date and tasks pending
       description: |
-        BPA-138 (slice BPA-140; replaces the demo read of BPA-127). Groups: time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager (the persona dashboards; `leadership` is refused).
+        BPA-138 (slice BPA-140; replaces the demo read of BPA-127). Groups: time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager (the persona dashboards), leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005). A leadership-only user counts a week waiting only when it holds progress of its projects (ASSUMPTION).
         **Status columns:** count of `workpack` by status (Draft, Released, In Progress) in the user's projects. **Role cards** (count, oldest wait): the hours submissions open at
         each stage (`hours_submission.stage`: Timekeeper, ProductionSupervisor, Ppc), the assignment file awaited (`workpack.assignment_state`), the Released Work Packs with no schedule,
         the progress weeks open (`progress_period.status`); the waiting states follow the BPMN candidate groups (G9). **Cards no table holds** (Confirm Work Pack, Sign off release,
@@ -2409,7 +2409,7 @@ paths:
         An absent property means no value (OpenAPI 3.1, no nullable).
       x-assumption: true
       x-assumption-note: the shape, the groups and the waiting rules are ASSUMPTIONs of the plan (BPA-138); sources are in docs/data-model.md
-      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2451,14 +2451,14 @@ paths:
       operationId: getDashboardManHours
       summary: Estimated, plan, earned and approved actual man-hours, and by phase
       description: |
-        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller.
+        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005).
         **Estimated** = Σ `workpack_phase.manhours` of Work Packs Released, In Progress or Completed in the user's projects. **Earned** = Σ `activity_progress.earned_manhours` of the last
         Locked week (the EarnedManhoursService figure; never recomputed here). **Actual** = Σ `digital_timesheet_line.hours` with status Approved and `work_date` in the range.
         **Plan** = Σ `activity_plan_week.planned_hours` up to the range's end (new table, SOR P6 via D365 PMS, ASSUMPTION; no linear spread). **By phase:** estimated by
         `workpack_phase.phase`, actual by the line's phase. **No earned per phase** (no source; the portal does not draw an Earned bar), and no invented share split.
       x-assumption: true
       x-assumption-note: the shape and the plan source are ASSUMPTIONs of the plan (BPA-138)
-      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller]
+      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2500,13 +2500,13 @@ paths:
       operationId: getDashboardManpower
       summary: Workers with hours, Direct Hire and Rental, on leave, by Position
       description: |
-        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager.
+        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005).
         **Workers** = distinct `worker` with a non-Rejected `digital_timesheet_line` in the range (ASSUMPTION, BPA-127). **Direct Hire / Rental** = `worker.agency_flag` false / true (ASSUMPTION C11;
         `employee_type` replaces it when BPA-123 lands). **On leave** = distinct such Workers with `worker_leave.leave_from <= to` and `leave_to >= from` (myPeople, ASSUMPTION).
         **Positions** by `worker.role` (the trade; the data-model sentence that says `designation` is corrected; Khitaba to confirm).
       x-assumption: true
       x-assumption-note: the shape, the Position column and the agency rule are ASSUMPTIONs of the plan (BPA-138)
-      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2548,13 +2548,13 @@ paths:
       operationId: getDashboardTimeSheets
       summary: The time sheet lines of the range with their stage and Yard Supervisor
       description: |
-        BPA-138 (slice BPA-142). Groups: production-team, supervisor, timekeeper, production-supervisor, ppc-team. One row per `digital_timesheet_line` in the range: Work Pack, work date,
+        BPA-138 (slice BPA-142). Groups: production-team, supervisor, timekeeper, production-supervisor, ppc-team, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005). One row per `digital_timesheet_line` in the range: Work Pack, work date,
         hours, phase, status (Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved; the stage comes from the line's `hours_submission.stage`).
         **Yard Supervisor** = the supervisor of the Worker's yard: `worker.work_location` joined to the new `yard` table (SOR myPeople or FMS, seeded, ASSUMPTION). `yardSupervisors`
-        lists every Yard Supervisor, so one with no time sheet in the range can still be picked.
+        lists every Yard Supervisor, so one with no time sheet in the range can still be picked. For a leadership-only user it lists only the supervisors of yards where a Worker has a time sheet in the user's projects (BPA-118, ASSUMPTION).
       x-assumption: true
       x-assumption-note: the shape and the yard mapping are ASSUMPTIONs of the plan (BPA-138)
-      x-groups: [production-team, supervisor, timekeeper, production-supervisor, ppc-team]
+      x-groups: [production-team, supervisor, timekeeper, production-supervisor, ppc-team, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2596,12 +2596,12 @@ paths:
       operationId: getDashboardWorkPackHours
       summary: Estimated, earned and actual hours per Work Pack
       description: |
-        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller.
+        BPA-138 (slice BPA-140). Groups: time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005).
         Per Work Pack in the user's projects: phases and estimated hours from `workpack_phase`, actual = Σ Approved line hours in the range, **earned = `workpack_progress.approved_pct` / 100 ×
         estimated (ASSUMPTION, shown to Faraz: it does not sum to the activity's earned man-hours)**.
       x-assumption: true
       x-assumption-note: the shape and the earned formula are ASSUMPTIONs of the plan (BPA-138)
-      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller]
+      x-groups: [time-method-analyst, production-planner, workpack-owner, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, cost-controller, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2643,11 +2643,11 @@ paths:
       operationId: listDashboardWorkers
       summary: The Workers who booked hours in the range, with their number of Work Packs
       description: |
-        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager. One row per Worker with a non-Rejected
+        BPA-138 (slice BPA-141). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005). One row per Worker with a non-Rejected
         line in the range: Badge No., name, Position (`worker.role`), Direct Hire or Rental (`agency_flag`), the **number** of distinct Work Packs (never their list), hours, on leave.
       x-assumption: true
       x-assumption-note: the shape is an ASSUMPTION of the plan (BPA-138)
-      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership]
       parameters:
         - $ref: '#/components/parameters/DashboardFrom'
         - $ref: '#/components/parameters/DashboardTo'
@@ -2691,13 +2691,13 @@ paths:
       operationId: getDashboardWorker
       summary: One Worker's hours by Work Pack and phase, time sheet lines and leave
       description: |
-        BPA-138 (slice BPA-141; BPA-133's screen). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager. The detail ignores
+        BPA-138 (slice BPA-141; BPA-133's screen). Groups: production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership. Leadership since BPA-118 (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval): scoped to its projects (ADR 0005). The detail ignores
         the dates and every filter (U-D92) and is limited to the user's projects: a Worker with no line in them is 403 (the Worker is not named in the answer), an unknown Badge No. is 404.
         **Approved** = Σ Approved line hours; **in approval** = lines Submitted at the Timekeeper, Production Supervisor or PPC Team stage (ASSUMPTION, BPA-133 plan Q3: Draft, Returned and
         Rejected are in neither). **On leave today** = `worker_leave` covers today (Asia/Riyadh).
       x-assumption: true
       x-assumption-note: the shape and the approval rule are ASSUMPTIONs of the plan (BPA-138)
-      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager]
+      x-groups: [production-planner, production-team, supervisor, timekeeper, production-supervisor, ppc-team, project-manager, leadership]
       responses:
         '200':
           description: The Worker
@@ -2725,7 +2725,7 @@ paths:
       operationId: listDashboardProjects
       summary: The Leadership Project list
       description: |
-        BPA-138 (slice BPA-143; replaces the demo read of BPA-131). Group leadership only (`LeadershipScopeFilter` allows this path and the next one for it, and nothing else of the
+        BPA-138 (slice BPA-143; replaces the demo read of BPA-131). Group leadership only (`LeadershipScopeFilter` allows this path and the next one for it, and, since BPA-118, the six persona reads and the Worker page; nothing else of the
         `/api/v1/me/dashboard` family). One row per project of the user: name, stage and health come from the new `project_info` table (SOR D365 F&O Project Management, seeded copy;
         **health is stored text, never computed**); Facility Type and CRPO No. from `activity.fac_type` and `fac_crpo` (the first by `activity_ref` when a project has several: ASSUMPTION);
         `live` = at least one Work Pack In Progress; the totals are the project page's. The list is not narrowed by any filter.

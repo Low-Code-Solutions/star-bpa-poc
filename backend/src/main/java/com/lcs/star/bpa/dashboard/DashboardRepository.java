@@ -83,6 +83,17 @@ class DashboardRepository {
         return wait("SELECT count(*) AS n, min(cut_off_at) AS entered FROM bpa.progress_period WHERE status IN ('CutOff', 'Reopened')", new MapSqlParameterSource());
     }
 
+    /**
+     * BPA-118: the same weeks, for a leadership-only user: only a week that holds progress (a Work Pack's or an activity's) of the user's projects. A week itself has no project, so without this the
+     * count would also tell leadership about weeks that only concern projects it has not been given (ASSUMPTION, Build Lead decision 7 Dec 2026; other personas keep {@link #weeksWaiting()}).
+     */
+    Wait weeksWaiting(List<String> projects) {
+        return wait("SELECT count(*) AS n, min(p.cut_off_at) AS entered FROM bpa.progress_period p WHERE p.status IN ('CutOff', 'Reopened') AND ("
+                + "EXISTS (SELECT 1 FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)) "
+                + "OR EXISTS (SELECT 1 FROM bpa.activity_progress g JOIN bpa.activity a ON a.activity_ref = g.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
+                + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)))", params(projects));
+    }
+
     private Wait wait(String sql, MapSqlParameterSource p) {
         return jdbc.query(sql, p, rs -> {
             rs.next();

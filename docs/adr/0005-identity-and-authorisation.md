@@ -5,6 +5,8 @@
 - Deciders: Ahsan (Build Lead), Usama (Lead Developer) for the 27 Oct rows; Faraz with Ahsan/Usama for
   S25-S27; Faraz for S28 and S29
 - Informed: Khitaba (BA)
+- Amended: 2026-12-07 (BPA-118; **decision of Ahsan, Build Lead, 7 Dec 2026, without the Product Owner's approval**): the leadership-only user also reads the six persona dashboard reads and the
+  Worker page under `/api/v1/me/dashboard/`, scoped to its projects; `/api/v1/dashboard/**` stays unbuilt. See the last item under Consequences.
 - Amended: 2026-12-02 (BPA-122, BPA-139; decision of Ahsan, Build Lead, 2 Dec 2026): twelve personas (`leadership`, GM / CFO, one persona for both: ASSUMPTION); a leadership-only user may read
   the dashboard only (deny by default, `LeadershipScopeFilter`). See the last item under Consequences.
 - Amended: 2026-11-13 (BPA-48; E2-D1, Khitaba for the PO, 10 and 11 Nov 2026): eleven personas; project scope returns as `user_project`.
@@ -127,6 +129,13 @@ tests and in the showcase.
   trailing slash and case-exact. A leadership user who is also in another group the app knows is left to that group's rules; a group the app does not know (an admin group) does not lift the
   restriction. The two `/api/v1/me/dashboard/projects` paths and `/api/v1/dashboard/**` are `leadership`'s only: every other group is 403 on them. The other six `/api/v1/me/dashboard/*`
   reads (BPA-138 contract) are not on the allow-list, so `leadership` is refused them; its own dashboard reads are BPA-117's.
+- **Amended 7 Dec 2026 (BPA-118; decision of Ahsan, Build Lead, without the Product Owner's approval; Faraz to confirm):** the previous sentence no longer holds. The allow-list gains
+  `GET /api/v1/me/dashboard/work`, `/man-hours`, `/manpower`, `/time-sheets`, `/work-pack-hours`, `/workers` and `/workers/{badgeNo}`, exactly, GET only, case-exact, with no trailing slash and
+  no extra segment, and `SecurityConfig` adds `leadership` to the groups of the five reads that name their groups (`work` is open to every logged-in group; the filter alone kept leadership out).
+  The reads are project-scoped by `ProjectScope` like every persona's (`user_project`: PRJ-139 and PRJ-140 for `leadership`, ASSUMPTION of BPA-122), and a `project` outside that scope is 403.
+  Two figures were not scoped by project and are scoped for a leadership-only user (ASSUMPTION; other personas keep the contract's answers): the weeks waiting for approval count only a week that
+  holds progress of the user's projects, and the Yard Supervisor list holds only supervisors of yards with a time sheet line in the user's projects. `/api/v1/dashboard/**` is still on the allow-list and
+  unbuilt (no handler, 404). Everything else stays 403 for a leadership-only user: tasks, uploads, approvals, master data, the Work Packs reads, notifications, the bell and chat.
 
 ## Sources
 

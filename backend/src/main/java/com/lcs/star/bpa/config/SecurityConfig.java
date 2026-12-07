@@ -72,17 +72,19 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/dashboard/**").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
                         // BPA-139 (BPA-138 contract): the Leadership Project list and page are the leadership group's only; every other group is 403 on them, also while no handler exists (BPA-143).
                         .requestMatchers("/api/v1/me/dashboard/projects", "/api/v1/me/dashboard/projects/*").hasAuthority(LeadershipScopeFilter.LEADERSHIP)
-                        // BPA-140 (BPA-138 contract x-groups): the Work Pack counts are read by every group that may use the dashboard (leadership is refused by LeadershipScopeFilter); the two
-                        // hours reads by the nine groups below, so project-engineer and production-team are 403.
+                        // BPA-140 (BPA-138 contract x-groups): the Work Pack counts are read by every group that may use the dashboard, leadership included since BPA-118 (the filter let nothing else of it
+                        // through before); the two hours reads by the ten groups below, so project-engineer and production-team are 403.
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/work").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/work-pack-hours")
                                 .hasAnyAuthority("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team",
-                                        "project-manager", "cost-controller")
-                        // BPA-142 (BPA-138 contract x-groups): the Time sheets block is the five sheets groups below; the rest (and leadership, by its filter) are 403.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/time-sheets").hasAnyAuthority("production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team")
-                        // BPA-141 (BPA-138 contract x-groups): Manpower, the Workers list and the Worker page are the seven groups below; the rest (and leadership, by its filter) are 403.
+                                        "project-manager", "cost-controller", LeadershipScopeFilter.LEADERSHIP)
+                        // BPA-142 (BPA-138 contract x-groups): the Time sheets block is the six groups below (leadership since BPA-118); the rest are 403.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/time-sheets")
+                                .hasAnyAuthority("production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", LeadershipScopeFilter.LEADERSHIP)
+                        // BPA-141 (BPA-138 contract x-groups): Manpower, the Workers list and the Worker page are the eight groups below (leadership since BPA-118); the rest are 403.
                         .requestMatchers(HttpMethod.GET, "/api/v1/me/dashboard/manpower", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/*")
-                                .hasAnyAuthority("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager")
+                                .hasAnyAuthority("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager",
+                                        LeadershipScopeFilter.LEADERSHIP)
                         .requestMatchers(HttpMethod.POST, "/api/v1/workpacks").hasAuthority(TIME_METHOD_ANALYST)
                         // BPA-72: the Work Packs list is read by every logged-in group (Jira decision 12 Nov 2026); read only, no project scope until BPA-79.
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()

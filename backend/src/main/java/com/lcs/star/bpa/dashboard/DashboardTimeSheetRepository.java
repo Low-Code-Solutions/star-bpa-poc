@@ -36,6 +36,15 @@ class DashboardTimeSheetRepository {
                         rs.getString("status"), rs.getString("stage"), rs.getString("supervisor_name")));
     }
 
+    /**
+     * BPA-118: the Yard Supervisors of a leadership-only user: only those of a yard where a Worker has a time sheet in one of the user's projects (any date), so the list does not name people of yards
+     * the user has no project in (ASSUMPTION, Build Lead decision 7 Dec 2026; other personas keep {@link #yardSupervisors()}).
+     */
+    List<String> yardSupervisors(List<String> projects) {
+        return jdbc.queryForList("SELECT DISTINCT y.supervisor_name FROM bpa.yard y WHERE EXISTS (SELECT 1 FROM bpa.worker k JOIN bpa.digital_timesheet t ON t.worker_id = k.id "
+                + "WHERE k.work_location = y.work_location AND t.project_ref IN (:projects)) ORDER BY y.supervisor_name", new MapSqlParameterSource("projects", projects), String.class);
+    }
+
     /** Every Yard Supervisor, whether or not one of their Workers has a line in the range, so the filter can pick one with no sheet (the contract). */
     List<String> yardSupervisors() {
         return jdbc.getJdbcTemplate().queryForList("SELECT DISTINCT supervisor_name FROM bpa.yard ORDER BY supervisor_name", String.class);

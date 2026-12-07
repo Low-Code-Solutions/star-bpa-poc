@@ -231,7 +231,7 @@ class DashboardReadsApiTest {
     @Test
     void BPA140_anotherGroupIsRefused() {
         workPacks();
-        for (String group : List.of("project-engineer", "production-team", "leadership")) {
+        for (String group : List.of("project-engineer", "production-team")) { // BPA-118: leadership left this list, it reads these two now
             assertThat(status(group, MAN + "?" + RANGE)).as(group + " on man-hours").isEqualTo(403);
             assertThat(status(group, WPH + "?" + RANGE)).as(group + " on work-pack-hours").isEqualTo(403);
         }

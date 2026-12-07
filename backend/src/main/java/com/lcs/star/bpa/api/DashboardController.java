@@ -85,7 +85,7 @@ public class DashboardController implements DashboardApi {
     // BPA-142: the Time sheets block
     @Override
     public ResponseEntity<DashboardTimeSheets> getDashboardTimeSheets(LocalDate from, LocalDate to, List<String> project) {
-        return ResponseEntity.ok(sheets.timeSheets(range.resolve(user().getName(), from, to, project)));
+        return ResponseEntity.ok(sheets.timeSheets(range.resolve(user().getName(), from, to, project), groups(user())));
     }
 
     // --- not built yet: BPA-143 (projects) -------------------------------------

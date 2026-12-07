@@ -84,7 +84,8 @@ public class DashboardService {
         Map<String, DashboardRepository.Wait> sheets = projects.isEmpty() ? Map.of() : repository.timeSheetsByStage(projects, r.from(), r.to());
         DashboardRepository.Wait awaiting = projects.isEmpty() ? null : repository.awaitingFile(projects);
         DashboardRepository.Wait unscheduled = projects.isEmpty() ? null : repository.releasedNotScheduled(projects);
-        DashboardRepository.Wait weeks = projects.isEmpty() ? null : repository.weeksWaiting(); // a user with no project gets zero figures (QA M2)
+        // a user with no project gets zero figures (QA M2); a leadership-only user counts only the weeks that hold progress of its projects (BPA-118)
+        DashboardRepository.Wait weeks = projects.isEmpty() ? null : com.lcs.star.bpa.config.PersonaSync.isLeadershipOnly(groups) ? repository.weeksWaiting(projects) : repository.weeksWaiting();
 
         List<DashboardRoleCard> released = new ArrayList<>();
         card(released, "production-team", "Submit Worker assignment", DashboardRoleCard.UnitEnum.WORK_PACKS, awaiting);

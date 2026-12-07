@@ -33,8 +33,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class DashboardFoundationApiTest {
 
     static final List<String> PROJECT_PATHS = List.of("/api/v1/me/dashboard/projects", "/api/v1/me/dashboard/projects/PRJ-139");
+    /** BPA-118 (decision of the Build Lead, 7 Dec 2026): these six reads are no longer refused to leadership; the expectation below changed from 403 to 200. The Worker page is tested in LeadershipDashboardAccessApiTest. */
     static final List<String> OTHER_READS = List.of("/api/v1/me/dashboard/work", "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/manpower",
-            "/api/v1/me/dashboard/time-sheets", "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers", "/api/v1/me/dashboard/workers/E1021");
+            "/api/v1/me/dashboard/time-sheets", "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers");
 
     @Container
     @ServiceConnection
@@ -76,8 +77,8 @@ class DashboardFoundationApiTest {
         }
         for (String path : OTHER_READS) {
             int status = leadership.get(path).statusCode();
-            if (status != 403) {
-                wrong.add("GET " + path + " -> " + status + " (must be 403 for leadership)");
+            if (status != 200) {
+                wrong.add("GET " + path + " -> " + status + " (must be 200 for leadership since BPA-118)");
             }
         }
 
