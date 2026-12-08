@@ -56,7 +56,7 @@ export type WorkPackFilter = { status?: string; project?: string; weekEnding?: s
  */
 export async function listWorkPacks(api: Api, filter: WorkPackFilter): Promise<WorkPackListRow[] | null> {
   try {
-    const { data } = await api.GET('/api/v1/workpacks', {
+    const { data, response } = await api.GET('/api/v1/workpacks', {
       params: {
         query: {
           status: filter.status ? [filter.status as WorkPackStatus] : undefined,
@@ -66,6 +66,8 @@ export async function listWorkPacks(api: Api, filter: WorkPackFilter): Promise<W
         },
       },
     });
+    // A 400 or 403 is an answer, not an outage: no rows for this user or date, never "the data service did not answer".
+    if (data === undefined && response !== undefined && response.status >= 400 && response.status < 500) return [];
     return data ?? null;
   } catch {
     return null;

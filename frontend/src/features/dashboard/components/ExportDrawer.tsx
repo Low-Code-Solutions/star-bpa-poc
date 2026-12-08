@@ -87,7 +87,7 @@ export function ExportDrawer({ onClose }: { onClose: () => void }) {
           <span className="data-drawer__kicker">Export</span>
           <h2>Download a report</h2>
         </div>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="button" onClick={onClose}>
           Close
         </button>
       </div>
@@ -117,7 +117,13 @@ export function ExportDrawer({ onClose }: { onClose: () => void }) {
             <span>
               {r.group} · {r.name}
             </span>
-            <button type="button" aria-label={`Download ${r.name}`} disabled={Boolean(error) || busy} onClick={() => download(r)}>
+            <button
+              type="button"
+              className="button"
+              aria-label={`Download ${r.name}`}
+              disabled={Boolean(error) || busy}
+              onClick={() => download(r)}
+            >
               CSV
             </button>
           </li>

@@ -42,13 +42,13 @@ export function DashboardControls() {
               <QuickPicks />
             ) : (
               <div className="dash-pop__quick">
-                <button type="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
                   Previous week
                 </button>
-                <button type="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
                   Next week
                 </button>
-                <button type="button" onClick={() => filters.setRange(shift(to, -27), to)}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(to, -27), to)}>
                   Last 4 weeks
                 </button>
               </div>
@@ -73,10 +73,10 @@ export function DashboardControls() {
               </label>
             ))}
             <div className="dash-pop__quick">
-              <button type="button" onClick={() => filters.setProjects(null)}>
+              <button type="button" className="button" onClick={() => filters.setProjects(null)}>
                 Select all
               </button>
-              <button type="button" onClick={() => filters.setProjects([])}>
+              <button type="button" className="button" onClick={() => filters.setProjects([])}>
                 Clear
               </button>
             </div>

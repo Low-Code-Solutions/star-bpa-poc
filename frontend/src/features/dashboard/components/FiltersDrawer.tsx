@@ -55,7 +55,7 @@ export function FiltersDrawer({ onClose }: { onClose: () => void }) {
           <span className="data-drawer__kicker">Filters</span>
           <h2>Filters</h2>
         </div>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="button" onClick={onClose}>
           Close
         </button>
       </div>
@@ -75,10 +75,10 @@ export function FiltersDrawer({ onClose }: { onClose: () => void }) {
         <span className="section-panel__sub">No source names a project&apos;s yard construction.</span>
       </fieldset>
       <div className="dash-pop__quick">
-        <button type="button" onClick={() => setDraft({ facilityType: [], health: [] })}>
+        <button type="button" className="button" onClick={() => setDraft({ facilityType: [], health: [] })}>
           Clear all
         </button>
-        <button type="button" onClick={done}>
+        <button type="button" className="button" onClick={done}>
           Done
         </button>
       </div>
