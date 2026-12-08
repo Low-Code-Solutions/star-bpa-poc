@@ -294,6 +294,60 @@ class DashboardRepository {
         return out;
     }
 
+    /** One open task: project, group, the card's task name, the Work Pack (null for a week at the Project Manager) and the instant the wait started (null when none is stored). */
+    record TaskRow(String project, String group, String task, String workpack, Instant entered) {
+    }
+
+    /**
+     * BPA-118 review fix: the tasks behind {@link #openTasks}, one row each, from the same sources and with the same waits as the cards. A week at the Project Manager is one row per project
+     * it holds progress of (as openTasks counts it), with no Work Pack.
+     */
+    List<TaskRow> taskRows(List<String> projects, LocalDate from, LocalDate to) {
+        List<TaskRow> out = new java.util.ArrayList<>();
+        MapSqlParameterSource p = params(projects).addValue("from", from).addValue("to", to);
+        jdbc.query("SELECT b.project_ref, w.workpack_number, w.updated_at AS entered FROM bpa.workpack w" + SCOPE
+                + "WHERE w.status = 'Released' AND w.assignment_state = 'AwaitingFile' AND b.project_ref IN (:projects)", p,
+                rs -> {
+                    out.add(new TaskRow(rs.getString("project_ref"), "production-team", "Submit Worker assignment", rs.getString("workpack_number"), instant(rs, "entered")));
+                });
+        jdbc.query("SELECT b.project_ref, w.workpack_number, coalesce((SELECT max(s.signed_off_at) FROM bpa.release_signoff s WHERE s.workpack_id = w.id), w.updated_at) AS entered "
+                + "FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Released' AND NOT EXISTS (SELECT 1 FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) AND b.project_ref IN (:projects)", p,
+                rs -> {
+                    out.add(new TaskRow(rs.getString("project_ref"), "production-planner", "Schedule Work Pack", rs.getString("workpack_number"), instant(rs, "entered")));
+                });
+        jdbc.query("SELECT b.project_ref, w.workpack_number, hs.stage, min(coalesce(d.decided_at, hs.submitted_at)) AS entered "
+                + "FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id JOIN bpa.hours_submission hs ON hs.id = l.hours_submission_id "
+                + "JOIN bpa.workpack w ON w.id = t.workpack_id" + SCOPE
+                + "LEFT JOIN LATERAL (SELECT max(x.decided_at) AS decided_at FROM bpa.hours_decision x WHERE x.hours_submission_id = hs.id "
+                + "AND x.step = CASE hs.stage WHEN 'ProductionSupervisor' THEN 'Timekeeper' WHEN 'Ppc' THEN 'ProductionSupervisor' END) d ON true "
+                + "WHERE l.status = 'Submitted' AND hs.stage IN ('Timekeeper', 'ProductionSupervisor', 'Ppc') AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) "
+                + "GROUP BY t.id, b.project_ref, w.workpack_number, hs.stage", p, rs -> {
+                    String stage = rs.getString("stage");
+                    String group = "Timekeeper".equals(stage) ? "timekeeper" : "ProductionSupervisor".equals(stage) ? "production-supervisor" : "ppc-team";
+                    String task = "Timekeeper".equals(stage) ? "Validate hours" : "ProductionSupervisor".equals(stage) ? "Approve hours" : "Final approval of hours";
+                    out.add(new TaskRow(rs.getString("project_ref"), group, task, rs.getString("workpack_number"), instant(rs, "entered")));
+                });
+        jdbc.query("SELECT j.project_ref, p.cut_off_at AS entered FROM bpa.progress_period p CROSS JOIN LATERAL (SELECT DISTINCT b.project_ref FROM bpa.workpack_progress g JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+                + "WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects) UNION SELECT b.project_ref FROM bpa.activity_progress g JOIN bpa.activity a ON a.activity_ref = g.activity_ref "
+                + "JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref WHERE g.progress_period_id = p.id AND b.project_ref IN (:projects)) j WHERE p.status IN ('CutOff', 'Reopened')", p, rs -> {
+                    out.add(new TaskRow(rs.getString("project_ref"), "project-manager", "Approve the week's progress", null, instant(rs, "entered")));
+                });
+        return out;
+    }
+
+    /** The Work Pack number and project of each of these Epic 1 process instance keys that belong to a Work Pack of the projects (for the two Camunda cards). */
+    Map<Long, String[]> workPacksOfInstances(java.util.Collection<Long> keys, List<String> projects) {
+        Map<Long, String[]> out = new LinkedHashMap<>();
+        if (keys.isEmpty()) {
+            return out;
+        }
+        jdbc.query("SELECT w.process_instance_key, w.workpack_number, b.project_ref FROM bpa.workpack w" + SCOPE + "WHERE w.process_instance_key IN (:keys) AND b.project_ref IN (:projects)",
+                params(projects).addValue("keys", keys), rs -> {
+                    out.put(rs.getLong("process_instance_key"), new String[] {rs.getString("workpack_number"), rs.getString("project_ref")});
+                });
+        return out;
+    }
+
     // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------
 
     /** What project_info and the first activity (by activity_ref) say about a project; the strings are stored text. */

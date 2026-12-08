@@ -290,6 +290,44 @@ class LeadershipAdditiveReadsApiTest {
     }
 
     @Test
+    void BPA118_taskRowsNameEachOpenTaskWithItsWorkPackProjectAndWait() {
+        f.workpack("WP-910006", "A-2201", "Released", "AwaitingFile"); // production-team: Submit Worker assignment
+        f.workpack("WP-910007", "A-2201", "Released", "Assigned"); // production-planner: Schedule Work Pack
+        f.workpack("WP-910009", "A-2201", "In Progress", "Assigned");
+        f.phase("WP-910009", "Cutting", 100);
+        f.line("WP-910009", "E1021", "2026-11-10", "Cutting", 8, "TK", null); // timekeeper: Validate hours
+
+        JsonNode rows = ok(BASE + "work" + RANGE).path("taskRows");
+
+        JsonNode submit = taskRow(rows, "production-team", "WP-910006");
+        assertThat(submit.path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(submit.path("task").asText()).isEqualTo("Submit Worker assignment");
+        assertThat(submit.path("waitHours").asDouble()).as("a wait since the Work Pack last changed, never negative").isGreaterThanOrEqualTo(0.0);
+        assertThat(taskRow(rows, "production-planner", "WP-910007").path("task").asText()).isEqualTo("Schedule Work Pack");
+        assertThat(taskRow(rows, "timekeeper", "WP-910009").path("task").asText()).isEqualTo("Validate hours");
+        long total = 0;
+        for (JsonNode t : ok(BASE + "work" + RANGE).path("openTasks")) {
+            total += t.path("count").asLong();
+        }
+        long listed = 0;
+        for (JsonNode r : rows) {
+            if (!"time-method-analyst".equals(r.path("group").asText()) && !"project-engineer".equals(r.path("group").asText())) { // those two come from Camunda, not counted in openTasks
+                listed++;
+            }
+        }
+        assertThat(listed).as("one row for each task the counts add up").isEqualTo(total);
+    }
+
+    private static JsonNode taskRow(JsonNode rows, String group, String workpack) {
+        for (JsonNode r : rows) {
+            if (group.equals(r.path("group").asText()) && workpack.equals(r.path("workpackNumber").asText())) {
+                return r;
+            }
+        }
+        throw new AssertionError("no task row for " + group + " " + workpack + " in " + rows);
+    }
+
+    @Test
     void BPA118_theNewFieldsHoldOnlyTheProjectsOfLeadership() {
         // PRJ-142 is not the user's: its Work Pack, reopened week and unread row must show nowhere
         otherProject();
@@ -309,6 +347,7 @@ class LeadershipAdditiveReadsApiTest {
         assertThat(work.path("signals").path("fmsRowsNotRead").asInt()).isZero();
         assertThat(work.path("signals").path("reopenedWeeks")).isEmpty();
         assertThat(work.path("openTasks")).isEmpty();
+        assertThat(work.path("taskRows")).isEmpty();
         assertThat(byKey(ok(BASE + "projects").path("rows"), "projectRef", "PRJ-142")).as("not the user's project").isNull();
     }
 

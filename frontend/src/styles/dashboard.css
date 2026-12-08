@@ -1417,3 +1417,17 @@ button.donut-row {
   background: var(--surface-2, #eef1f5);
   font-size: 12px;
 }
+
+.heat__btn {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.heat__btn:focus-visible {
+  outline: 2px solid #1b7a99;
+  outline-offset: 2px;
+}

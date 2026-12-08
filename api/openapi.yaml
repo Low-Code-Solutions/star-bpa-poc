@@ -4813,6 +4813,29 @@ components:
                 description: The Camunda group that holds the work
               count:
                 type: integer
+        taskRows:
+          type: array
+          description: >-
+            BPA-118 review fix (ASSUMPTION): one row for each open task behind the Tasks pending heat tables, so a cell can list its tasks. The same sources as the cards and openTasks, plus the two
+            Camunda cards (Confirm Work Pack, Sign off release) when Camunda can be asked. A task has no due date, so there is no overdue figure (Q9). Only the user's projects.
+          items:
+            type: object
+            required: [projectRef, group, task]
+            properties:
+              projectRef:
+                type: string
+              group:
+                type: string
+                description: The Camunda group that holds the task
+              task:
+                type: string
+                description: The card's task name, for example Validate hours
+              workpackNumber:
+                type: string
+                description: Absent for a week at the Project Manager, which belongs to no Work Pack
+              waitHours:
+                type: number
+                description: Hours the task has waited, from the same start as the card's oldest wait; absent when no start is stored
     DashboardStatusColumn:
       type: object
       required: [status, count, roles]

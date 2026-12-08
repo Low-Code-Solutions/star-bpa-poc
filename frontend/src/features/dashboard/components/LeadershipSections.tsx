@@ -5,6 +5,7 @@ import { HeatTable } from '@/components/common/HeatTable';
 import { KpiTile } from '@/components/common/KpiTile';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
+import { PERSONAS } from '@/utils/personas';
 import { QueryStatus } from '@/components/common/StateView';
 import { useDashboardFilters } from '../DashboardFilters';
 import {
@@ -22,6 +23,7 @@ import { countBy, splitBy, valueBy } from '../reports/groups';
 import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
+import { DataDrawer, type DrawerData } from './DataDrawer';
 import { useRequiredVsAvailable } from './LeadershipAttention';
 
 /**
@@ -309,6 +311,23 @@ export function LeadershipTasksPending() {
   const { projects: selected } = useDashboardFilters();
   const heat = work.data ? tasksHeat(work.data.statuses) : undefined;
   const byProject = work.data?.openTasks ? openTasksHeat(work.data.openTasks, selected) : undefined;
+  const [drawer, setDrawer] = useState<DrawerData | null>(null);
+  // a heat cell opens the tasks behind it (the prototype's drawer): oldest first, the Work Pack and project of each, the wait in hours. No overdue column: a task has no due date (Q9).
+  const open = (title: string, keep: (t: { group: string; task: string; projectRef: string }) => boolean) => {
+    const tasks = (work.data?.taskRows ?? []).filter(keep).sort((a, b) => (b.waitHours ?? -1) - (a.waitHours ?? -1));
+    setDrawer({
+      title,
+      rule: 'Open tasks, oldest first. A task has no due date, so no deadline is shown.',
+      head: ['Persona', 'Task', 'Work Pack', 'Project', 'Waiting'],
+      rows: tasks.map((t) => [
+        PERSONAS[t.group]?.name ?? t.group,
+        t.task,
+        t.workpackNumber ?? '—',
+        t.projectRef,
+        t.waitHours === undefined ? '—' : `${Math.round(t.waitHours)} h`,
+      ]),
+    });
+  };
   return (
     <SectionPanel id="h-dp" title="Tasks pending" subtitle="Open work by role and Work Pack status." icon="tasks">
       <QueryStatus query={work} />
@@ -319,6 +338,10 @@ export function LeadershipTasksPending() {
           columns={heat.columns}
           rows={heat.rows}
           empty="Nothing is waiting."
+          onCell={(row, column) => {
+            const [group, task] = row.key.split('/');
+            open(`${task} · ${column}`, (t) => t.group === group && t.task === task);
+          }}
         />
       ) : null}
       {byProject && byProject.rows.length > 0 ? (
@@ -328,8 +351,10 @@ export function LeadershipTasksPending() {
           columns={byProject.columns}
           rows={byProject.rows}
           empty="Nothing is waiting."
+          onCell={(row, column) => open(`${row.label} · ${column}`, (t) => t.group === row.key && t.projectRef === column)}
         />
       ) : null}
+      {drawer ? <DataDrawer kicker="Tasks pending" data={drawer} onClose={() => setDrawer(null)} /> : null}
     </SectionPanel>
   );
 }

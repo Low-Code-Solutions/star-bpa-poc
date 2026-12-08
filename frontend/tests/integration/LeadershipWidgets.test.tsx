@@ -39,6 +39,25 @@ const WORK = {
     { projectRef: 'PRJ-139', group: 'timekeeper', count: 4 },
     { projectRef: 'PRJ-140', group: 'production-planner', count: 2 },
   ],
+  taskRows: [
+    {
+      projectRef: 'PRJ-139',
+      group: 'time-method-analyst',
+      task: 'Confirm Work Pack',
+      workpackNumber: 'WP-000010',
+      waitHours: 20,
+    },
+    {
+      projectRef: 'PRJ-139',
+      group: 'time-method-analyst',
+      task: 'Confirm Work Pack',
+      workpackNumber: 'WP-000011',
+      waitHours: 52.4,
+    },
+    { projectRef: 'PRJ-140', group: 'time-method-analyst', task: 'Confirm Work Pack', workpackNumber: 'WP-000012' },
+    { projectRef: 'PRJ-139', group: 'timekeeper', task: 'Validate hours', workpackNumber: 'WP-000001', waitHours: 60 },
+    { projectRef: 'PRJ-140', group: 'production-planner', task: 'Schedule Work Pack', workpackNumber: 'WP-000020', waitHours: 8 },
+  ],
 };
 const TIME_SHEETS = {
   from: '2026-11-13',
@@ -492,6 +511,47 @@ describe('BPA-118 Leadership dashboard widgets', () => {
         .map((c) => c.textContent),
     ).toEqual(['Timekeeper Production', '4', '']);
     expect(within(table).getByRole('row', { name: /Production Planner/ })).toBeInTheDocument();
+  });
+
+  // ---- BPA-118 PR 3 review fix: a heat cell opens the tasks behind it (the prototype's "Tasks pending" drawer). Red first: the cells were plain text.
+  it('BPA118_aTasksPendingCellOpensTheTasksBehindItOldestFirst', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Tasks pending');
+    const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
+
+    await user.click(within(table).getByRole('button', { name: 'Confirm Work Pack, Draft: 3 tasks' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Confirm Work Pack · Draft' });
+    const rows = within(drawer).getAllByRole('row').slice(1);
+    expect(
+      rows.map((r) =>
+        within(r)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
+      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000011', 'PRJ-139', '52 h'],
+      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000010', 'PRJ-139', '20 h'],
+      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000012', 'PRJ-140', '—'],
+    ]);
+    expect(within(drawer).queryByText(/overdue/i)).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Confirm Work Pack · Draft' })).not.toBeInTheDocument();
+  });
+
+  it('BPA118_aPersonaAndProjectCellOpensThatProjectsTasksOfThePersona', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Tasks pending');
+    const table = await within(section).findByRole('table', { name: 'Open tasks by persona and project' });
+
+    await user.click(within(table).getByRole('button', { name: 'Timekeeper, PRJ-139: 4 tasks' }));
+
+    const drawer = screen.getByRole('dialog', { name: 'Timekeeper · PRJ-139' });
+    expect(within(drawer).getByText('WP-000001')).toBeInTheDocument();
+    expect(within(drawer).getByText('60 h')).toBeInTheDocument();
+    expect(within(drawer).queryByText('WP-000020')).not.toBeInTheDocument();
   });
 
   it('BPA118_theHeaderHasTheStageSegmentQuickPicksAndNotifications', async () => {
