@@ -194,12 +194,12 @@ class LeadershipProjectDetailApiTest {
     void BPA118_cbsLinesGiveTheForecastAndTheVarianceOfTheProjectsActivities() {
         liveProject();
 
-        JsonNode line = byKey(page("PRJ-139").path("cbs"), "activity", "A-2201");
+        JsonNode line = byKey(page("PRJ-139").path("cbs"), "cbs", "CBS-139-PIP-01");
 
-        assertThat(line.path("cbs").asText()).isEqualTo("CBS-139-PIP-01");
+        assertThat(line.path("activity").asText()).as("one row per code, naming the project's activities").isEqualTo("A-2201, A-2301");
         assertThat(line.path("forecastHours").asDouble()).isEqualTo(1000.0);
         assertThat(line.path("earnedHours").asDouble()).isEqualTo(40.0);
-        double budget = jdbc.queryForObject("SELECT budgeted_units FROM bpa.activity WHERE activity_ref = 'A-2201'", Double.class);
+        double budget = jdbc.queryForObject("SELECT sum(budgeted_units) FROM bpa.activity WHERE activity_ref IN ('A-2201', 'A-2301')", Double.class);
         assertThat(line.path("budgetHours").asDouble()).isEqualTo(budget);
         assertThat(line.path("varianceHours").asDouble()).isEqualTo(1000.0 - budget);
     }
@@ -208,17 +208,44 @@ class LeadershipProjectDetailApiTest {
     void BPA118_theProjectPageNeverShowsAnotherProjectsRows() {
         liveProject();
         otherProject();
+        // PRJ-142 shares the CBS code and one Worker with PRJ-139, and has its own line, plan, progress, schedule and assignment
+        jdbc.update("INSERT INTO bpa.cbs_activity (activity_ref, cbs_code_ref, created_by, updated_by) VALUES ('A-2401', 'CBS-139-PIP-01', 'test', 'test') ON CONFLICT DO NOTHING");
         f.workpack("WP-910099", "A-2401", "In Progress", "Assigned");
-        f.phase("WP-910099", "Cutting", 500);
+        f.phase("WP-910099", "Welding", 500);
+        assign("WP-910006", "E1021");
+        assign("WP-910099", "E1021"); // the same Worker on both projects
+        assign("WP-910099", "E1201"); // a Worker of PRJ-142 only
+        f.line("WP-910006", "E1021", "2026-11-17", "Cutting", 8, "Approved", Instant.parse("2026-11-17T12:00:00Z"));
+        f.line("WP-910099", "E1021", "2026-11-17", "Welding", 5, "Approved", Instant.parse("2026-11-17T12:00:00Z"));
+        f.planWeek("A-2401", "2026-11-12", 70);
+        f.activityProgress("A-2401", "2026-11-12", 10.0, 60.0);
+        f.progress("WP-910099", "2026-11-12", 10.0, 0.0);
 
         JsonNode p = page("PRJ-139");
 
-        for (String list : new String[] {"activities", "workpacks", "materials"}) {
-            for (JsonNode row : p.path(list)) {
-                assertThat(row.toString()).as(list).doesNotContain("WP-910099").doesNotContain("A-2401");
-            }
+        for (String list : new String[] {"activities", "workpacks", "materials", "workers", "hoursByWeek", "weeklyProgress", "history", "cbs", "facilities"}) {
+            assertThat(p.path(list).toString()).as(list).doesNotContain("WP-910099").doesNotContain("A-2401").doesNotContain("E1201");
         }
+        JsonNode shared = byKey(p.path("workers"), "badgeNo", "E1021");
+        assertThat(shared.path("hours").asDouble()).as("only the 8 h on PRJ-139").isEqualTo(8.0);
+        assertThat(shared.path("workpackPhase").asText()).as("only the phases of PRJ-139's Work Pack").isEqualTo("Cutting");
+        assertThat(byKey(p.path("workpacks"), "workpackNumber", "WP-910006").path("crew")).hasSize(1);
+        assertThat(byKey(p.path("hoursByWeek"), "week", "Week 47").path("approved").asDouble()).isEqualTo(8.0);
+        JsonNode cbs = byKey(p.path("cbs"), "cbs", "CBS-139-PIP-01");
+        assertThat(cbs.path("earnedHours").asDouble()).as("A-2401's 60 earned hours are PRJ-142's").isEqualTo(40.0);
+        assertThat(cbs.path("activity").asText()).isEqualTo("A-2201, A-2301");
+        assertThat(byKey(p.path("weeklyProgress"), "week", "Week 46").path("planPct").asDouble()).isEqualTo(30.0);
         assertThat(flow.loggedInAs("leadership").get(BASE + "projects/PRJ-142").statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void BPA118_aProjectThatIsNotLiveHasNoLists() {
+        JsonNode p = page("PRJ-140"); // nothing In Progress on it
+
+        assertThat(p.path("live").asBoolean()).isFalse();
+        for (String list : new String[] {"facilities", "activities", "workpacks", "hoursByWeek", "workers", "materials", "weeklyProgress", "cbs", "history"}) {
+            assertThat(p.has(list)).as(list).isFalse();
+        }
     }
 
     /** PRJ-142 and its activity A-2401: a project that is not the user's. */

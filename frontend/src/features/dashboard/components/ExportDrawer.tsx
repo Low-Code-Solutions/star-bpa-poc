@@ -35,7 +35,9 @@ export function ExportDrawer({ onClose }: { onClose: () => void }) {
     root.current?.focus();
     return () => opener?.focus();
   }, []);
-  const error = exportDatesError(from, to);
+  const error =
+    exportDatesError(from, to) ??
+    (filters.projects.length === 0 ? 'Select at least one project to download a report' : undefined); // no project would read as ALL the projects
   const scope = scopeLabel(filters.projects.length, filters.allProjects.length);
 
   async function download(report: ReportDef) {

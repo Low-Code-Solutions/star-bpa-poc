@@ -120,6 +120,21 @@ describe('BPA-118 Leadership filters', () => {
     await waitFor(() => expect(queries.some((q) => q.getAll('project').join(',') === 'PRJ-139')).toBe(true));
   });
 
+  it('BPA118_doneOnAnUntouchedDrawerKeepsAHandPickedSelection', async () => {
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: /^Projects:/ }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Projects' })).getByLabelText('PRJ-140'));
+    const dialog = await drawer();
+    await within(dialog).findByLabelText('Module (1)');
+    queries.length = 0;
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument());
+    expect(queries.every((q) => q.getAll('project').join(',') === 'PRJ-139')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Projects: 1 of 2' })).toBeInTheDocument();
+  });
+
   it('BPA118_clearAllRemovesTheChipsAndSelectsEveryProjectAgain', async () => {
     open();
     let dialog = await drawer();

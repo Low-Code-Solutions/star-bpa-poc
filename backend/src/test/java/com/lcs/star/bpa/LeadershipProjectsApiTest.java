@@ -218,7 +218,8 @@ class LeadershipProjectsApiTest {
         assertThat(t.path("actualHours").asDouble()).isEqualTo(8.0);
         assertThat(t.path("week").asInt()).as("the ISO week of the Thursday 12 Nov 2026").isEqualTo(46);
         assertThat(t.path("actualWeek").asInt()).isEqualTo(46);
-        assertThat(page.has("facilities")).as("the nine sections are checkpoint 7").isFalse();
+        // changed in BPA-118 PR 3 (checkpoint 7): the nine lists are now filled for a live project (LeadershipProjectDetailApiTest covers them)
+        assertThat(page.has("facilities")).as("a live project carries its nine lists").isTrue();
     }
 
     @Test

@@ -134,14 +134,17 @@ class DashboardProjectPageRepository {
     record CbsRow(String cbs, String activity, BigDecimal budget, BigDecimal earned, BigDecimal actual, BigDecimal forecast) {
     }
 
-    /** One row per activity of the project with a CBS code that has a forecast: the activity's budgeted units, its earned hours at the week, its frozen approved hours and the code's forecast. */
+    /**
+     * One row per CBS code that has a forecast, over the project's OWN activities of that code only: their budgeted units, their earned hours at the week and their frozen approved hours, with the activities
+     * named. The forecast is the code's whole forecast (cbs_forecast has no project column; ASSUMPTION, so it can include other projects' work when a code is shared).
+     */
     List<CbsRow> cbs(String project, LocalDate week) {
-        return jdbc.query("SELECT ca.cbs_code_ref, a.activity_ref, a.budgeted_units, f.current_forecast_mh, "
-                + "coalesce((SELECT sum(ap.earned_manhours) FROM bpa.activity_progress ap JOIN bpa.progress_period pp ON pp.id = ap.progress_period_id WHERE ap.activity_ref = a.activity_ref AND pp.week_ending = :week), 0) AS earned, "
-                + "coalesce((SELECT sum(s.approved_manhours) FROM bpa.cbs_manhour_snapshot s WHERE s.activity_ref = a.activity_ref AND s.cbs_code_ref = ca.cbs_code_ref), 0) AS actual "
+        return jdbc.query("SELECT ca.cbs_code_ref, string_agg(a.activity_ref, ', ' ORDER BY a.activity_ref) AS activities, sum(a.budgeted_units) AS budget, f.current_forecast_mh, "
+                + "sum(coalesce((SELECT sum(ap.earned_manhours) FROM bpa.activity_progress ap JOIN bpa.progress_period pp ON pp.id = ap.progress_period_id WHERE ap.activity_ref = a.activity_ref AND pp.week_ending = :week), 0)) AS earned, "
+                + "sum(coalesce((SELECT sum(s.approved_manhours) FROM bpa.cbs_manhour_snapshot s WHERE s.activity_ref = a.activity_ref AND s.cbs_code_ref = ca.cbs_code_ref), 0)) AS actual "
                 + "FROM bpa.cbs_activity ca JOIN bpa.activity a ON a.activity_ref = ca.activity_ref JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref JOIN bpa.cbs_forecast f ON f.cbs_code_ref = ca.cbs_code_ref "
-                + "WHERE b.project_ref = :p AND f.current_forecast_mh IS NOT NULL ORDER BY ca.cbs_code_ref, a.activity_ref", p(project, week),
-                (rs, i) -> new CbsRow(rs.getString("cbs_code_ref"), rs.getString("activity_ref"), rs.getBigDecimal("budgeted_units"), rs.getBigDecimal("earned"), rs.getBigDecimal("actual"),
+                + "WHERE b.project_ref = :p AND f.current_forecast_mh IS NOT NULL GROUP BY ca.cbs_code_ref, f.current_forecast_mh ORDER BY ca.cbs_code_ref", p(project, week),
+                (rs, i) -> new CbsRow(rs.getString("cbs_code_ref"), rs.getString("activities"), rs.getBigDecimal("budget"), rs.getBigDecimal("earned"), rs.getBigDecimal("actual"),
                         rs.getBigDecimal("current_forecast_mh")));
     }
 }

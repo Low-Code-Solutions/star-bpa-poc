@@ -33,7 +33,9 @@ export function FiltersDrawer({ onClose }: { onClose: () => void }) {
   const toggle = (key: keyof FilterAttrs, value: string, on: boolean) =>
     setDraft({ ...draft, [key]: on ? [...draft[key], value] : draft[key].filter((v) => v !== value) });
   const done = () => {
-    filters.setAttrs(draft, matchingProjects(rows, draft));
+    if (JSON.stringify(draft) !== JSON.stringify(filters.attrs)) {
+      filters.setAttrs(draft, matchingProjects(rows, draft)); // an untouched drawer leaves a hand-picked selection alone
+    }
     onClose();
   };
   return (

@@ -149,6 +149,16 @@ describe('BPA-118 Leadership export', () => {
     expect(screen.getByLabelText('From')).toHaveValue('2026-11-13');
   });
 
+  it('BPA118_withNoProjectSelectedTheDownloadsAreDisabledAndSayWhy', async () => {
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: /^Projects:/ }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Projects' })).getByRole('button', { name: 'Clear' }));
+    const dialog = await drawer();
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Select at least one project to download a report');
+    expect(within(dialog).getByRole('button', { name: 'Download Project report' })).toBeDisabled();
+  });
+
   it('BPA118_aReportWithNoRowsDownloadsAHeaderOnlyFile', async () => {
     open();
     const dialog = await drawer();
