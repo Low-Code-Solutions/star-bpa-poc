@@ -362,7 +362,7 @@ export function LeadershipTasksPending() {
 const MANPOWER_VIEWS = ['Position', 'Employee Type', 'Yard Supervisor', 'Department'] as const;
 
 /** 9 Manpower: by Position, Employee Type, Yard Supervisor or Department, and Required vs Available next week. */
-export function LeadershipManpower() {
+export function LeadershipManpower({ headless = false }: { headless?: boolean }) {
   const read = useDashboardManpower(NONE);
   const people = useDashboardWorkers(NONE);
   const rva = useRequiredVsAvailable();
@@ -378,7 +378,13 @@ export function LeadershipManpower() {
   const max = Math.max(1, ...(rva ?? []).flatMap((r) => [r.required, r.available]));
   const short = (rva ?? []).filter((r) => r.gap < 0);
   return (
-    <SectionPanel id="h-mp" title="Manpower" subtitle="Workers who booked hours in the selected dates." icon="user">
+    <SectionPanel
+      id="h-mp"
+      headless={headless}
+      title="Manpower"
+      subtitle="Workers who booked hours in the selected dates."
+      icon="user"
+    >
       <QueryStatus query={read} cards={1} />
       {d ? (
         <>

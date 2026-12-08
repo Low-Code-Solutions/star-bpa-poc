@@ -146,30 +146,32 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="Work Packs"
             icon="wp"
             columns={['Work Pack', 'Activity', 'Status', 'Estimated', 'Earned', 'Actual', 'Workers', 'Date to complete']}
-            rows={(project.workpacks ?? []).map((w) => ({
-              key: w.workpackNumber,
-              cells: [
-                w.workpackNumber,
-                w.activity,
-                w.status,
-                h(w.estimatedHours),
-                h(w.earnedHours),
-                h(w.actualHours),
-                w.crew && w.crew.length > 0 ? (
-                  <button
-                    type="button"
-                    className="link-button"
-                    aria-label={`Crew of ${w.workpackNumber}`}
-                    onClick={() => setCrewOf(w.workpackNumber)}
-                  >
-                    {w.workers}
-                  </button>
-                ) : (
-                  w.workers
-                ),
-                w.dateToComplete,
-              ],
-            }))}
+            rows={[...(project.workpacks ?? [])]
+              .sort((a, b) => b.workpackNumber.localeCompare(a.workpackNumber))
+              .map((w) => ({
+                key: w.workpackNumber,
+                cells: [
+                  w.workpackNumber,
+                  w.activity,
+                  w.status,
+                  h(w.estimatedHours),
+                  h(w.earnedHours),
+                  h(w.actualHours),
+                  w.crew && w.crew.length > 0 ? (
+                    <button
+                      type="button"
+                      className="link-button"
+                      aria-label={`Crew of ${w.workpackNumber}`}
+                      onClick={() => setCrewOf(w.workpackNumber)}
+                    >
+                      {w.workers}
+                    </button>
+                  ) : (
+                    w.workers
+                  ),
+                  w.dateToComplete,
+                ],
+              }))}
           />
           <ProjectSection
             id="pd-production-time-sheet"
@@ -185,7 +187,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
               'Approved',
               'Total',
             ]}
-            rows={(project.hoursByWeek ?? []).map((r) => ({
+            rows={[...(project.hoursByWeek ?? [])].reverse().map((r) => ({
               key: r.week,
               cells: [
                 r.week,
@@ -259,7 +261,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="Weekly progress"
             icon="chart"
             columns={['Week', 'Cut-off', 'Earned %', 'Plan %', 'Earned (cumulative)', 'Actual in week', 'Status']}
-            rows={(project.weeklyProgress ?? []).map((w) => ({
+            rows={[...(project.weeklyProgress ?? [])].reverse().map((w) => ({
               key: w.week,
               cells: [w.week, w.cutOff, `${w.earnedPct}%`, `${w.planPct}%`, h(w.earnedCumulative), h(w.actualInWeek), w.status],
             }))}
@@ -287,7 +289,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="History"
             icon="clock"
             columns={['Week', 'Event']}
-            rows={(project.history ?? []).map((e, i) => ({ key: `${e.week}-${i}`, cells: [e.week, e.event] }))}
+            rows={[...(project.history ?? [])].reverse().map((e, i) => ({ key: `${e.week}-${i}`, cells: [e.week, e.event] }))}
           />
         </div>
       ) : null}

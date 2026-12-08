@@ -232,7 +232,7 @@ const SECTIONS = [
 let paths: string[] = [];
 let personaHeaders: (string | null)[] = [];
 
-function open(group = 'leadership', stubs: Record<string, () => Response> = {}) {
+function open(group = 'leadership', stubs: Record<string, () => Response> = {}, route = '/') {
   paths = [];
   personaHeaders = [];
   vi.stubGlobal(
@@ -256,7 +256,7 @@ function open(group = 'leadership', stubs: Record<string, () => Response> = {}) 
       return json(200, []);
     }),
   );
-  window.history.pushState({}, '', '/');
+  window.history.pushState({}, '', route);
   render(<App />);
 }
 
@@ -552,6 +552,17 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(drawer).getByText('WP-000001')).toBeInTheDocument();
     expect(within(drawer).getByText('60 h')).toBeInTheDocument();
     expect(within(drawer).queryByText('WP-000020')).not.toBeInTheDocument();
+  });
+
+  // BPA-118 review fix (Ahsan, 8 Dec 2026): the Manpower page of a leadership user shows the same Manpower widget as its Dashboard (views, Required vs Available), not the persona's smaller one.
+  it('BPA118_theManpowerPageOfLeadershipHasTheSameWidgetAsTheDashboard', async () => {
+    open('leadership', {}, '/manpower');
+    await screen.findByRole('heading', { level: 1, name: 'Manpower' });
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('tablist', { name: 'View by' })).toBeInTheDocument();
+    expect(await screen.findByText('Required vs Available next week')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Yard Supervisor' }));
   });
 
   it('BPA118_theHeaderHasTheStageSegmentQuickPicksAndNotifications', async () => {

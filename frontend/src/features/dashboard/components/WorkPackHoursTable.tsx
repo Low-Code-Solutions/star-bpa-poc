@@ -12,25 +12,29 @@ const hours = (n: number) => `${new Intl.NumberFormat('en-US').format(Math.round
 export function WorkPackHoursTable() {
   const { me } = useAuth();
   const read = useDashboardWorkPackHours(personaGroup(me?.groups ?? []) ?? '');
-  const items: PagedItem[] | undefined = read.data?.rows.map((r) => {
-    const diff = Math.round(r.actualHours - r.earnedHours);
-    const text = `${r.workpackNumber} ${r.projectRef} ${r.phases.join(' ')}`;
-    return {
-      key: r.workpackNumber,
-      text,
-      cells: [
-        <strong key="n">{r.workpackNumber}</strong>,
-        r.projectRef,
-        r.phases.join(', '),
-        hours(r.estimatedHours),
-        hours(r.earnedHours),
-        hours(r.actualHours),
-        <span key="d" className={diff > 0 ? 'diff diff--over' : diff < 0 ? 'diff diff--under' : 'diff'}>
-          {diff > 0 ? `+${diff} h` : diff < 0 ? `-${-diff} h` : '0 h'}
-        </span>,
-      ],
-    };
-  });
+  const items: PagedItem[] | undefined =
+    read.data &&
+    [...(read.data?.rows ?? [])]
+      .sort((a, b) => b.workpackNumber.localeCompare(a.workpackNumber)) // newest first (Ahsan, 8 Dec 2026): a later number is a newer Work Pack
+      .map((r) => {
+        const diff = Math.round(r.actualHours - r.earnedHours);
+        const text = `${r.workpackNumber} ${r.projectRef} ${r.phases.join(' ')}`;
+        return {
+          key: r.workpackNumber,
+          text,
+          cells: [
+            <strong key="n">{r.workpackNumber}</strong>,
+            r.projectRef,
+            r.phases.join(', '),
+            hours(r.estimatedHours),
+            hours(r.earnedHours),
+            hours(r.actualHours),
+            <span key="d" className={diff > 0 ? 'diff diff--over' : diff < 0 ? 'diff diff--under' : 'diff'}>
+              {diff > 0 ? `+${diff} h` : diff < 0 ? `-${-diff} h` : '0 h'}
+            </span>,
+          ],
+        };
+      });
   return (
     <PagedList
       tone="hours"

@@ -5,6 +5,7 @@ import { Icon } from '@/components/common/Icon';
 import { QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
 import { markAllRead, useBell, useStream } from '@/features/live';
+import { LeadershipNotifications } from '@/features/dashboard/components/LeadershipControls';
 import { isLeadership } from '@/features/navigation/navigation';
 import type { Api } from '@/services/apiClient';
 import type { BellItem } from '@/types/api';
@@ -19,8 +20,11 @@ import { PERSONAS } from '@/utils/personas';
  */
 export function NotificationBell({ api }: { api: Api }) {
   const { me } = useAuth();
-  if (!me || isLeadership(me.groups)) {
+  if (!me) {
     return null;
+  }
+  if (isLeadership(me.groups)) {
+    return <LeadershipNotifications />; // the derived lines of the dashboard, no stored notifications, stream or chat (ADR 0005)
   }
   return <Bell api={api} />;
 }

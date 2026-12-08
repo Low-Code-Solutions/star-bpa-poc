@@ -60,7 +60,11 @@ export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSumm
   const chips: FilterChip[] = Object.keys(LABELS).flatMap((k) =>
     sel(k).map((v) => ({ key: `${k}|${v}`, label: `${LABELS[k]}: ${v}` })),
   );
-  const tableRows: ListRow[] = shown.map((r) => ({
+  // newest first (Ahsan, 8 Dec 2026): the latest work date, then the later Work Pack number
+  const newest = [...shown].sort(
+    (a, b) => b.workDate.localeCompare(a.workDate) || b.workpackNumber.localeCompare(a.workpackNumber),
+  );
+  const tableRows: ListRow[] = newest.map((r) => ({
     key: r.id,
     cells: [shortId(r.id), r.workpackNumber, r.yardSupervisor ?? '–', showDate(r.workDate), `${r.hours} h`, r.status],
     // BPA-146: the Supervisor's way into Book hours is an icon on the rows of a Work Pack that has an open Book hours task

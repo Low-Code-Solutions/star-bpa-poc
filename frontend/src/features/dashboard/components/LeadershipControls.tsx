@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '@/components/common/Icon';
 import { useAuth } from '@/context/AuthContext';
 import { isLeadership } from '@/features/navigation/navigation';
 import { useBusinessDate } from '@/features/reference-data';
@@ -57,7 +58,7 @@ export function StageSegment() {
   );
 }
 
-/** The Notifications of the Leadership header: a drawer of up to three derived lines (plan question 8). Leadership has no bell, stream or chat (ADR 0005), so nothing here is a stored notification. */
+/** The Notifications of the Leadership top bar (the bell, top right, on every page; Ahsan 8 Dec 2026): a drawer of up to three derived lines (plan question 8). Leadership has no bell, stream or chat (ADR 0005), so nothing here is a stored notification. */
 export function LeadershipNotifications() {
   const [open, setOpen] = useState(false);
   const work = useDashboardWork('');
@@ -72,8 +73,15 @@ export function LeadershipNotifications() {
   });
   return (
     <>
-      <button type="button" className="dash-pill" onClick={() => setOpen(true)} aria-label="Notifications" title="Notifications">
-        Notifications
+      <button
+        type="button"
+        className="topbar__icon bell__button"
+        onClick={() => setOpen(true)}
+        aria-label="Notifications"
+        title="Notifications"
+        aria-haspopup="dialog"
+      >
+        <Icon name="bell" />
       </button>
       {open ? (
         <DataDrawer

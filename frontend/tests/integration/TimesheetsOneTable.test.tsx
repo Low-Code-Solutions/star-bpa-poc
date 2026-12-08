@@ -79,6 +79,15 @@ describe('BPA-146 the Time sheets page has one table', () => {
     },
   );
 
+  it('BPA_theTimeSheetsShowTheNewestWorkDateThenTheNewestWorkPackFirst', async () => {
+    open('ppc-team');
+    const table = await screen.findByRole('table', { name: 'Time sheets by Yard Supervisor' });
+
+    const first = within(table).getAllByRole('row')[1];
+
+    expect(within(first).getAllByRole('cell')[1].textContent).toBe('WP-000009'); // same date: the higher Work Pack number first (the read sends WP-000002 first)
+  });
+
   it('BPA146_theSupervisorHasABookHoursIconOnTheRowsOfAWorkPackWithAnOpenTask', async () => {
     open('supervisor');
     const table = await screen.findByRole('table', { name: 'Time sheets by Yard Supervisor' });

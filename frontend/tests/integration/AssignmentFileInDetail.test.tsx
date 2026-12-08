@@ -231,11 +231,12 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
           .map((c) => c.textContent),
       ),
     ).toEqual([
-      ['Submit Worker assignment', 'WP-000002', '10-Nov-2026', 'Overdue'], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
+      // changed 8 Dec 2026 (newest first): the later Work Pack number comes first
       ['Submit Worker assignment', 'WP-000003', '25-Nov-2026', 'Waiting for file'],
+      ['Submit Worker assignment', 'WP-000002', '10-Nov-2026', 'Overdue'], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
     ]);
-    expect(within(rows[0]).getByText('Overdue')).toHaveClass('list-table__warn');
-    const action = within(rows[0]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
+    expect(within(rows[1]).getByText('Overdue')).toHaveClass('list-table__warn');
+    const action = within(rows[1]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
     expect(action).toHaveAttribute('title', 'Submit Worker assignment');
     expect(action).toHaveClass('row-action--icon');
     expect(action.querySelector('svg')).not.toBeNull();

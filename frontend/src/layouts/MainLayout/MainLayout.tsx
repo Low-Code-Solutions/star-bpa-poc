@@ -60,17 +60,18 @@ export function MainLayout({ api }: { api: Api }) {
                 </div>
               ) : null}
             </div>
-            <div className="shell__col">
-              <TopBar api={api} dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
-              <main className="shell__main">
-                {/* BPA-130: the date range, the project selection and the section filters live here, so they survive moving between screens in the session (and go on a reload or a logout) */}
-                <DashboardFiltersProvider api={api}>
-                  <SectionFiltersProvider>
+            {/* BPA-118: the providers wrap the top bar too, so the Leadership bell can read the dashboard figures on every page */}
+            <DashboardFiltersProvider api={api}>
+              <SectionFiltersProvider>
+                <div className="shell__col">
+                  <TopBar api={api} dark={dark} onToggleDark={() => setDark((d) => !d)} onOpenMenu={() => setDrawer(true)} />
+                  <main className="shell__main">
+                    {/* BPA-130: the date range, the project selection and the section filters live here, so they survive moving between screens in the session (and go on a reload or a logout) */}
                     <Outlet />
-                  </SectionFiltersProvider>
-                </DashboardFiltersProvider>
-              </main>
-            </div>
+                  </main>
+                </div>
+              </SectionFiltersProvider>
+            </DashboardFiltersProvider>
             {drawer ? (
               <div className="drawer">
                 <div className="drawer__panel">

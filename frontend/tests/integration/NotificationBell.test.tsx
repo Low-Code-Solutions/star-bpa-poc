@@ -140,10 +140,12 @@ describe('BPA-147 the notification bell', () => {
     expect(names.indexOf('Dark mode')).toBeLessThan(names.indexOf('Logout'));
   });
 
-  it('BPA147_noBellAndNoStreamForALeadershipOnlyUser', async () => {
+  // changed 8 Dec 2026 (Ahsan): a leadership-only user now has a bell in the top bar too, on every page; it opens the derived Notifications (nothing stored, as before) and there is still no stream or chat (ADR 0005)
+  it('BPA118_aLeadershipOnlyUserHasTheBellButNoStream', async () => {
     open('leadership');
     await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
-    expect(screen.queryByRole('button', { name: 'Notifications' })).not.toBeInTheDocument();
+    const topbar = document.querySelector('header.topbar') as HTMLElement;
+    expect(within(topbar).getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
     expect(FakeEventSource.instances).toHaveLength(0);
   });
 

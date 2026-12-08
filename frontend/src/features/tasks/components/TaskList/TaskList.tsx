@@ -157,8 +157,10 @@ export function TaskList({
   // BPA-146 (Ahsan, 4 Dec 2026): ONE table like the other lists (the page header already says "My tasks", so no second heading): the open tasks and, for the Production Team, the Work Packs that
   // wait for an assignment file ("Submit Worker assignment"; there is no Camunda task for the file, so they are read from the Work Pack list). An empty list says so in one line inside the table
   // instead of the big "No data for this selection" card (BPA-137's text speaks of filters and date ranges this page does not have). The loading and the error states are BPA-137's.
+  // newest first (Ahsan, 8 Dec 2026): the tasks by creation time, the Work Packs that wait for a file by Work Pack number (a later number is a newer Work Pack)
+  const newestFirst = [...tasks].sort((a, b) => Date.parse(b.creationDate) - Date.parse(a.creationDate));
   const all: ListRow[] = [
-    ...tasks.map((t) => {
+    ...newestFirst.map((t) => {
       const name = DISPLAY_NAMES[t.elementId] ?? t.name;
       const old = Date.now() - Date.parse(t.creationDate) > 2 * 24 * 60 * 60 * 1000;
       return {
@@ -189,32 +191,34 @@ export function TaskList({
         ),
       };
     }),
-    ...files.entries.map((f) => ({
-      key: `file-${f.workpackNumber}`,
-      cells: [
-        'Submit Worker assignment',
-        f.workpackNumber,
-        showDate(f.plannedStartDate),
-        f.overdue ? (
-          <span key="s" className="list-table__warn">
-            Overdue
-          </span>
-        ) : (
-          'Waiting for file'
+    ...[...files.entries]
+      .sort((a, b) => b.workpackNumber.localeCompare(a.workpackNumber))
+      .map((f) => ({
+        key: `file-${f.workpackNumber}`,
+        cells: [
+          'Submit Worker assignment',
+          f.workpackNumber,
+          showDate(f.plannedStartDate),
+          f.overdue ? (
+            <span key="s" className="list-table__warn">
+              Overdue
+            </span>
+          ) : (
+            'Waiting for file'
+          ),
+        ],
+        action: (
+          <button
+            type="button"
+            className="row-action row-action--icon"
+            aria-label={`Submit Worker assignment ${f.workpackNumber}`}
+            title="Submit Worker assignment"
+            onClick={() => navigate(`/workpacks/${f.workpackNumber}`, { state: { tab: 'Assignment file' } })}
+          >
+            <Icon name="upload" size={18} strokeWidth={1.8} />
+          </button>
         ),
-      ],
-      action: (
-        <button
-          type="button"
-          className="row-action row-action--icon"
-          aria-label={`Submit Worker assignment ${f.workpackNumber}`}
-          title="Submit Worker assignment"
-          onClick={() => navigate(`/workpacks/${f.workpackNumber}`, { state: { tab: 'Assignment file' } })}
-        >
-          <Icon name="upload" size={18} strokeWidth={1.8} />
-        </button>
-      ),
-    })),
+      })),
   ];
   const at = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1));
 
