@@ -227,6 +227,23 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     ]);
   });
 
+  it('BPA118_theLeadershipTasksPendingItemScrollsToTheTasksPendingSection', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll; // jsdom has no layout, so the call is what is checked
+    const { user } = await open('/', ['leadership']);
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
+    await screen.findByRole('heading', { level: 2, name: 'Tasks pending' });
+    scroll.mockClear();
+
+    await user.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('link', { name: 'Tasks pending' }));
+
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    expect((scroll.mock.contexts[0] as HTMLElement).id).toBe('h-dp'); // the heading of the Tasks pending section
+    scroll.mockClear();
+    await user.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('link', { name: 'Tasks pending' }));
+    await waitFor(() => expect(scroll).toHaveBeenCalled()); // pressed again, it scrolls again
+  });
+
   it('BPA126_breadcrumbOnADetailScreen', async () => {
     const { user } = await open('/workpacks', ['production-planner']);
 
