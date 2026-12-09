@@ -1,3 +1,10 @@
+/** Totals of 10,000 and more are shortened (1.92M, 25.3K) so they fit inside the ring; the full figure is the tooltip. */
+function shortTotal(total: number): string {
+  return total >= 10000
+    ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(total)
+    : String(total);
+}
+
 export type DonutRow = { label: string; value: string; share: number; color: string; onOpen?: () => void };
 
 /**
@@ -21,7 +28,7 @@ export function DonutCard({ total, unit, alt, rows }: { total: number; unit: str
     <div className="donut-card">
       <div role="img" aria-label={alt} className="donut" style={{ background: ring }}>
         <div className="donut__hole">
-          <strong>{total}</strong>
+          <strong title={total.toLocaleString('en-US')}>{shortTotal(total)}</strong>
           <span>{unit}</span>
         </div>
       </div>

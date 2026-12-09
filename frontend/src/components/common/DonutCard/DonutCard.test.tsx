@@ -18,3 +18,16 @@ describe('DonutCard with many rows', () => {
     expect(container.querySelector('.donut-card__rows')?.hasAttribute('data-many')).toBe(false);
   });
 });
+
+describe('DonutCard total', () => {
+  it('shortens a total of ten thousand or more so it fits in the ring and keeps the full figure as the tooltip', () => {
+    render(<DonutCard total={1920810} unit="h" alt="hours" rows={rows(3)} />);
+    const total = screen.getByText('1.92M');
+    expect(total.getAttribute('title')).toBe('1,920,810');
+  });
+
+  it('shows a small total in full', () => {
+    render(<DonutCard total={1283} unit="Work Packs" alt="wp" rows={rows(3)} />);
+    expect(screen.getByText('1283')).toBeTruthy();
+  });
+});
