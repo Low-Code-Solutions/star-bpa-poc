@@ -966,3 +966,10 @@ Newest last. One entry per review; the full report goes in the PR description.
 - Open: BPA-145 is Backlog, not Ready; D1 widens a read the BPA-15 story restricts to the Supervisor, and the persona lists are an ASSUMPTION (Q19); Khitaba and Faraz have not confirmed. The Jira comment on the leadership contradiction is proposed, not posted.
 - Existing tests changed: `BPA72_anyPersonaReadsWithoutActions`, `BPA15_otherRolesCannotReadTimesheets` (now timekeeper; new `BPA145_theProductionTeamReadsTheTimesheetsOfAWorkPack`).
 - Not run by the reviewer: tests (the author ran them: full frontend 885 passed, 2 CreateWorkPack load flakes that pass alone; backend `PortalAccessMatrixTest`, `DigitalTimesheetApiTest`, `LeadershipPersonaApiTest`, `BookHoursApiTest` green; no full backend run).
+
+## BPA-148, qa-reviewer (9 Dec 2026) at 294ecfa: the prototype's 120-project dataset
+- Test profile unaffected (`db/demo-prototype` only in the `local | showcase` block; V13 is indexes only and `FlywayBaselineTest` lists it). Key ranges clear (`WP-8xxxxx`, `E10000+`, fake keys 7e12 to 8e12); `created_by` = `seed-demo120`; SOR labels and ASSUMPTIONs kept in the matrix and the demo doc.
+- Fixed after the review: plan section 7 clock (23 Nov), 14 h cap wording, `PersonaSyncConfig` named, README removed from the plan (not needed), demo doc weeks and the 19/23 Nov clock note.
+- Open, for Ahsan: Jira scenario 2 says the QA clock on 19 Nov and scenario 1 says 72 live; the real figures are 23 Nov (no hours can be booked on 19 Nov) and 74 live. A comment on BPA-148 is drafted but not posted (needs Ahsan's yes). Story is Backlog, DoR not met; built on the Build Lead's decision.
+- Not checked by the reviewer: any run, the generated SQL line by line. The author ran 35 targeted tests green (11 BPA-148, `FlywayBaselineTest`, `DemoSeedTest`, `UserProjectApiTest`, `PersonaSyncTest`, `Bpa48MigrationTest` earlier); the full backend suite is Ahsan's run.
+- Tests changed on purpose: `FlywayBaselineTest` (V13 in the list); `PrototypeDatasetApiTest` persona lists follow the SecurityConfig groups.
