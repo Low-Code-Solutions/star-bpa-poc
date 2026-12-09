@@ -20,7 +20,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 /**
  * App-level routes (ADR 0017). Every URL renders the portal and keeps its URL, as before routing (no redirect). Task screens open in place from the task lists; per-task URLs are
  * not built (decision 27 Nov 2026). BPA-126: the pages of a module the persona does not have (Time sheets, Manpower, Man-hours) and the sub-pages (Schedule, Project assignments) are
- * wrapped in <ModuleRoute>, which shows "You don't have access to this page". The Work Packs list and detail and Projects stay readable by every persona (BPA-72, BPA-73, BPA-77: the
+ * wrapped in <ModuleRoute>, which shows "You don't have access to this page". BPA-145 (Ahsan, 9 Dec 2026): the Work Packs list is wrapped too, for the personas whose menu has Work Packs; the detail and Projects stay readable by every persona (BPA-73, BPA-77: the
  * backend limits them to the user's projects); the menu only hides the items. The guard hides pages, the backend's 403 is the real check (ADR 0004).
  */
 export function AppRoutes({ api }: { api: Api }) {
@@ -35,7 +35,9 @@ export function AppRoutes({ api }: { api: Api }) {
             <Route path="messages/direct/:peer" element={<MessagesPage api={api} />} />
             <Route path="messages/workpacks/:workpackNumber" element={<MessagesPage api={api} />} />
           </Route>
-          <Route path="workpacks" element={<WorkPacksPage api={api} />} />
+          <Route element={<ModuleRoute module="wps" />}>
+            <Route path="workpacks" element={<WorkPacksPage api={api} />} />
+          </Route>
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
           </Route>

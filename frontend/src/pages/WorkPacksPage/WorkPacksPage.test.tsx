@@ -197,12 +197,11 @@ describe('WorkPacksPage', () => {
   });
 
   it('BPA72_anyPersonaReadsWithoutActions', async () => {
-    await openList(['timekeeper']);
+    await openList(['project-engineer']); // BPA-145 (changed on purpose, 9 Dec 2026): was 'timekeeper', whose menu hides Work Packs and whose /workpacks URL now gives the access-denied page
 
     const table = await screen.findByRole('table', { name: 'Work Packs' });
     await waitFor(() => expect(numbersShown()).toHaveLength(3));
-    // BPA-126: the menu hides Work Packs from a timekeeper (the template), but the page stays readable by every persona (BPA-72)
-    expect(screen.queryByRole('link', { name: 'Work Packs' })).not.toBeInTheDocument();
+    // BPA-145: a persona whose menu has Work Packs but no action reads the page; the personas whose menu hides it get the access-denied page (PersonaMenu.test.tsx)
     // read only: nothing on the page offers to create, edit or delete (Log out belongs to the Header, not to the list)
     const main = within(screen.getByRole('main'));
     expect(main.queryAllByRole('button', { name: /create|edit|new|delete|start/i })).toHaveLength(0);

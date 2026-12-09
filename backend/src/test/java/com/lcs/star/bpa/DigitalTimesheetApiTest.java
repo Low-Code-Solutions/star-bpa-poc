@@ -290,14 +290,26 @@ class DigitalTimesheetApiTest {
     }
 
     @Test
+    // BPA-145 (changed on purpose, 9 Dec 2026, Ahsan, Build Lead): this scenario used the production-team as "another role"; the Production Team now reads the list (its Book hours screen needs it),
+    // so the persona here is the timekeeper. The new test below says the Production Team reads.
     void BPA15_otherRolesCannotReadTimesheets() {
+        Work wp = ended(flow.awaiting(), Map.of("E1021", 40));
+        sheetsOf(wp, 1);
+
+        HttpResponse<String> response = flow.loggedInAs("timekeeper").get(TIMESHEETS + wp.number());
+
+        assertThat(response.statusCode()).isEqualTo(403);
+        assertThat(response.body()).as("no time sheet data is returned").doesNotContain("employeeRef").doesNotContain("PRJ-139");
+    }
+
+    @Test
+    void BPA145_theProductionTeamReadsTheTimesheetsOfAWorkPack() {
         Work wp = ended(flow.awaiting(), Map.of("E1021", 40));
         sheetsOf(wp, 1);
 
         HttpResponse<String> response = flow.loggedInAs("production-team").get(TIMESHEETS + wp.number());
 
-        assertThat(response.statusCode()).isEqualTo(403);
-        assertThat(response.body()).as("no time sheet data is returned").doesNotContain("employeeRef").doesNotContain("PRJ-139");
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
     }
 
     @Test
@@ -310,9 +322,9 @@ class DigitalTimesheetApiTest {
 
     // --- not scenarios ---------------------------------------------------------------------------------------------------------
 
-    /** Only the supervisor reads (ASSUMPTION in the story); every other persona, HEAD, a trailing slash and anonymous callers follow the same rule (the BPA-10 lesson). */
+    /** Only the supervisor and, since BPA-145, the production team read (ASSUMPTION in the story); every other persona, HEAD, a trailing slash and anonymous callers follow the same rule (the BPA-10 lesson). */
     @Test
-    void onlyTheSupervisorReadsAndHeadAnonymousAndTheOtherPersonasFollowTheRule() {
+    void onlyTheSupervisorAndTheProductionTeamReadAndHeadAnonymousAndTheOtherPersonasFollowTheRule() {
         Work wp = ended(flow.awaiting(), Map.of("E1021", 40));
         sheetsOf(wp, 1);
 
