@@ -58,6 +58,9 @@ function useProgress() {
 }
 
 /** 1 Summary: the rule-based sentences of the prototype (progress, returned time sheets, hours waiting over 48 h). */
+/** The status bars show this many projects until the reader asks for all (123 projects made one very long list). */
+const SHARE_ROWS_SHOWN = 12;
+
 export function LeadershipSummary() {
   const { hoursRead, lastWeekEnding, figures, ready } = useProgress();
   const sheets = useDashboardTimeSheets(NONE);
@@ -204,6 +207,8 @@ export function LeadershipProjects() {
     ),
     sort,
   );
+  const [showAllShares, setShowAllShares] = useState(false);
+  const shownShares = showAllShares ? shareRows : shareRows.slice(0, SHARE_ROWS_SHOWN);
   const shareTotal = shareRows.reduce((s, r) => s + r.total, 0);
   const wpRows: DonutRow[] = wpShares.map((s, i) => ({
     label: s.label,
@@ -278,7 +283,7 @@ export function LeadershipProjects() {
             </span>
           ))}
         </div>
-        {shareRows.map((r) => (
+        {shownShares.map((r) => (
           <div key={r.projectRef} className="status-share__row">
             <span>{r.name}</span>
             <span
@@ -297,6 +302,11 @@ export function LeadershipProjects() {
             <strong>{r.total}</strong>
           </div>
         ))}
+        {shareRows.length > SHARE_ROWS_SHOWN ? (
+          <button type="button" className="status-share__more" onClick={() => setShowAllShares((v) => !v)}>
+            {showAllShares ? `Show the first ${SHARE_ROWS_SHOWN} projects` : `Show all ${shareRows.length} projects`}
+          </button>
+        ) : null}
         <span className="section-panel__sub">
           {`${shareTotal} Work Packs in ${shareRows.length} ${shareRows.length === 1 ? 'project' : 'projects'} · sorted by ${SORT_LINE[sort]}`}
         </span>

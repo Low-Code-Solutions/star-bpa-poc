@@ -393,6 +393,12 @@
   gap: 6px;
 }
 
+.donut-card__rows[data-many] {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
 .donut-row {
   display: flex;
   align-items: center;
@@ -1441,4 +1447,17 @@ button.donut-row {
 }
 .data-drawer__head .button {
   flex: none;
+}
+
+.status-share__more {
+  align-self: center;
+  min-height: 40px;
+  padding: 0 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
 }
