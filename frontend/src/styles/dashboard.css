@@ -1370,3 +1370,75 @@ button.donut-row {
   width: 2px;
   background: #b88a00;
 }
+
+/* BPA-118 checkpoint 6: the Export drawer's dates and report list */
+.export-dates {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0;
+}
+.export-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.export-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line, #e3e3e3);
+}
+
+/* BPA-118 checkpoint 7: a number that opens a list (the crew of a Work Pack) */
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* BPA-118 checkpoint 8: the Filters drawer's groups and the chips of what is picked */
+.filters-group {
+  border: 0;
+  margin: 8px 0;
+  padding: 0;
+}
+.filters-group legend {
+  font-weight: 600;
+}
+.dash-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--surface-2, #eef1f5);
+  font-size: 12px;
+}
+
+.heat__btn {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.heat__btn:focus-visible {
+  outline: 2px solid #1b7a99;
+  outline-offset: 2px;
+}
+
+/* Buttons inside the drawers and the Dates / Projects popovers: compact, the portal button look (BPA-118, Ahsan 8 Dec 2026). */
+.data-drawer .button,
+.dash-pop .button {
+  min-height: 2rem;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.data-drawer__head .button {
+  flex: none;
+}

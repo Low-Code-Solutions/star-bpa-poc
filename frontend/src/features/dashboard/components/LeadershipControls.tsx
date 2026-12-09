@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '@/components/common/Icon';
 import { useAuth } from '@/context/AuthContext';
 import { isLeadership } from '@/features/navigation/navigation';
 import { useBusinessDate } from '@/features/reference-data';
@@ -11,6 +12,8 @@ import { notices } from '../reports/notices';
 import { openWeek } from '../sections';
 import { showDate } from '@/utils/dates';
 import { DataDrawer } from './DataDrawer';
+import { ExportDrawer } from './ExportDrawer';
+import { FiltersDrawer } from './FiltersDrawer';
 
 /** Is the signed-in user leadership-only: the header then carries the prototype's stage segment, quick picks and Notifications (BPA-118 PR 2). */
 export function useIsLeadership(): boolean {
@@ -55,7 +58,7 @@ export function StageSegment() {
   );
 }
 
-/** The Notifications of the Leadership header: a drawer of up to three derived lines (plan question 8). Leadership has no bell, stream or chat (ADR 0005), so nothing here is a stored notification. */
+/** The Notifications of the Leadership top bar (the bell, top right, on every page; Ahsan 8 Dec 2026): a drawer of up to three derived lines (plan question 8). Leadership has no bell, stream or chat (ADR 0005), so nothing here is a stored notification. */
 export function LeadershipNotifications() {
   const [open, setOpen] = useState(false);
   const work = useDashboardWork('');
@@ -70,8 +73,15 @@ export function LeadershipNotifications() {
   });
   return (
     <>
-      <button type="button" className="dash-pill" onClick={() => setOpen(true)} aria-label="Notifications" title="Notifications">
-        Notifications
+      <button
+        type="button"
+        className="topbar__icon bell__button"
+        onClick={() => setOpen(true)}
+        aria-label="Notifications"
+        title="Notifications"
+        aria-haspopup="dialog"
+      >
+        <Icon name="bell" />
       </button>
       {open ? (
         <DataDrawer
@@ -85,6 +95,39 @@ export function LeadershipNotifications() {
           onClose={() => setOpen(false)}
         />
       ) : null}
+    </>
+  );
+}
+
+/** The Export button of the Leadership header; it opens the "Download a report" drawer (BPA-118 checkpoint 6). */
+export function LeadershipExport() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="dash-pill" onClick={() => setOpen(true)}>
+        Export
+      </button>
+      {open ? <ExportDrawer onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** The Filters button of the Leadership header, with the chips of what is picked (BPA-118 checkpoint 8). */
+export function LeadershipFilters() {
+  const [open, setOpen] = useState(false);
+  const { attrs } = useDashboardFilters();
+  const chips = [...attrs.facilityType.map((v) => `Facility Type: ${v}`), ...attrs.health.map((v) => `Project health: ${v}`)];
+  return (
+    <>
+      <button type="button" className="dash-pill" onClick={() => setOpen(true)}>
+        Filters
+      </button>
+      {chips.map((c) => (
+        <span key={c} className="dash-chip">
+          {c}
+        </span>
+      ))}
+      {open ? <FiltersDrawer onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

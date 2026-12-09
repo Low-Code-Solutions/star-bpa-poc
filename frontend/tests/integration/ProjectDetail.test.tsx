@@ -92,6 +92,14 @@ const LIVE = {
     actualHours: 42,
     workers: 3,
     dateToComplete: '2026-12-20',
+    ...(i === 1
+      ? {
+          crew: [
+            { badgeNo: 'E3001', name: 'Worker E3001', position: 'Fitter', estimatedHours: 40 },
+            { badgeNo: 'E3002', name: 'Worker E3002', position: 'Welder', estimatedHours: 48 },
+          ],
+        }
+      : {}),
   })),
   hoursByWeek: rows(3, (i) => ({
     week: `Week ${44 + i}`,
@@ -304,6 +312,42 @@ describe('BPA-131 Leadership project on one page', () => {
     }
   });
 
+  it('BPA_theProjectPageListsShowTheNewestFirst', async () => {
+    open('leadership', '/projects');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'View PRJ-139' }));
+
+    const first = async (name: string) => {
+      const section = await region(name);
+      return within(within(section).getAllByRole('row')[1]).getAllByRole('cell')[0].textContent;
+    };
+
+    expect(await first('Work Packs')).toBe('WP-000022'); // the highest number is the newest Work Pack
+    expect(await first('Weekly progress')).toBe('Week 47'); // the latest week
+    expect(await first('History')).toBe('Week 47');
+  });
+
+  it('BPA118_aWorkPackRowOpensItsCrew', async () => {
+    open('leadership', '/projects');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'View PRJ-139' }));
+    const section = await region('Work Packs');
+    // changed 8 Dec 2026 (newest first): WP-000001 is now on the last page, 17 to 22 of 22
+    await within(section).findByText('1–8 of 22');
+    await user.click(within(section).getByRole('button', { name: 'Next page' }));
+    await user.click(within(section).getByRole('button', { name: 'Next page' }));
+
+    await user.click(await within(section).findByRole('button', { name: 'Crew of WP-000001' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Crew of WP-000001' });
+    expect(within(dialog).getByText('Worker E3001')).toBeInTheDocument();
+    expect(within(dialog).getByText('Welder')).toBeInTheDocument();
+    expect(within(dialog).getByText('48')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Crew of WP-000001' })).not.toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Crew of WP-000002' })).not.toBeInTheDocument(); // nobody assigned: no crew to open
+  });
+
   it('BPA131_noFiltersOnDetail', async () => {
     open('leadership', '/');
     const user = userEvent.setup();
@@ -374,13 +418,14 @@ describe('BPA-131 Leadership project on one page', () => {
     expect(await within(section).findByText('1–8 of 22')).toBeInTheDocument();
     const table = within(section).getByRole('table', { name: 'Work Packs' });
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 8);
-    expect(within(table).getByText('WP-000008')).toBeInTheDocument();
-    expect(within(table).queryByText('WP-000009')).not.toBeInTheDocument();
+    // changed 8 Dec 2026 (newest first): the first page holds the eight highest numbers
+    expect(within(table).getByText('WP-000015')).toBeInTheDocument();
+    expect(within(table).queryByText('WP-000014')).not.toBeInTheDocument();
 
     await user.click(within(section).getByRole('button', { name: 'Next page' }));
 
     expect(within(section).getByText('9–16 of 22')).toBeInTheDocument();
-    expect(within(table).getByText('WP-000009')).toBeInTheDocument();
+    expect(within(table).getByText('WP-000014')).toBeInTheDocument();
   });
 
   it('BPA131_projectWithoutLiveData', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { showDate } from '@/utils/dates';
 import { useDashboardFilters } from '../DashboardFilters';
-import { LeadershipNotifications, QuickPicks, StageSegment, useIsLeadership } from './LeadershipControls';
+import { LeadershipExport, LeadershipFilters, QuickPicks, StageSegment, useIsLeadership } from './LeadershipControls';
 
 const DAY = 86_400_000;
 const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
@@ -42,13 +42,13 @@ export function DashboardControls() {
               <QuickPicks />
             ) : (
               <div className="dash-pop__quick">
-                <button type="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(from, -7), shift(to, -7))}>
                   Previous week
                 </button>
-                <button type="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(from, 7), shift(to, 7))}>
                   Next week
                 </button>
-                <button type="button" onClick={() => filters.setRange(shift(to, -27), to)}>
+                <button type="button" className="button" onClick={() => filters.setRange(shift(to, -27), to)}>
                   Last 4 weeks
                 </button>
               </div>
@@ -73,17 +73,18 @@ export function DashboardControls() {
               </label>
             ))}
             <div className="dash-pop__quick">
-              <button type="button" onClick={() => filters.setProjects(null)}>
+              <button type="button" className="button" onClick={() => filters.setProjects(null)}>
                 Select all
               </button>
-              <button type="button" onClick={() => filters.setProjects([])}>
+              <button type="button" className="button" onClick={() => filters.setProjects([])}>
                 Clear
               </button>
             </div>
           </div>
         ) : null}
       </div>
-      {leadership ? <LeadershipNotifications /> : null}
+      {leadership ? <LeadershipFilters /> : null}
+      {leadership ? <LeadershipExport /> : null}
     </div>
   );
 }

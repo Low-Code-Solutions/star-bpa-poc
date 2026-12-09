@@ -18,6 +18,7 @@ import com.lcs.star.bpa.api.generated.model.DashboardWorkPackHours;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkPackHoursRowsInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkProgress;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkTasksPendingInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkTaskRowsInner;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -63,7 +64,7 @@ public class DashboardService {
      * own process_instance_key. A task of an instance with no saved Work Pack has no project and is counted for nobody. If Camunda cannot be asked the cards are left out and the
      * rest of the read is still answered (nothing is faked).
      */
-    private List<DashboardRoleCard> camundaCards(List<String> projects) {
+    private List<DashboardRoleCard> camundaCards(List<String> projects, List<DashboardRepository.TaskRow> rows) {
         List<DashboardRoleCard> cards = new ArrayList<>();
         if (projects.isEmpty()) {
             return cards;
@@ -72,11 +73,16 @@ public class DashboardService {
             List<CamundaTaskClient.UserTask> open = camunda.searchOpenAnyGroup(EPIC1).stream()
                     .filter(t -> "UserTask_ConfirmWorkPack".equals(t.elementId()) || "UserTask_SignOffRelease".equals(t.elementId()))
                     .filter(t -> t.processInstanceKey() != null && t.processInstanceKey().matches("\\d+")).toList(); // a task with no key is skipped, not a failure (QA M1)
-            Set<Long> mine = repository.workPackInstancesInScope(open.stream().map(t -> Long.parseLong(t.processInstanceKey())).distinct().toList(), projects);
+            Map<Long, String[]> mineByKey = repository.workPacksOfInstances(open.stream().map(t -> Long.parseLong(t.processInstanceKey())).distinct().toList(), projects);
+            Set<Long> mine = mineByKey.keySet();
             for (String[] def : new String[][] {{"UserTask_ConfirmWorkPack", "time-method-analyst", "Confirm Work Pack"}, {"UserTask_SignOffRelease", "project-engineer", "Sign off release"}}) {
                 List<CamundaTaskClient.UserTask> tasks = open.stream().filter(t -> def[0].equals(t.elementId()) && mine.contains(Long.parseLong(t.processInstanceKey()))).toList();
                 Instant oldest = tasks.stream().map(CamundaTaskClient.UserTask::creationDate).filter(java.util.Objects::nonNull).map(d -> d.toInstant()).min(Instant::compareTo).orElse(null);
                 card(cards, def[1], def[2], DashboardRoleCard.UnitEnum.WORK_PACKS, new DashboardRepository.Wait(tasks.size(), oldest));
+                for (CamundaTaskClient.UserTask t : tasks) {
+                    String[] wp = mineByKey.get(Long.parseLong(t.processInstanceKey()));
+                    rows.add(new DashboardRepository.TaskRow(wp[1], def[1], def[2], wp[0], t.creationDate() == null ? null : t.creationDate().toInstant()));
+                }
             }
         } catch (RuntimeException e) {
             LOG.warn("Dashboard: the open-task cards were left out, Camunda could not be asked: {}", e.toString());
@@ -104,8 +110,9 @@ public class DashboardService {
         card(inProgress, "ppc-team", "Final approval of hours", DashboardRoleCard.UnitEnum.TIME_SHEETS, sheets.get("Ppc"));
         card(inProgress, "project-manager", "Approve the week's progress", DashboardRoleCard.UnitEnum.WEEKS, weeks);
 
+        List<DashboardRepository.TaskRow> camundaRows = new ArrayList<>();
         List<DashboardStatusColumn> statuses = List.of(
-                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), camundaCards(projects)),
+                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), camundaCards(projects, camundaRows)),
                 column(DashboardStatusColumn.StatusEnum.RELEASED, counts.getOrDefault("Released", 0), released),
                 column(DashboardStatusColumn.StatusEnum.IN_PROGRESS, counts.getOrDefault("In Progress", 0), inProgress));
 
@@ -114,6 +121,7 @@ public class DashboardService {
         work.setReadiness(readiness(projects));
         work.setSignals(signals(r));
         work.setOpenTasks(openTasks(r));
+        work.setTaskRows(taskRows(r, camundaRows));
         return work;
     }
 
@@ -153,6 +161,27 @@ public class DashboardService {
             cbs.add(new DashboardWorkSignalsCbsInner(c.code(), c.budget(), c.actual(), c.earned()));
         }
         return new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+    }
+
+    /** BPA-118 review fix: one row for each open task, the database ones and the two Camunda cards, oldest first; the wait is hours from the same start the cards use. */
+    private List<DashboardWorkTaskRowsInner> taskRows(DashboardRange.Resolved r, List<DashboardRepository.TaskRow> camundaRows) {
+        List<DashboardRepository.TaskRow> all = new ArrayList<>(camundaRows);
+        if (!r.projects().isEmpty()) {
+            all.addAll(repository.taskRows(r.projects(), r.from(), r.to()));
+        }
+        all.sort(java.util.Comparator.comparing(DashboardRepository.TaskRow::entered, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+        List<DashboardWorkTaskRowsInner> out = new ArrayList<>();
+        for (DashboardRepository.TaskRow t : all) {
+            DashboardWorkTaskRowsInner row = new DashboardWorkTaskRowsInner(t.project(), t.group(), t.task());
+            if (t.workpack() != null) {
+                row.setWorkpackNumber(t.workpack());
+            }
+            if (t.entered() != null) {
+                row.setWaitHours(hoursSince(t.entered()));
+            }
+            out.add(row);
+        }
+        return out;
     }
 
     private List<DashboardWorkOpenTasksInner> openTasks(DashboardRange.Resolved r) {

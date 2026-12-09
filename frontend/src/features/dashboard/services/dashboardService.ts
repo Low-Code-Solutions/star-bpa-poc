@@ -1,4 +1,5 @@
 import type { Api } from '@/services/apiClient';
+import { ReadRefused } from '@/components/common/StateView';
 import type { Notification } from '@/types/api';
 import type {
   DashboardManHours,
@@ -19,7 +20,10 @@ import type {
 async function readApi<T>(call: () => Promise<{ data?: T; response: Response }>, what: string): Promise<T> {
   const { data, response } = await call();
   if (!response.ok || !data) {
-    throw new Error(`${what} could not be read (${response.status})`);
+    // A 4xx is an answer (no project of this user, a refused date): the section shows "not enough data", not the red error.
+    throw response.status >= 400 && response.status < 500
+      ? new ReadRefused(response.status, what)
+      : new Error(`${what} could not be read (${response.status})`);
   }
   return data;
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@tests/test-utils';
 import userEvent from '@testing-library/user-event';
-import { EmptyState, ErrorState, LoadingState, QueryState } from './StateView';
+import { EmptyState, ErrorState, LoadingState, QueryState, QueryStatus, ReadRefused } from './StateView';
 
 // BPA-137: the three states of docs/ui-prototype/90, 91 and 92, and the rule that an error wins over any data a query still holds.
 describe('StateView', () => {
@@ -111,5 +111,29 @@ describe('StateView', () => {
       </QueryState>,
     );
     expect(screen.getByText('row')).toBeInTheDocument();
+  });
+
+  it('BPA_aRefusedReadShowsNotEnoughDataNotTheRedError', () => {
+    // The service answered 403: it did not fail, so no red "We couldn’t load your data" and no "did not answer".
+    render(
+      <QueryStatus
+        query={{
+          data: undefined,
+          isError: true,
+          isFetching: false,
+          refetch: vi.fn(),
+          error: new ReadRefused(403, 'The work figures'),
+        }}
+      />,
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Not enough data to show these records')).toBeInTheDocument();
+  });
+
+  it('BPA_aServiceFailureKeepsTheRedError', () => {
+    render(
+      <QueryStatus query={{ data: undefined, isError: true, isFetching: false, refetch: vi.fn(), error: new Error('boom') }} />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load your data.');
   });
 });

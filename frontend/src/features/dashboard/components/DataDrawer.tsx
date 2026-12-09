@@ -39,7 +39,7 @@ export function DataDrawer({ kicker, data, onClose }: { kicker: string; data: Dr
           <span className="data-drawer__kicker">{kicker}</span>
           <h2>{data.title}</h2>
         </div>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="button" onClick={onClose}>
           Close
         </button>
       </div>
@@ -79,11 +79,11 @@ export function DataDrawer({ kicker, data, onClose }: { kicker: string; data: Dr
           {rows.length === 0 ? <p className="section-panel__sub">No rows match.</p> : null}
           {pages > 1 ? (
             <div className="data-drawer__pager">
-              <button type="button" disabled={at === 0} onClick={() => setPage(at - 1)}>
+              <button type="button" className="button" disabled={at === 0} onClick={() => setPage(at - 1)}>
                 Previous page
               </button>
               <span>{`Page ${at + 1} of ${pages}`}</span>
-              <button type="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
+              <button type="button" className="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
                 Next page
               </button>
             </div>

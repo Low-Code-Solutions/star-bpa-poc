@@ -140,6 +140,15 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
     expect(within(table).getByText('WP-000003')).toBeInTheDocument();
   });
 
+  it('BPA_theWorkPackTableShowsTheNewestWorkPackFirst', async () => {
+    open('ppc-team', '/man-hours');
+
+    const table = await within(await region('Work Pack hours')).findByRole('table', { name: 'Man-hours' });
+
+    const first = within(table).getAllByRole('row')[1];
+    expect(within(first).getAllByRole('cell')[0].textContent).toBe('WP-000003'); // the read sends WP-000002 first
+  });
+
   it('BPA136_manpowerPage', async () => {
     open('production-planner', '/manpower');
 

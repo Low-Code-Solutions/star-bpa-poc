@@ -77,7 +77,19 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
 }
 
 /** What a read needs for the states: the fields every TanStack query result has (a plain, an infinite or a placeholder query). */
-type Read<T> = { data: T | undefined; isError: boolean; isFetching: boolean; refetch: () => unknown };
+type Read<T> = { data: T | undefined; isError: boolean; isFetching: boolean; refetch: () => unknown; error?: unknown };
+
+/** A read the service answered with a 4xx (no project of this user, a date it refuses): an answer, not an outage, so it never shows the red "did not answer" error. */
+export class ReadRefused extends Error {
+  constructor(
+    readonly status: number,
+    what: string,
+  ) {
+    super(`${what} could not be read (${status})`);
+  }
+}
+
+const isRefused = (error: unknown) => error instanceof ReadRefused;
 
 /** The state a read is in: an error wins over any data the query still holds (never old figures under an error). `isFailed` is for reads that report a failure as a value (null). */
 function stateOf<T>(query: Read<T>, isFailed?: (data: T) => boolean): 'loading' | 'error' | 'ready' {
@@ -95,7 +107,15 @@ export function QueryStatus<T>({ query, isFailed, cards }: { query: Read<T>; isF
   if (state === 'loading') {
     return <LoadingState cards={cards} />;
   }
-  return state === 'error' ? <ErrorState onRetry={() => void query.refetch()} /> : null;
+  if (state !== 'error') return null;
+  return isRefused(query.error) ? (
+    <EmptyState
+      title="Not enough data to show these records"
+      text="There is nothing you may see for these projects and dates. Check that projects are assigned to you, or widen the dates."
+    />
+  ) : (
+    <ErrorState onRetry={() => void query.refetch()} />
+  );
 }
 
 /** The one place that decides what a read shows: error, then loading, then empty, then the data. */

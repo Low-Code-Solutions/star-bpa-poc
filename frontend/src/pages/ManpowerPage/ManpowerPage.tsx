@@ -2,6 +2,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
 import { ManpowerSection } from '@/features/dashboard/components/DashboardSections';
+import { LeadershipManpower } from '@/features/dashboard/components/LeadershipSections';
+import { isLeadership } from '@/features/navigation/navigation';
 import { WorkersTable } from '@/features/dashboard/components/WorkersTable';
 import { useDashboardWorkers } from '@/features/dashboard/hooks/useDashboardReads';
 import { personaGroup } from '@/features/dashboard/sections';
@@ -27,7 +29,8 @@ export function ManpowerPage() {
       />
       <div className="dashboard-sections">
         {/* BPA-146: the page header already says "Manpower" and its sub-line, so the section draws no second heading */}
-        <ManpowerSection headless />
+        {/* BPA-118 review fix: leadership sees the same Manpower widget as on its Dashboard (views, Required vs Available) */}
+        {me && isLeadership(me.groups) ? <LeadershipManpower headless /> : <ManpowerSection headless />}
       </div>
       <WorkersTable />
     </>

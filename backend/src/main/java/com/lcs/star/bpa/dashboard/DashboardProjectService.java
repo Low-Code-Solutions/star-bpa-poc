@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 /**
  * The two project reads of BPA-143, built under BPA-118 checkpoint 2 (decision of the Build Lead, 7 Dec 2026, reversing the 3 Dec decision that they stay on WireMock). The figures are the
  * dashboard reads' own, for one project: the estimate and the stored earned hours at the last Locked week, the plan up to that week, and the approved hours up to its end; nothing is recomputed
- * here. The nine sections of the page are checkpoint 7. ASSUMPTIONS: the week number is the ISO week of the Thursday (plan question 5); the page's totals need a Locked week, stored earned hours and
+ * here. The nine lists of the page are filled for a live project (checkpoint 7, {@link DashboardProjectPage}). ASSUMPTIONS: the week number is the ISO week of the Thursday (plan question 5); the page's totals need a Locked week, stored earned hours and
  * a plan; a project is live when a Work Pack is In Progress; the first activity by reference gives the Facility Type and the CRPO No.
  */
 @Service
@@ -31,12 +31,14 @@ public class DashboardProjectService {
 
     private final DashboardRepository repository;
     private final ProjectScope projectScope;
+    private final DashboardProjectPage pageLists;
     private final Clock clock;
     private final ZoneId businessZone;
 
-    DashboardProjectService(DashboardRepository repository, ProjectScope projectScope, Clock clock, ZoneId businessZone) {
+    DashboardProjectService(DashboardRepository repository, ProjectScope projectScope, DashboardProjectPage pageLists, Clock clock, ZoneId businessZone) {
         this.repository = repository;
         this.projectScope = projectScope;
+        this.pageLists = pageLists;
         this.clock = clock;
         this.businessZone = businessZone;
     }
@@ -99,7 +101,7 @@ public class DashboardProjectService {
         DashboardProject page = new DashboardProject(projectRef, i.name(), i.stage(), i.health(), live);
         page.setFacilityType(i.facilityType());
         page.setCrpoNo(i.crpoNo());
-        // the generated model starts every list empty and would send "[]"; the contract says absent until checkpoint 7 builds them
+        // the generated model starts every list empty and would send "[]"; the contract says absent while the project is not live (checkpoint 7 fills them for a live one)
         page.setFacilities(null);
         page.setActivities(null);
         page.setWorkpacks(null);
@@ -111,6 +113,7 @@ public class DashboardProjectService {
         page.setHistory(null);
         if (live) {
             Figures f = figures(projectRef);
+            pageLists.fill(page, projectRef, f.week(), f.estimated()); // BPA-118 checkpoint 7: the nine lists of a live project
             if (f.earned() != null && f.plan() != null && f.earnedPct() != null) {
                 int week = f.week().get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
                 page.setTotals(new DashboardProjectAllOfTotals(f.estimated(), f.workpacks(), f.earned(), f.earnedPct(), week, f.plan(), f.delta(), f.actual(), week));

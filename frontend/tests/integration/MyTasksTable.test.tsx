@@ -80,6 +80,19 @@ describe('BPA-146 the My tasks page', () => {
     ]);
   });
 
+  it('BPA_newestTaskComesFirstInMyTasks', async () => {
+    open('supervisor', [
+      { ...task(1, 'Book hours', 'UserTask_BookHours', 'WP-000001'), creationDate: '2026-11-10T06:00:00Z' },
+      { ...task(2, 'Book hours', 'UserTask_BookHours', 'WP-000003'), creationDate: '2026-11-18T06:00:00Z' },
+      { ...task(3, 'Book hours', 'UserTask_BookHours', 'WP-000002'), creationDate: '2026-11-14T06:00:00Z' },
+    ]);
+    const table = await screen.findByRole('table', { name: 'My tasks' });
+
+    const rows = within(table).getAllByRole('row').slice(1);
+
+    expect(rows.map((r) => within(r).getAllByRole('cell')[1].textContent)).toEqual(['WP-000003', 'WP-000002', 'WP-000001']);
+  });
+
   it('BPA146_aTaskWithNoWorkPackShowsADash', async () => {
     open('supervisor', [task(1, 'Book hours', 'UserTask_BookHours', null)]);
     const table = await screen.findByRole('table', { name: 'My tasks' });

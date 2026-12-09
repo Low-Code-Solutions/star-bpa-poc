@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { KpiTile } from '@/components/common/KpiTile';
 import { ListTable } from '@/components/common/ListTable';
@@ -7,6 +8,7 @@ import { EmptyState, QueryStatus } from '@/components/common/StateView';
 import { useSectionMenu, useScrollSpy, type MenuSection } from '@/features/navigation/SectionMenu';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useDashboardProject } from '../hooks/useDashboardReads';
+import { DataDrawer } from './DataDrawer';
 import { ProjectSection } from './ProjectSection';
 
 const NO_LIVE_DATA = 'No POC activity · only In Progress projects have live data';
@@ -38,6 +40,7 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n} h`;
 export function ProjectDetail({ projectRef }: { projectRef: string }) {
   const read = useDashboardProject(projectRef);
   const project = read.data ?? undefined;
+  const [crewOf, setCrewOf] = useState<string | null>(null); // BPA-118 checkpoint 7: the Work Pack whose crew is open
   useTrail([{ label: 'Projects', to: '/projects' }, { label: project?.name ?? projectRef }]);
   const live = Boolean(project?.live);
   // BPA-118 checkpoint 2: the nine sections are built in checkpoint 7; until then a live project has identity and totals only, and no empty table is drawn
@@ -143,19 +146,32 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="Work Packs"
             icon="wp"
             columns={['Work Pack', 'Activity', 'Status', 'Estimated', 'Earned', 'Actual', 'Workers', 'Date to complete']}
-            rows={(project.workpacks ?? []).map((w) => ({
-              key: w.workpackNumber,
-              cells: [
-                w.workpackNumber,
-                w.activity,
-                w.status,
-                h(w.estimatedHours),
-                h(w.earnedHours),
-                h(w.actualHours),
-                w.workers,
-                w.dateToComplete,
-              ],
-            }))}
+            rows={[...(project.workpacks ?? [])]
+              .sort((a, b) => b.workpackNumber.localeCompare(a.workpackNumber))
+              .map((w) => ({
+                key: w.workpackNumber,
+                cells: [
+                  w.workpackNumber,
+                  w.activity,
+                  w.status,
+                  h(w.estimatedHours),
+                  h(w.earnedHours),
+                  h(w.actualHours),
+                  w.crew && w.crew.length > 0 ? (
+                    <button
+                      type="button"
+                      className="link-button"
+                      aria-label={`Crew of ${w.workpackNumber}`}
+                      onClick={() => setCrewOf(w.workpackNumber)}
+                    >
+                      {w.workers}
+                    </button>
+                  ) : (
+                    w.workers
+                  ),
+                  w.dateToComplete,
+                ],
+              }))}
           />
           <ProjectSection
             id="pd-production-time-sheet"
@@ -171,7 +187,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
               'Approved',
               'Total',
             ]}
-            rows={(project.hoursByWeek ?? []).map((r) => ({
+            rows={[...(project.hoursByWeek ?? [])].reverse().map((r) => ({
               key: r.week,
               cells: [
                 r.week,
@@ -245,7 +261,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="Weekly progress"
             icon="chart"
             columns={['Week', 'Cut-off', 'Earned %', 'Plan %', 'Earned (cumulative)', 'Actual in week', 'Status']}
-            rows={(project.weeklyProgress ?? []).map((w) => ({
+            rows={[...(project.weeklyProgress ?? [])].reverse().map((w) => ({
               key: w.week,
               cells: [w.week, w.cutOff, `${w.earnedPct}%`, `${w.planPct}%`, h(w.earnedCumulative), h(w.actualInWeek), w.status],
             }))}
@@ -273,9 +289,24 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
             title="History"
             icon="clock"
             columns={['Week', 'Event']}
-            rows={(project.history ?? []).map((e, i) => ({ key: `${e.week}-${i}`, cells: [e.week, e.event] }))}
+            rows={[...(project.history ?? [])].reverse().map((e, i) => ({ key: `${e.week}-${i}`, cells: [e.week, e.event] }))}
           />
         </div>
+      ) : null}
+      {crewOf && project ? (
+        <DataDrawer
+          kicker="Work Pack"
+          data={{
+            title: `Crew of ${crewOf}`,
+            rule: 'The Workers assigned to this Work Pack, with their estimated hours.',
+            head: ['Badge No', 'Name', 'Position', 'Estimated h'],
+            rows:
+              (project.workpacks ?? [])
+                .find((w) => w.workpackNumber === crewOf)
+                ?.crew?.map((c) => [c.badgeNo, c.name, c.position, String(c.estimatedHours)]) ?? [],
+          }}
+          onClose={() => setCrewOf(null)}
+        />
       ) : null}
     </>
   );
