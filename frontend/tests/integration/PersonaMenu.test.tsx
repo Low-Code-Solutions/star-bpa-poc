@@ -10,6 +10,29 @@ import { sectionsFor } from '@/features/dashboard/sections';
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+/** A Work Pack detail, so the page renders (a stub that answers [] crashes it and the assertions pass on an empty page). */
+const SUMMARY = {
+  workpackNumber: 'WP-000001',
+  activityRef: 'A-2201',
+  drawingRef: 'DWG-118',
+  departmentRef: 'Fabrication',
+  projectRef: 'PRJ-139',
+  status: 'Released',
+  assignmentState: 'Assigned',
+  plannedStartDate: null,
+  plannedEndDate: null,
+  approvedPct: null,
+  approvedWeekEnding: null,
+  earnedManhours: null,
+};
+const DETAIL = {
+  summary: SUMMARY,
+  overview: { completionDate: '2026-12-31', phases: [{ phase: 'Cutting', manhours: 80 }], materials: [] },
+  workers: [],
+  hours: { lines: [], totalHours: 0 },
+  progress: [],
+};
+
 const COMMON = ['Dashboard', 'My tasks', 'Messages'];
 /** The expected sidebar of each persona, in order. */
 const MENU_OF: Record<string, string[]> = {
@@ -69,6 +92,7 @@ function open(group: string, path: string) {
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects') return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
+      if (p === '/api/v1/workpacks/WP-000001') return json(200, DETAIL);
       if (p === '/api/v1/me/dashboard/work')
         return json(200, { from: '2026-11-13', to: '2026-11-19', statuses: [], tasksPending: [] });
       return json(200, []);
@@ -136,4 +160,22 @@ describe('BPA-145 the eleven personas', () => {
       expect(screen.queryByRole('heading', { name: DENIED })).not.toBeInTheDocument();
     },
   );
+
+  // QA of BPA-145: the trail of a Work Pack detail must not link to the Work Packs list for a persona whose menu hides it (the link would land on the access-denied page).
+  it.each(['supervisor', 'timekeeper', 'production-supervisor', 'cost-controller'])(
+    'BPA145_theWorkPackTrailHasNoDeadLinkToTheList_%s',
+    async (group) => {
+      open(group, '/workpacks/WP-000001');
+      const trail = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+      await waitFor(() => expect(within(trail).getByText('Work Packs')).toBeInTheDocument());
+      expect(within(trail).queryByRole('link', { name: 'Work Packs' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Back to Work Packs' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('BPA145_theWorkPackTrailLinksToTheListForAPersonaThatHasWorkPacks', async () => {
+    open('production-planner', '/workpacks/WP-000001');
+    const trail = await screen.findByRole('navigation', { name: 'Breadcrumb' });
+    expect(await within(trail).findByRole('link', { name: 'Work Packs' })).toHaveAttribute('href', '/workpacks');
+  });
 });

@@ -32,7 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * reads of the eleven non-leadership personas. The table is written out here on purpose (not read from SecurityConfig), so the test fails when the rule and the intent differ. "Allowed" means
  * the group rule lets the call in (any answer but 401 or 403: a 404 for an id that does not exist is still allowed). ASSUMPTION until Khitaba confirms: the persona lists (the U-D87 table is not in
  * the repo, Q19). Leadership is not part of the table (BPA-118 owns it); {@link #BPA145_leadershipIsUnchanged} fixes its cells as they are on main.
- * Row {@code digital-timesheets} for production-team is the Book hours task screen's read (plan M2, decision D1); today only the Supervisor may list time sheets (SecurityConfig, BPA-15).
+ * Row {@code digital-timesheets} for production-team is the Book hours task screen's read (plan M2, decision D1); before BPA-145 only the Supervisor could list time sheets (SecurityConfig, BPA-15); the Production Team now reads it too (decision D1).
  */
 @Tag("integration")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

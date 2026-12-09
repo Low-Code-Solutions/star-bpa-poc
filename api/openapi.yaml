@@ -152,6 +152,7 @@ paths:
     get:
       tags: [me]
       operationId: getMe
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager, leadership]
       summary: The logged-in user and their Camunda groups
       description: Source S5, S6, BPA-43.
       responses:
@@ -167,6 +168,7 @@ paths:
     get:
       tags: [business-date]
       operationId: getBusinessDate
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager, leadership]
       summary: The business date the server uses now
       description: |
         Today's date in the business zone (Asia/Riyadh, from `app.business-zone`), read from the server's injected clock, the same clock the
@@ -245,6 +247,7 @@ paths:
     get:
       tags: [workpacks]
       operationId: listWorkPacks
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: List the Work Packs, with filters (read only)
       description: |
         The Work Packs list of the portal (BPA-72; E2-22): every Work Pack, newest number first, read only. Any logged-in user may read it (all
@@ -313,6 +316,7 @@ paths:
     get:
       tags: [tasks]
       operationId: listTasks
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The logged-in user's open tasks
       description: |
         Open user tasks whose candidate groups include one of the user's groups (09 S14, S6; BPA-26 "The task list shows
@@ -336,6 +340,7 @@ paths:
     get:
       tags: [tasks]
       operationId: getTask
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: One task with its variables
       description: |
         The task, its Work Pack number and its allow-listed variables (BPA-26 "I can open one of my tasks"). After a save
@@ -477,6 +482,7 @@ paths:
     get:
       tags: [reference]
       operationId: listActivities
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Project activities, with their project, Job Code and WBS
       description: |
         Option list and read-only context panel of the Create Work Pack screen (BPA-6 "Context panel shows the activity
@@ -499,6 +505,7 @@ paths:
     get:
       tags: [reference]
       operationId: listDrawings
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Drawings
       description: |
         Option list of the Create Work Pack screen (BPA-6; 09 S20). Seeded POC master data; real SOR D365 F&O Document
@@ -520,6 +527,7 @@ paths:
     get:
       tags: [reference]
       operationId: listMaterials
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Materials
       description: |
         Option list of the Create and Confirm Work Pack screens (BPA-6, BPA-23; 09 S20). Seeded POC master data; real SOR
@@ -541,6 +549,7 @@ paths:
     get:
       tags: [reference]
       operationId: listDepartments
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: Departments
       description: |
         Option list of the Create Work Pack screen (BPA-6; 09 S20). Seeded POC master data; real SOR D365 F&O (D18). Open
@@ -564,6 +573,7 @@ paths:
     get:
       tags: [look-ahead]
       operationId: getLookAhead
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The Look-Ahead PPC plan dates for a Work Pack's drawing
       description: |
         Read-only PPC Plan-Dates on the Schedule Work Pack screen (BPA-11; D48; 09 S20). Matching key: Design Dwgs = the
@@ -591,6 +601,7 @@ paths:
     get:
       tags: [workpacks]
       operationId: getWorkPack
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The Work Pack detail (read only), with summary, overview, workers, hours and progress
       description: |
         The case view of one Work Pack (BPA-73; E2-23), read only, for every logged-in user (all eleven groups; Jira decision 12 Nov 2026). Since BPA-79 it is limited to the user's projects: a Work Pack of a project the session user has no `user_project` row for answers **403** (BPA-77's text, the same for every project it does not have), and a number that does not exist is still 404.
@@ -627,6 +638,7 @@ paths:
     get:
       tags: [workpacks]
       operationId: getWorkPackHistory
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The history of a Work Pack (audit log of the Work Pack and its records, and drawing notices), newest first
       description: |
         The History tab of the Work Pack detail (BPA-73). Read only, every logged-in user, limited to the user's projects since BPA-79 (403 for a Work Pack of another project, 404 for a number that does not exist). Items are `audit_log` rows of the Work Pack and of its child
@@ -675,6 +687,7 @@ paths:
     get:
       tags: [workpacks]
       operationId: listWorkPackOpenTasks
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The open user tasks on a Work Pack, from every group (read only; no task data)
       description: |
         The "Open tasks" side panel of the Work Pack detail (BPA-73 scenario 7). Every open user task on this Work Pack, **whatever its group**, with its name, its
@@ -711,6 +724,7 @@ paths:
     get:
       tags: [hour-journal-headers]
       operationId: listHourJournalHeaders
+      x-groups: [ppc-team, time-method-analyst]
       summary: The Project Hour Journal Header of a Work Pack
       description: |
         Returns the Work Pack's Header: exactly one once the Work Pack is saved (BPA-7, D22). Groups `ppc-team` and
@@ -738,6 +752,7 @@ paths:
     get:
       tags: [hour-journal-lines]
       operationId: listHourJournalLines
+      x-groups: [ppc-team, supervisor]
       summary: The Project Hour Journal Lines of a Work Pack
       description: |
         One Line per assigned Worker (BPA-14, D39); rejected rows get no Line. Groups `ppc-team` and `supervisor` only
@@ -767,6 +782,7 @@ paths:
     get:
       tags: [prints]
       operationId: getWorkPackPrint
+      x-groups: [time-method-analyst, production-planner, production-team]
       summary: The Workpack print as a PDF
       description: |
         The stored print, served inline for the browser's PDF viewer (BPA-10 "The print is served inline", 09 S4).
@@ -819,6 +835,7 @@ paths:
     get:
       tags: [prints]
       operationId: listWorkPackPrints
+      x-groups: [time-method-analyst, production-planner, production-team]
       summary: The Work Packs that have a Workpack print
       description: |
         The list behind the portal's "Workpack prints" section on the home page, newest print first (BPA-10; the portal has no task
@@ -894,6 +911,7 @@ paths:
     get:
       tags: [assignment-files]
       operationId: downloadAssignmentTemplate
+      x-groups: [production-team]
       summary: The official Worker assignment template
       description: |
         The template the Production Team fills in and uploads, for the portal's "Download template" (BPA-12; 09 S18, ADR 0009):
@@ -933,6 +951,7 @@ paths:
     get:
       tags: [assignment-files]
       operationId: getAssignmentFileResult
+      x-groups: [production-team]
       summary: The result of an uploaded assignment file
       description: |
         The same rows as the upload response, with their current outcomes, for download (BPA-12 "Upload is recorded";
@@ -1110,6 +1129,7 @@ paths:
     get:
       tags: [completion-reports]
       operationId: getCompletionReportResult
+      x-groups: [ppc-team]
       summary: The result of an uploaded completion report
       description: BPA-59. The same result the upload answered with. Group ppc-team.
       responses:
@@ -1136,6 +1156,7 @@ paths:
     get:
       tags: [timesheet-files]
       operationId: downloadTimesheetTemplate
+      x-groups: [supervisor, production-team]
       summary: The official time sheet upload template
       description: |
         The template for the portal's "Download template" (BPA-52; comment 10488): sheet "Timesheet" with the columns Workpack
@@ -1172,6 +1193,7 @@ paths:
     get:
       tags: [timesheet-files]
       operationId: getTimesheetFileResult
+      x-groups: [supervisor, production-team]
       summary: The result of an uploaded time sheet
       description: |
         Every row with its values as uploaded and its outcome (BPA-52 "The result can be downloaded"). JSON for the screen; CSV
@@ -1213,10 +1235,11 @@ paths:
     get:
       tags: [timesheets]
       operationId: listDigitalTimesheets
+      x-groups: [supervisor, production-team]
       summary: The Digital Time sheets of a Work Pack
       description: |
-        One time sheet per assigned Worker (BPA-15 "Supervisor finds the time sheets of a Work Pack"). Group `supervisor`
-        only (BPA-15, ASSUMPTION in the story). Source: BPA-15.
+        One time sheet per assigned Worker (BPA-15 "Supervisor finds the time sheets of a Work Pack"). Groups `supervisor` and, since
+        BPA-145 (Build Lead, 9 Dec 2026, without the Product Owner's approval), `production-team` (its Book hours screen lists them). Source: BPA-15.
       parameters:
         - $ref: '#/components/parameters/WorkpackNumberQuery'
       responses:
@@ -1307,6 +1330,7 @@ paths:
     get:
       tags: [timesheet-lines]
       operationId: listTimesheetLines
+      x-groups: [supervisor, production-team]
       summary: The hour lines of one Digital Time sheet, with what the Book hours grid needs
       description: |
         The Worker's lines on this Work Pack, the Work Pack's phases and the open week (BPA-50). Groups supervisor and
@@ -1522,6 +1546,7 @@ paths:
     get:
       tags: [progress-periods]
       operationId: getProgressWeekWorkpacks
+      x-groups: [ppc-team, project-manager]
       summary: One row per Work Pack of the week, for the completion % approval
       description: |
         BPA-60 (E2-10). The rows the Approve completion % screen shows for the week ending {weekEnding}: every In Progress Work Pack and any Work Pack
@@ -1565,6 +1590,7 @@ paths:
     get:
       tags: [progress-periods]
       operationId: getProgressWeekEarnedManhours
+      x-groups: [ppc-team, cost-controller, project-manager]
       summary: Each activity's progress % and Earned man-hours for the week
       description: |
         BPA-62 (E2-13). One row per activity that has a Released, In Progress or Completed Work Pack, as `calculate-earned-manhours` stored it in
@@ -1607,6 +1633,7 @@ paths:
     get:
       tags: [progress-periods]
       operationId: getProgressWeekCbsActuals
+      x-groups: [cost-controller, project-manager]
       summary: Actual man-hours by CBS against the Current Forecast for the week
       description: |
         BPA-64 (E2-14). One row per CBS that has approved man-hours up to the week ending {weekEnding} or a Current Forecast: the actual man-hours (cumulative
@@ -1715,6 +1742,7 @@ paths:
     get:
       tags: [fms-hours-exports]
       operationId: downloadFmsHoursExport
+      x-groups: [ppc-team]
       summary: Download a weekly FMS hours file
       description: |
         BPA-58 (E2-08). The .xlsx the weekly cut-off generated, in the FMS layout of templates/fms-hours-export-template.xlsx.
@@ -1756,6 +1784,7 @@ paths:
     get:
       tags: [timesheet-lines]
       operationId: getHoursSubmission
+      x-groups: [timekeeper, production-supervisor, ppc-team]
       summary: Read a submission of hours with its lines (the Timekeeper's screen)
       description: BPA-53 (the shape is an ASSUMPTION). Groups timekeeper, production-supervisor (BPA-56) and ppc-team (BPA-57).
       x-assumption: true
@@ -1846,6 +1875,7 @@ paths:
     get:
       tags: [notifications]
       operationId: listMyNotifications
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The logged-in user in-system notices (drawing revisions and hours reminders)
       description: |
         In-system notices for the session user only; no parameter selects another user (BPA-16 "A user sees only their own
@@ -2174,6 +2204,7 @@ paths:
     get:
       tags: [variance-alerts]
       operationId: listMyVarianceAlerts
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The logged-in user's in-system variance alerts
       description: |
         BPA-64 (E2-14), BPA-65 (E2-15). The in-system man-hour and cost alerts sent to the session user only, newest first; no parameter selects another user. The
@@ -2195,6 +2226,7 @@ paths:
     get:
       tags: [users]
       operationId: listPortalUsers
+      x-groups: [ppc-team]
       summary: The portal users, with their Camunda groups
       description: |
         BPA-76 (E2-D1, ADR 0005). Every `app_user` (the eleven personas; the technical user `bpa-service` is not one), by username, each with the Camunda groups it
@@ -2221,6 +2253,7 @@ paths:
     get:
       tags: [users]
       operationId: listProjects
+      x-groups: [ppc-team]
       summary: The projects that can be assigned to a user
       description: |
         BPA-76. The projects of `project_job_code` (D365 F&O Project Management, seeded copy), by project reference. Group `ppc-team` only (every method); BPA-77
@@ -2244,6 +2277,7 @@ paths:
     get:
       tags: [project-master-data]
       operationId: listMyProjects
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager, leadership]
       summary: The projects assigned to the logged-in user
       description: |
         BPA-77. The session user's `user_project` rows only (the PPC Team assigns them, BPA-76), by project reference; empty when the user has none. Any logged-in
@@ -2268,6 +2302,7 @@ paths:
     get:
       tags: [project-master-data]
       operationId: getProjectMasterData
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
       summary: The master data of one of the user's projects, in five tabs
       description: |
         BPA-77. Read-only seeded copies of the project's Activities, Cost structure, Drawings, Reserved materials and Cutting sheets, each tab with the system of
@@ -2300,6 +2335,7 @@ paths:
     get:
       tags: [users]
       operationId: listUserProjects
+      x-groups: [ppc-team]
       summary: The projects assigned to a user
       description: |
         BPA-76 (Jira: "project-engineer has 2 projects"). The rows of `user_project` of this user, by project reference; empty when the user has none. Group

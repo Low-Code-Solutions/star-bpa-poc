@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/common/Button';
 import { WorkPackChat } from '@/features/chat/components/WorkPackChat';
 import { AssignmentFilePanel } from '@/features/assignment-files/components/AssignmentFilePanel';
-import { isLeadership } from '@/features/navigation/navigation';
+import { canOpenModule, isLeadership } from '@/features/navigation/navigation';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAuth } from '@/context/AuthContext';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
@@ -78,7 +78,8 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
   // BPA-126: Dashboard › Work Packs › WP-… (from the list) or Dashboard › Work Packs › Schedule › WP-… (from the Schedule page, carried in the router state)
   const from = routeState?.from;
   useTrail([
-    { label: 'Work Packs', to: '/workpacks' },
+    // BPA-145: a persona whose menu hides Work Packs may open this detail (tasks, chat, the bell) but not the list, so its first crumb is plain text and has no back link
+    canOpenModule(groups, 'wps') ? { label: 'Work Packs', to: '/workpacks' } : { label: 'Work Packs' },
     ...(from === 'schedule' ? [{ label: 'Schedule', to: '/workpacks/schedule' }] : []),
     { label: workpackNumber },
   ]);
