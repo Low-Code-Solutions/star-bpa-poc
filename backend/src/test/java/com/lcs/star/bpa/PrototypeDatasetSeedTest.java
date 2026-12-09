@@ -148,7 +148,7 @@ class PrototypeDatasetSeedTest {
         Process probe = new ProcessBuilder("node", "--version").redirectErrorStream(true).start();
         assumeTrue(probe.waitFor(30, TimeUnit.SECONDS) && probe.exitValue() == 0, "node is not installed here");
 
-        Process check = new ProcessBuilder("node", script.getPath(), "--check").directory(new File("..")).redirectErrorStream(true).start();
+        Process check = new ProcessBuilder("node", script.getAbsolutePath(), "--check").directory(new File("..")).redirectErrorStream(true).start();
         String output = new String(check.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 
         assertThat(check.waitFor(120, TimeUnit.SECONDS)).isTrue();

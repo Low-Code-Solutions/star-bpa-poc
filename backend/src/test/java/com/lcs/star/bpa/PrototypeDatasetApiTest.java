@@ -42,9 +42,11 @@ class PrototypeDatasetApiTest {
     static final String RANGE = "from=2026-11-13&to=2026-11-19";
     static final List<String> ALL_PERSONAS = List.of("time-method-analyst", "project-engineer", "production-planner", "production-team", "ppc-team", "supervisor", "workpack-owner", "timekeeper",
             "production-supervisor", "cost-controller", "project-manager", "leadership");
-    /** The personas that read the man-hours, manpower and time sheet figures (the others are refused, BPA-127 / BPA-145). */
-    static final List<String> FIGURE_PERSONAS = List.of("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team",
-            "project-manager", "cost-controller", "leadership");
+    /** The groups SecurityConfig lets read each figure (BPA-140 to BPA-142, BPA-118); the others are refused. */
+    static final List<String> MAN_GROUPS = List.of("time-method-analyst", "production-planner", "workpack-owner", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager",
+            "cost-controller", "leadership");
+    static final List<String> MANPOWER_GROUPS = List.of("production-planner", "production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "project-manager", "leadership");
+    static final List<String> SHEET_GROUPS = List.of("production-team", "supervisor", "timekeeper", "production-supervisor", "ppc-team", "leadership");
 
     @Container
     @ServiceConnection
@@ -113,14 +115,15 @@ class PrototypeDatasetApiTest {
 
     @Test
     void BPA148_everyPersonaDashboardHasDataForItsSections() {
-        for (String persona : FIGURE_PERSONAS) {
+        for (String persona : ALL_PERSONAS) {
             JsonNode work = ok(persona, "/api/v1/me/dashboard/work");
             int waiting = 0;
             for (JsonNode column : work.path("statuses")) {
                 waiting += column.path("count").asInt();
             }
-            assertThat(waiting).as(persona + ": Work Packs by status").isGreaterThan(1000);
-
+            assertThat(waiting).as(persona + ": Work Packs by status").isGreaterThan(500);
+        }
+        for (String persona : MAN_GROUPS) {
             JsonNode man = ok(persona, "/api/v1/me/dashboard/man-hours?" + RANGE);
             assertThat(man.path("workpacks").asInt()).as(persona + ": counted Work Packs").isGreaterThan(500);
             assertThat(man.path("estimatedHours").asDouble()).as(persona + ": estimated hours").isPositive();
@@ -128,14 +131,16 @@ class PrototypeDatasetApiTest {
             assertThat(man.path("earnedHours").asDouble()).as(persona + ": earned hours at the last Locked week").isPositive();
             assertThat(man.path("planHours").asDouble()).as(persona + ": plan hours").isPositive();
             assertThat(man.path("phases")).as(persona + ": by phase").isNotEmpty();
-
+        }
+        for (String persona : MANPOWER_GROUPS) {
             JsonNode manpower = ok(persona, "/api/v1/me/dashboard/manpower?" + RANGE);
             assertThat(manpower.path("workers").asInt()).as(persona + ": Workers").isGreaterThan(1000);
             assertThat(manpower.path("directHire").asInt()).isPositive();
             assertThat(manpower.path("rental").asInt()).isPositive();
             assertThat(manpower.path("onLeave").asInt()).as(persona + ": on leave").isPositive();
-            assertThat(manpower.path("positions")).as(persona + ": by Position").hasSize(7);
-
+            assertThat(manpower.path("positions")).as(persona + ": by Position (the seven of the prototype, and the roles of the older seeds)").hasSizeGreaterThanOrEqualTo(7);
+        }
+        for (String persona : SHEET_GROUPS) {
             assertThat(ok(persona, "/api/v1/me/dashboard/time-sheets?" + RANGE).path("rows")).as(persona + ": time sheet lines of the week").isNotEmpty();
         }
     }

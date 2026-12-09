@@ -154,6 +154,7 @@ class PrototypeDatasetJourneyTest {
                    AND NOT EXISTS (SELECT 1 FROM bpa.hours_submission s WHERE s.workpack_id = w.id AND s.outcome IS NULL)
                    AND p.manhours - coalesce((SELECT sum(l.hours) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet x ON x.id = l.digital_timesheet_id
                                                WHERE x.workpack_id = w.id AND l.phase = p.phase AND l.status <> 'Rejected'), 0) >= 8
+                   AND NOT EXISTS (SELECT 1 FROM bpa.worker_leave v WHERE v.worker_id = t.worker_id AND DATE '2026-11-23' BETWEEN v.leave_from AND v.leave_to)
                    AND NOT EXISTS (SELECT 1 FROM bpa.digital_timesheet_line l WHERE l.digital_timesheet_id = t.id AND l.work_date = DATE '2026-11-23')
                    AND NOT EXISTS (SELECT 1 FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet x ON x.id = l.digital_timesheet_id WHERE x.worker_id = t.worker_id AND l.work_date = DATE '2026-11-23')
                  ORDER BY w.workpack_number, k.employee_ref LIMIT 1""");
