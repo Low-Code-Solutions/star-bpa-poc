@@ -4801,6 +4801,36 @@ components:
             fmsRowsNotRead:
               type: integer
               description: Rows of FMS completion reports whose outcome is not Read
+            retractions:
+              type: array
+              description: >-
+                BPA-148 (ASSUMPTION): the retraction requests with no decision yet, one row each, for Work Packs of the selected projects, by Work Pack number. previousPct is the Work Pack's
+                approved percentage of the week before (workpack_progress.previous_pct), reportedPct the percentage reported for the open week.
+              items:
+                type: object
+                required: [workpackNumber, projectRef]
+                properties:
+                  workpackNumber:
+                    type: string
+                  projectRef:
+                    type: string
+                  previousPct:
+                    type: number
+                  reportedPct:
+                    type: number
+            fmsRowsNotReadList:
+              type: array
+              description: 'BPA-148: the rows counted by fmsRowsNotRead, one row each: the Work Pack, its project and the outcome.'
+              items:
+                type: object
+                required: [workpackNumber, projectRef, outcome]
+                properties:
+                  workpackNumber:
+                    type: string
+                  projectRef:
+                    type: string
+                  outcome:
+                    type: string
             reopenedWeeks:
               type: array
               items:

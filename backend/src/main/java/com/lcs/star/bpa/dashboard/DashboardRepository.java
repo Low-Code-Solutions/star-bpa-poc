@@ -224,6 +224,26 @@ class DashboardRepository {
         return n == null ? 0 : n;
     }
 
+    record Retraction(String workpackNumber, String projectRef, java.math.BigDecimal previousPct, java.math.BigDecimal reportedPct) {
+    }
+
+    /** BPA-148: the retraction requests with no decision yet, one row each (the rows retractionsWaiting counts), by Work Pack number. */
+    List<Retraction> retractions(List<String> projects) {
+        return jdbc.query("SELECT w.workpack_number, b.project_ref, g.previous_pct, g.reported_pct FROM bpa.progress_retraction r JOIN bpa.workpack_progress g ON g.id = r.workpack_progress_id JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+                + "WHERE r.decision IS NULL AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
+                (rs, i) -> new Retraction(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getBigDecimal("previous_pct"), rs.getBigDecimal("reported_pct")));
+    }
+
+    record NotRead(String workpackNumber, String projectRef, String outcome) {
+    }
+
+    /** BPA-148: the rows fmsRowsNotRead counts, one row each. */
+    List<NotRead> fmsRowsNotReadList(List<String> projects) {
+        return jdbc.query("SELECT r.workpack_number, b.project_ref, r.outcome FROM bpa.completion_report_row r JOIN bpa.workpack w ON w.workpack_number = r.workpack_number" + SCOPE
+                + "WHERE r.outcome <> 'Read' AND b.project_ref IN (:projects) ORDER BY b.project_ref, r.workpack_number", params(projects),
+                (rs, i) -> new NotRead(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("outcome")));
+    }
+
     /** Rows of FMS completion reports whose outcome is not Read, for Work Packs of the projects (a row naming no Work Pack of theirs is not counted). */
     int fmsRowsNotRead(List<String> projects) {
         Integer n = jdbc.queryForObject("SELECT count(*) FROM bpa.completion_report_row r JOIN bpa.workpack w ON w.workpack_number = r.workpack_number" + SCOPE

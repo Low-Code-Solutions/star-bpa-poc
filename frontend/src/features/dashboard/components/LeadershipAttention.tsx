@@ -10,6 +10,7 @@ import {
   useDashboardWorkPackHours,
 } from '../hooks/useDashboardReads';
 import { needsAttention, type AttentionGroup, type AttentionInput, type AttentionItem } from '../reports/attention';
+import { isoWeek } from '../reports/progress';
 import { requiredVsAvailable } from '../reports/requiredVsAvailable';
 import { DataDrawer } from './DataDrawer';
 
@@ -56,6 +57,7 @@ export function useAttention() {
       sheets: sheets.data.rows ?? [],
       cbs: work.data.signals.cbs,
       gaps: (rva ?? []).map((r) => ({ position: r.position, gap: r.gap, gapLabel: r.gapLabel })),
+      lastWeek: work.data.progress?.lastWeekEnding ? isoWeek(work.data.progress.lastWeekEnding) : undefined,
       signals: work.data.signals,
     };
     return needsAttention(input);

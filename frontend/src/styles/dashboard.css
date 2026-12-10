@@ -1717,3 +1717,73 @@ button.donut-row {
   font-size: 18px;
   cursor: pointer;
 }
+
+/* BPA-148: the side panel as the prototype draws it: rule, search with its icon, a boxed table with a sticky header, "1–20 of N" and ‹ Previous / Next ›. */
+.data-drawer {
+  width: min(600px, 100vw);
+  padding: 22px 24px;
+  gap: 14px;
+}
+.data-drawer__head h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+.data-drawer__kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.data-drawer__rule {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475467;
+}
+.data-drawer__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  color: #475467;
+  flex: none;
+}
+.data-drawer__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+.data-drawer__table {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.data-drawer__none {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: #475467;
+}
+.data-drawer__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475467;
+  flex: none;
+}
+.data-drawer__pager {
+  display: flex;
+  gap: 6px;
+}
+.data-drawer__pager .button {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}

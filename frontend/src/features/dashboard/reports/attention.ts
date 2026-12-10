@@ -24,15 +24,19 @@ export type AttentionInput = {
   }[];
   cbs: { cbsCode: string; budgetHours: number; actualHours: number; earnedHours: number }[];
   gaps: { position: string; gap: number; gapLabel: string }[];
+  /** The ISO week of the last Locked week, for the "Week n %" column of the retractions panel. */
+  lastWeek?: number;
   signals: {
     retractionsWaiting: number;
     fmsRowsNotRead: number;
+    retractions?: { workpackNumber: string; projectRef: string; previousPct?: number; reportedPct?: number }[];
+    fmsRowsNotReadList?: { workpackNumber: string; projectRef: string; outcome: string }[];
     reopenedWeeks: { weekEnding: string; reopenedBy: string; reopenedAt: string; reason: string }[];
     cbs: unknown[];
   };
 };
 
-export type Drawer = { title: string; rule: string; head: string[]; rows: string[][] };
+export type Drawer = { title: string; rule: string; head: string[]; rows: string[][]; links?: (string | null)[] };
 export type AttentionGroup = 'Delivery' | 'Approvals waiting' | 'Data and documents';
 export type AttentionItem = {
   label: string;
@@ -73,6 +77,9 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
     .sort((a, b) => b.actualHours / b.earnedHours - a.actualHours / a.earnedHours);
   const short = input.gaps.filter((g) => g.gap < 0);
   const reopened = signals.reopenedWeeks;
+  const retractions = signals.retractions ?? [];
+  const notRead = signals.fmsRowsNotReadList ?? [];
+  const pct = (n?: number) => (n === undefined || n === null ? '-' : `${fmt(n)}%`);
 
   const sheetRow = (s: AttentionInput['sheets'][number]) => [
     s.workpackNumber,
@@ -99,6 +106,7 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
         rule: 'Behind plan = earned man-hours more than 3% below baseline plan man-hours at the latest locked week.',
         head: ['Project', 'Earned h', 'Plan h', 'Δ h'],
         rows: behind.map((b) => [b.p.name, fmt(b.earned), fmt(b.plan), fmt(b.delta)]),
+        links: behind.map((b) => `/projects/${b.p.projectRef}`),
       },
     },
     {
@@ -116,6 +124,7 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
         rule: 'Hours sent for a decision wait more than 48 hours at Timekeeper, Production Supervisor or PPC Team.',
         head: sheetHead,
         rows: waiting.map(sheetRow),
+        links: waiting.map((w) => `/workpacks/${w.workpackNumber}`),
       },
     },
     {
@@ -131,6 +140,7 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
         rule: 'Sent back for correction by Timekeeper, Production Supervisor or PPC Team and not yet resubmitted.',
         head: ['Work Pack', 'Work date', 'Hours', 'Times returned'],
         rows: returned.map((s) => [s.workpackNumber, s.workDate, `${s.hours} h`, String(s.returnedTimes ?? 1)]),
+        links: returned.map((r) => `/workpacks/${r.workpackNumber}`),
       },
     },
     {
@@ -201,8 +211,9 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
       drawer: {
         title: 'Progress retractions waiting for the Project Manager',
         rule: 'Progress below last week needs a retraction approved by the Project Manager.',
-        head: ['Waiting'],
-        rows: signals.retractionsWaiting ? [[String(signals.retractionsWaiting)]] : [],
+        head: ['Work Pack', 'Project', `Week ${input.lastWeek ?? ''} %`.replace('  ', ' '), 'Reported %'],
+        rows: retractions.map((t) => [t.workpackNumber, t.projectRef, pct(t.previousPct), pct(t.reportedPct)]),
+        links: retractions.map((t) => `/workpacks/${t.workpackNumber}`),
       },
     },
     {
@@ -233,8 +244,9 @@ export function needsAttention(input: AttentionInput): AttentionItem[] {
       drawer: {
         title: 'FMS completion report rows not read',
         rule: 'Rows of the weekly FMS completion report that could not be read; their completion % does not reach approval.',
-        head: ['Rows not read'],
-        rows: signals.fmsRowsNotRead ? [[String(signals.fmsRowsNotRead)]] : [],
+        head: ['Project', 'Work Pack', 'Outcome'],
+        rows: notRead.map((t) => [t.projectRef, t.workpackNumber, t.outcome === 'Read' ? 'Read' : 'Not read']),
+        links: notRead.map((t) => `/workpacks/${t.workpackNumber}`),
       },
     },
   ];

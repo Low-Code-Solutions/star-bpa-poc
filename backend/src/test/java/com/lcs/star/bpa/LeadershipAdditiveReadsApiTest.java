@@ -245,6 +245,12 @@ class LeadershipAdditiveReadsApiTest {
 
         assertThat(s.path("retractionsWaiting").asInt()).isEqualTo(1);
         assertThat(s.path("fmsRowsNotRead").asInt()).isEqualTo(2);
+        // BPA-148: the rows behind the two counts, one each, for the Needs attention side panel
+        assertThat(s.path("retractions")).hasSize(1);
+        assertThat(s.path("retractions").get(0).path("workpackNumber").asText()).isEqualTo("WP-910006");
+        assertThat(s.path("retractions").get(0).path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(s.path("fmsRowsNotReadList")).hasSize(2);
+        assertThat(s.path("fmsRowsNotReadList").get(0).path("workpackNumber").asText()).isEqualTo("WP-910006");
         JsonNode week = s.path("reopenedWeeks").get(0);
         assertThat(week.path("weekEnding").asText()).isEqualTo("2026-11-12");
         assertThat(week.path("reopenedBy").asText()).isEqualTo("project-manager");

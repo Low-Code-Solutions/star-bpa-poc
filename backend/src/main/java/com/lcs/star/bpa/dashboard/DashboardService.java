@@ -5,6 +5,8 @@ import com.lcs.star.bpa.api.generated.model.DashboardWorkOpenTasksInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkReadiness;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignals;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsCbsInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsFmsRowsNotReadListInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsRetractionsInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsReopenedWeeksInner;
 import com.lcs.star.bpa.persistence.ReleaseInputsRepository;
 import org.slf4j.Logger;
@@ -160,7 +162,11 @@ public class DashboardService {
         for (DashboardRepository.CbsLine c : repository.cbsLines(projects, week)) {
             cbs.add(new DashboardWorkSignalsCbsInner(c.code(), c.budget(), c.actual(), c.earned()));
         }
-        return new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+        DashboardWorkSignals signals = new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+        signals.setRetractions(repository.retractions(projects).stream().map(t -> new DashboardWorkSignalsRetractionsInner(t.workpackNumber(), t.projectRef())
+                .previousPct(t.previousPct()).reportedPct(t.reportedPct())).toList());
+        signals.setFmsRowsNotReadList(repository.fmsRowsNotReadList(projects).stream().map(t -> new DashboardWorkSignalsFmsRowsNotReadListInner(t.workpackNumber(), t.projectRef(), t.outcome())).toList());
+        return signals;
     }
 
     /** BPA-118 review fix: one row for each open task, the database ones and the two Camunda cards, oldest first; the wait is hours from the same start the cards use. */
