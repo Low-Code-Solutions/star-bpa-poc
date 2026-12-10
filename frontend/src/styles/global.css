@@ -2693,3 +2693,24 @@ textarea {
     display: inline;
   }
 }
+
+/* The Projects picker with many projects (123, BPA-148): the list scrolls, rows stay on one line, checkboxes keep a normal size. */
+.project-picker__panel {
+  width: 20rem;
+  max-width: calc(100vw - 32px);
+}
+.project-picker__list {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.project-picker__row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+}
+.project-picker__name {
+  white-space: nowrap;
+  text-align: left;
+}

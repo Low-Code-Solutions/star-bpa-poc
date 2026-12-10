@@ -93,24 +93,26 @@ export function ProjectPicker({
           {shown.length === 0 ? (
             <p className="project-picker__none">No project matches</p>
           ) : (
-            shown.map((p) => (
-              <div key={p} className="project-picker__row">
-                <input
-                  type="checkbox"
-                  aria-label={`Add ${p} to the selection`}
-                  checked={selected.includes(p)}
-                  onChange={() => toggle(p)}
-                />
-                <button
-                  type="button"
-                  className="project-picker__name"
-                  title="Show only this project"
-                  onClick={() => onChange([p])}
-                >
-                  {p}
-                </button>
-              </div>
-            ))
+            <div className="project-picker__list">
+              {shown.map((p) => (
+                <div key={p} className="project-picker__row">
+                  <input
+                    type="checkbox"
+                    aria-label={`Add ${p} to the selection`}
+                    checked={selected.includes(p)}
+                    onChange={() => toggle(p)}
+                  />
+                  <button
+                    type="button"
+                    className="project-picker__name"
+                    title="Show only this project"
+                    onClick={() => onChange([p])}
+                  >
+                    {p}
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
           <div className="project-picker__note">{note}</div>
         </div>
