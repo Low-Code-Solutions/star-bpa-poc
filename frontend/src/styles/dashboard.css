@@ -1494,3 +1494,8 @@ button.donut-row {
   flex: none;
   margin: 0;
 }
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+}

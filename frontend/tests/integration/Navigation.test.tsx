@@ -360,7 +360,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     const row = within(table).getByText('WP-000457').closest('tr') as HTMLElement;
     expect(within(row).getByRole('button', { name: 'Book hours WP-000457' })).toBeInTheDocument();
     expect(
-      within(within(table).getByText('WP-000009').closest('tr') as HTMLElement).queryByRole('button'),
+      within(within(table).getByText('WP-000009').closest('tr') as HTMLElement).queryByRole('button', { name: /Book hours/ }), // changed on purpose (BPA-148): every row now has a View button
     ).not.toBeInTheDocument();
   });
 

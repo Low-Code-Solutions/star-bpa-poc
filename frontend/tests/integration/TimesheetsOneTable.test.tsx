@@ -96,7 +96,7 @@ describe('BPA-146 the Time sheets page has one table', () => {
     expect(book).toHaveClass('row-action--icon');
     expect(book.querySelector('svg')).not.toBeNull();
     const other = within(table).getByText('WP-000009').closest('tr')!;
-    expect(within(other).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(other).queryByRole('button', { name: /Book hours/ })).not.toBeInTheDocument(); // changed on purpose (BPA-148): every row now has a View button, so only Book hours is checked
   });
 
   it('BPA146_theIconOpensTheBookHoursTaskInPlace', async () => {
