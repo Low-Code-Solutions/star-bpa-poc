@@ -18,6 +18,8 @@ export function DashboardControls() {
   const { from, to, projects, allProjects } = filters;
   const summary =
     projects.length === allProjects.length ? `All (${allProjects.length})` : `${projects.length} of ${allProjects.length}`;
+  const [projectQuery, setProjectQuery] = useState('');
+  const shownProjects = allProjects.filter((p) => p.toLowerCase().includes(projectQuery.trim().toLowerCase()));
   const dateError = from > to ? 'From date must not be after To date' : '';
 
   return (
@@ -61,17 +63,15 @@ export function DashboardControls() {
           {`Projects: ${summary}`}
         </button>
         {open === 'projects' ? (
-          <div role="dialog" aria-label="Projects" className="dash-pop__panel">
-            {allProjects.map((p) => (
-              <label key={p} className="dash-pop__check">
-                <input
-                  type="checkbox"
-                  checked={projects.includes(p)}
-                  onChange={(e) => filters.setProjects(e.target.checked ? [...projects, p] : projects.filter((x) => x !== p))}
-                />
-                {p}
-              </label>
-            ))}
+          <div role="dialog" aria-label="Projects" className="dash-pop__panel dash-pop__panel--projects">
+            <input
+              type="search"
+              className="dash-pop__search"
+              aria-label="Search projects"
+              placeholder="Search projects"
+              value={projectQuery}
+              onChange={(e) => setProjectQuery(e.target.value)}
+            />
             <div className="dash-pop__quick">
               <button type="button" className="button" onClick={() => filters.setProjects(null)}>
                 Select all
@@ -79,6 +79,20 @@ export function DashboardControls() {
               <button type="button" className="button" onClick={() => filters.setProjects([])}>
                 Clear
               </button>
+              <span className="dash-pop__count">{`${projects.length} of ${allProjects.length} selected`}</span>
+            </div>
+            <div className="dash-pop__list">
+              {shownProjects.length === 0 ? <span className="section-panel__sub">No project matches</span> : null}
+              {shownProjects.map((p) => (
+                <label key={p} className="dash-pop__check">
+                  <input
+                    type="checkbox"
+                    checked={projects.includes(p)}
+                    onChange={(e) => filters.setProjects(e.target.checked ? [...projects, p] : projects.filter((x) => x !== p))}
+                  />
+                  {p}
+                </label>
+              ))}
             </div>
           </div>
         ) : null}
