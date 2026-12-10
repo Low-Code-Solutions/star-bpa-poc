@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
@@ -28,6 +28,12 @@ export function MainLayout({ api }: { api: Api }) {
   const taskCount = useTasks(api, !isLeadership(groups)).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list; none for leadership (BPA-122: 403)
 
   const unreadMessages = useBell(api, canUseChat(groups)).data?.messages ?? 0; // the badge of the Messages item (BPA-147): the unread chat of the bell, the same query
+
+  // Every navigation, also a click on the link of the page already open, shows the new page from its top.
+  const location = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.key, location.pathname]);
 
   // Escape closes the phone drawer (QA review of BPA-125).
   useEffect(() => {
