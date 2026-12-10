@@ -212,9 +212,13 @@ class DashboardRepository {
         return result;
     }
 
-    /** The Draft Work Packs of the projects (ids, for the release check's own two queries). */
-    List<java.util.UUID> draftWorkPacks(List<String> projects) {
-        return jdbc.queryForList("SELECT w.id FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects), java.util.UUID.class);
+    record DraftWorkPack(java.util.UUID id, String number) {
+    }
+
+    /** The Draft Work Packs of the projects (id and number, for the release check's own two queries and the Draft cards). */
+    List<DraftWorkPack> draftWorkPacks(List<String> projects) {
+        return jdbc.query("SELECT w.id, w.workpack_number FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
+                (rs, i) -> new DraftWorkPack(rs.getObject("id", java.util.UUID.class), rs.getString("workpack_number")));
     }
 
     /** Retraction requests with no decision yet, for Work Packs of the projects. */

@@ -176,7 +176,12 @@ class LeadershipAdditiveReadsApiTest {
         f.workpack("WP-910021", "A-2206", "Draft", null); // DWG-140 at IFR: waiting for the drawing
         f.workpack("WP-910022", "A-2201", "In Progress", "Assigned"); // not a Draft: not counted
 
-        JsonNode r = ok(BASE + "work" + RANGE).path("readiness");
+        JsonNode work = ok(BASE + "work" + RANGE);
+        JsonNode r = work.path("readiness");
+        // BPA-148: Drafts with no open Camunda task are shown at the role that would hold them: ready at the Project Engineer, waiting for materials or the drawing at the Time & Method Analyst
+        JsonNode draftRoles = work.path("statuses").get(0).path("roles");
+        assertThat(byKey(draftRoles, "group", "project-engineer").path("count").asInt()).isEqualTo(1);
+        assertThat(byKey(draftRoles, "group", "time-method-analyst").path("count").asInt()).isEqualTo(2);
 
         assertThat(r.path("drafts").asInt()).isEqualTo(3);
         assertThat(r.path("ready").asInt()).isEqualTo(1);

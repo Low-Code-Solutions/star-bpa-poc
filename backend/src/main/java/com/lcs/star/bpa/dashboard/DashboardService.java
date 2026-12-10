@@ -66,7 +66,7 @@ public class DashboardService {
      * own process_instance_key. A task of an instance with no saved Work Pack has no project and is counted for nobody. If Camunda cannot be asked the cards are left out and the
      * rest of the read is still answered (nothing is faked).
      */
-    private List<DashboardRoleCard> camundaCards(List<String> projects, List<DashboardRepository.TaskRow> rows) {
+    private List<DashboardRoleCard> camundaCards(List<String> projects, List<DashboardRepository.TaskRow> rows, Set<String> withTask) {
         List<DashboardRoleCard> cards = new ArrayList<>();
         if (projects.isEmpty()) {
             return cards;
@@ -83,6 +83,7 @@ public class DashboardService {
                 card(cards, def[1], def[2], DashboardRoleCard.UnitEnum.WORK_PACKS, new DashboardRepository.Wait(tasks.size(), oldest));
                 for (CamundaTaskClient.UserTask t : tasks) {
                     String[] wp = mineByKey.get(Long.parseLong(t.processInstanceKey()));
+                    withTask.add(wp[0]);
                     rows.add(new DashboardRepository.TaskRow(wp[1], def[1], def[2], wp[0], t.creationDate() == null ? null : t.creationDate().toInstant()));
                 }
             }
@@ -113,14 +114,18 @@ public class DashboardService {
         card(inProgress, "project-manager", "Approve the week's progress", DashboardRoleCard.UnitEnum.WEEKS, weeks);
 
         List<DashboardRepository.TaskRow> camundaRows = new ArrayList<>();
+        Set<String> withTask = new java.util.HashSet<>();
+        List<DashboardRoleCard> draft = camundaCards(projects, camundaRows, withTask);
+        DraftReadiness readiness = readiness(projects, withTask);
+        draftCards(draft, readiness);
         List<DashboardStatusColumn> statuses = List.of(
-                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), camundaCards(projects, camundaRows)),
+                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), draft),
                 column(DashboardStatusColumn.StatusEnum.RELEASED, counts.getOrDefault("Released", 0), released),
                 column(DashboardStatusColumn.StatusEnum.IN_PROGRESS, counts.getOrDefault("In Progress", 0), inProgress));
 
         DashboardWork work = new DashboardWork(r.from(), r.to(), statuses, tasksPending(r, groups, counts, sheets, awaiting, unscheduled, weeks));
         work.setProgress(progress(r));
-        work.setReadiness(readiness(projects));
+        work.setReadiness(new DashboardWorkReadiness(readiness.drafts(), readiness.ready(), readiness.materials(), readiness.drawing(), 0));
         work.setSignals(signals(r));
         work.setOpenTasks(openTasks(r));
         work.setTaskRows(taskRows(r, camundaRows));
@@ -131,21 +136,56 @@ public class DashboardService {
      * BPA-118 (ASSUMPTION): the Draft Work Packs by what holds their release, using the release check's own two queries (ReleaseInputsRepository), one Work Pack at a time: a POC has a few dozen Drafts.
      * Materials first, then the drawing, as the check reads them; waitingRevision has no source (Q4) and is 0.
      */
-    private DashboardWorkReadiness readiness(List<String> projects) {
+    /** What the Draft Work Packs wait for; `readyNoTask` and `blockedNoTask` count the Drafts that have no open Camunda task (a seeded Draft has no process), for the Draft cards. */
+    private record DraftReadiness(int drafts, int ready, int materials, int drawing, int readyNoTask, int blockedNoTask) {
+    }
+
+    private DraftReadiness readiness(List<String> projects, Set<String> withTask) {
         int ready = 0;
         int materials = 0;
         int drawing = 0;
-        List<java.util.UUID> drafts = projects.isEmpty() ? List.of() : repository.draftWorkPacks(projects);
-        for (java.util.UUID id : drafts) {
-            if (!releaseInputs.materialsReserved(id)) {
+        int readyNoTask = 0;
+        int blockedNoTask = 0;
+        List<DashboardRepository.DraftWorkPack> drafts = projects.isEmpty() ? List.of() : repository.draftWorkPacks(projects);
+        for (DashboardRepository.DraftWorkPack d : drafts) {
+            boolean noTask = !withTask.contains(d.number());
+            if (!releaseInputs.materialsReserved(d.id())) {
                 materials++;
-            } else if (!releaseInputs.drawingApproved(id)) {
+                blockedNoTask += noTask ? 1 : 0;
+            } else if (!releaseInputs.drawingApproved(d.id())) {
                 drawing++;
+                blockedNoTask += noTask ? 1 : 0;
             } else {
                 ready++;
+                readyNoTask += noTask ? 1 : 0;
             }
         }
-        return new DashboardWorkReadiness(drafts.size(), ready, materials, drawing, 0);
+        return new DraftReadiness(drafts.size(), ready, materials, drawing, readyNoTask, blockedNoTask);
+    }
+
+    /**
+     * BPA-148 (ASSUMPTION, Ahsan's choice of 10 Dec 2026): a Draft Work Pack with no open Camunda task (a seeded one has no process) is shown at the role that would hold it: ready to release at the Project Engineer
+     * (Sign off release), still waiting for materials or the drawing at the Time & Method Analyst (Confirm Work Pack). A Work Pack that has a real task stays in the Camunda card and is not counted twice.
+     */
+    private void draftCards(List<DashboardRoleCard> cards, DraftReadiness r) {
+        addToCard(cards, "project-engineer", "Sign off release", r.readyNoTask());
+        addToCard(cards, "time-method-analyst", "Confirm Work Pack", r.blockedNoTask());
+    }
+
+    private void addToCard(List<DashboardRoleCard> cards, String group, String task, int extra) {
+        if (extra == 0) {
+            return;
+        }
+        for (int k = 0; k < cards.size(); k++) {
+            DashboardRoleCard old = cards.get(k);
+            if (group.equals(old.getGroup())) {
+                DashboardRoleCard merged = new DashboardRoleCard(group, old.getTask(), old.getCount() + extra, old.getUnit());
+                merged.setOldestWaitHours(old.getOldestWaitHours());
+                cards.set(k, merged);
+                return;
+            }
+        }
+        cards.add(new DashboardRoleCard(group, task, extra, DashboardRoleCard.UnitEnum.WORK_PACKS));
     }
 
     private DashboardWorkSignals signals(DashboardRange.Resolved r) {
