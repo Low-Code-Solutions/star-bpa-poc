@@ -22,7 +22,7 @@ export function StartWorkPack({ api, onStart }: { api: Api; onStart: (projectRef
   }
   const selected = projects.data.some((p) => p.projectRef === picked) ? picked : projects.data[0].projectRef;
   return (
-    <form className="filters" onSubmit={(e) => e.preventDefault()}>
+    <form className="filters start-workpack" onSubmit={(e) => e.preventDefault()}>
       <Field label="Project">
         <select value={selected} onChange={(e) => setPicked(e.target.value)}>
           {projects.data.map((p) => (
@@ -32,7 +32,9 @@ export function StartWorkPack({ api, onStart }: { api: Api; onStart: (projectRef
           ))}
         </select>
       </Field>
-      <Button onClick={() => onStart(selected)}>Start Work Pack request</Button>
+      <Button className="button--primary" onClick={() => onStart(selected)}>
+        Start Work Pack request
+      </Button>
     </form>
   );
 }

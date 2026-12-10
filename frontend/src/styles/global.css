@@ -2770,3 +2770,31 @@ textarea {
   border: 1px solid #d0d5dd;
   border-radius: 8px;
 }
+
+/* BPA-148: "Start Work Pack request" on one line: the Project label at the left of its select, and a 40 px button like the other tools. */
+.start-workpack {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.start-workpack .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.start-workpack select {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+.start-workpack .button {
+  min-height: 40px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .start-workpack {
+    flex-wrap: wrap;
+  }
+}
