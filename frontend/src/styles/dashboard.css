@@ -1600,3 +1600,20 @@ button.donut-row {
   outline: 2px solid #289cc1;
   outline-offset: 1px;
 }
+
+/* BPA-148: "All stages" and "In Progress" never wrap: each tab keeps its text on one line and the box keeps its width. */
+.seg-tabs--stage {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.seg-tabs--stage .seg-tabs__tab {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.seg-tabs--stage .seg-tabs__select {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
