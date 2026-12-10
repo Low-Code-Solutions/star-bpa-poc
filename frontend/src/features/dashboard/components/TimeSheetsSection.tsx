@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { SectionFilter, type FilterGroupDef } from '@/components/common/SectionFilter';
 import { Icon } from '@/components/common/Icon';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { LoadingState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
@@ -10,6 +12,7 @@ import { showDate } from '@/utils/dates';
 import { useDashboardTimeSheets } from '../hooks/useDashboardReads';
 import { personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
+import { TimeSheetViewDialog, type TimeSheetRow } from './TimeSheetViewDialog';
 
 // the contract's statuses (BPA-142): Draft is a real status of a line, Rejected is not listed by the read
 const STATUSES = ['Draft', 'With Timekeeper', 'With Production Supervisor', 'With PPC Team', 'Returned', 'Approved'];
@@ -32,6 +35,8 @@ export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSumm
   const filter = useSectionFilter('timeSheets');
   const data = read.data;
   const rows = data?.rows ?? [];
+  const [page, setPage] = useState(0);
+  const [viewing, setViewing] = useState<TimeSheetRow | null>(null);
 
   const countOf = (key: 'yardSupervisor' | 'status' | 'phase', value: string) => rows.filter((r) => r[key] === value).length;
   // the read's id is the full line id (a UUID, the unique key): the cell shows "TS-" and its first 8 characters; any other id is shown as it is (BPA-142)
@@ -64,21 +69,37 @@ export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSumm
   const newest = [...shown].sort(
     (a, b) => b.workDate.localeCompare(a.workDate) || b.workpackNumber.localeCompare(a.workpackNumber),
   );
-  const tableRows: ListRow[] = newest.map((r) => ({
+  const filterKey = JSON.stringify(filter.selected);
+  useEffect(() => setPage(0), [filterKey]); // a new filter starts at the first page
+  const at = Math.min(page, Math.max(0, Math.ceil(newest.length / PAGE_SIZE) - 1));
+  const tableRows: ListRow[] = newest.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((r) => ({
     key: r.id,
     cells: [shortId(r.id), r.workpackNumber, r.yardSupervisor ?? '–', showDate(r.workDate), `${r.hours} h`, r.status],
     // BPA-146: the Supervisor's way into Book hours is an icon on the rows of a Work Pack that has an open Book hours task
-    action: bookHours?.tasks.some((t) => t.workpackNumber === r.workpackNumber) ? (
-      <button
-        type="button"
-        className="row-action row-action--icon"
-        aria-label={`Book hours ${r.workpackNumber}`}
-        title="Book hours"
-        onClick={() => bookHours.onOpen(bookHours.tasks.find((t) => t.workpackNumber === r.workpackNumber) as TaskSummary)}
-      >
-        <Icon name="clock" size={18} strokeWidth={1.8} />
-      </button>
-    ) : undefined,
+    action: (
+      <span className="row-actions">
+        <button
+          type="button"
+          className="row-action row-action--icon"
+          aria-label={`View time sheet ${shortId(r.id)}`}
+          title="View"
+          onClick={() => setViewing(r)}
+        >
+          <Icon name="eye" size={18} strokeWidth={1.8} />
+        </button>
+        {bookHours?.tasks.some((t) => t.workpackNumber === r.workpackNumber) ? (
+          <button
+            type="button"
+            className="row-action row-action--icon"
+            aria-label={`Book hours ${r.workpackNumber}`}
+            title="Book hours"
+            onClick={() => bookHours.onOpen(bookHours.tasks.find((t) => t.workpackNumber === r.workpackNumber) as TaskSummary)}
+          >
+            <Icon name="clock" size={18} strokeWidth={1.8} />
+          </button>
+        ) : null}
+      </span>
+    ),
   }));
 
   // the section (a region) appears once its read has answered, so the pill never opens on an empty list; until then a plain placeholder
@@ -122,6 +143,8 @@ export function TimeSheetsSection({ bookHours }: { bookHours?: { tasks: TaskSumm
             rows={tableRows}
             empty={NOTHING_MATCHES}
           />
+          <Pager page={at} total={newest.length} onChange={setPage} />
+          {viewing ? <TimeSheetViewDialog row={viewing} shortId={shortId(viewing.id)} onClose={() => setViewing(null)} /> : null}
         </>
       ) : null}
     </SectionPanel>

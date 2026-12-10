@@ -89,25 +89,33 @@ describe('BPA-140 live work and man-hours reads', () => {
     open('ppc-team');
     await screen.findByRole('region', { name: 'Summary' });
 
-    for (const title of ['Where is work waiting?', 'Tasks pending', 'Man-hours and progress', 'Man-hours by phase']) {
-      await waitFor(() => expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument());
-    }
-    await screen.findByText('850 h');
-    // BPA-141 (changed from "Manpower still has the chip"): Manpower is read from the backend too now
-    expect(within(section('Manpower')).queryByText('Demo data')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(section('Where is work waiting?')).queryByText('Demo data')).not.toBeInTheDocument());
+
+    cleanup();
+    open('ppc-team', '/tasks-pending'); // BPA-148: Tasks pending is its own page
+    await waitFor(() => expect(within(section('Tasks pending')).queryByText('Demo data')).not.toBeInTheDocument());
 
     cleanup();
     open('ppc-team', '/man-hours');
+    // BPA-148 (Ahsan, 10 Dec 2026): the man-hours widgets are on the Man-hours page, not the Dashboard
+    await screen.findByText('850 h');
+    for (const title of ['Man-hours and progress', 'Man-hours by phase']) {
+      await waitFor(() => expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument());
+    }
     const table = await screen.findByRole('region', { name: 'Work Pack hours' });
     expect(await within(table).findByText('WP-910006')).toBeInTheDocument();
     expect(within(table).queryByText('Demo data')).not.toBeInTheDocument();
   });
 
   it('BPA140_anErrorShowsTryAgain', async () => {
-    open('ppc-team', '/', ['/api/v1/me/dashboard/work', '/api/v1/me/dashboard/man-hours']);
+    open('ppc-team', '/', ['/api/v1/me/dashboard/work']);
     await screen.findByRole('region', { name: 'Summary' });
 
     expect(await within(section('Where is work waiting?')).findByRole('button', { name: /Try again/ })).toBeInTheDocument();
+
+    cleanup();
+    open('ppc-team', '/man-hours', ['/api/v1/me/dashboard/man-hours']); // BPA-148: the man-hours widgets are on their page
+    await screen.findByRole('region', { name: 'Man-hours and progress' });
     expect(await within(section('Man-hours and progress')).findByRole('button', { name: /Try again/ })).toBeInTheDocument();
 
     cleanup();
@@ -118,8 +126,8 @@ describe('BPA-140 live work and man-hours reads', () => {
   });
 
   it('BPA140_theRequestsCarryTheRangeAndTheProjects', async () => {
-    const seen = open('ppc-team');
-    await screen.findByRole('region', { name: 'Summary' });
+    const seen = open('ppc-team', '/man-hours'); // BPA-148: the man-hours read is made by the Man-hours page now
+    await screen.findByRole('region', { name: 'Man-hours and progress' });
     await waitFor(() => expect(seen.some((s) => s.path === '/api/v1/me/dashboard/man-hours')).toBe(true));
 
     const reads = seen.filter((s) => /^\/api\/v1\/me\/dashboard\/(work|man-hours|work-pack-hours)$/.test(s.path));

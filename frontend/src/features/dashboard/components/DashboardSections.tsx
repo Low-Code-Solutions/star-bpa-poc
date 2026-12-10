@@ -23,6 +23,7 @@ import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifi
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
 import { STATUS_COLORS } from '../statusColors';
+import { TasksPendingTable } from './TasksPendingTable';
 import { WaitingCards } from './WaitingCards';
 
 const HOUR = 3_600_000;
@@ -335,7 +336,7 @@ export function ProjectsSection({ api }: Props) {
 }
 
 /** 6 Tasks pending: the donut and the rows of the persona's department, from the `work` read (WireMock until step 2). */
-export function TasksPendingSection() {
+export function TasksPendingSection({ headless = false }: { headless?: boolean }) {
   const navigate = useNavigate();
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
@@ -363,9 +364,16 @@ export function TasksPendingSection() {
   }));
   const total = (work.data?.tasksPending ?? []).filter((r) => r.unit === 'count').reduce((s, r) => s + r.value, 0);
   return (
-    <SectionPanel id="h-dp" title="Tasks pending" subtitle={`Open work in ${department}, by type.`} icon="tasks">
+    <SectionPanel
+      id="h-dp"
+      title="Tasks pending"
+      subtitle={`Open work in ${department}, by type.`}
+      icon="tasks"
+      headless={headless}
+    >
       <QueryStatus query={work} />
       {work.data ? <DonutCard total={total} unit="tasks" alt={`${total} tasks pending in ${department}`} rows={rows} /> : null}
+      {work.data ? <TasksPendingTable rows={work.data.taskRows ?? []} /> : null}
     </SectionPanel>
   );
 }

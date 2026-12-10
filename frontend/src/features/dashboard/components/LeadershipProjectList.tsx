@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
 import { ListTable } from '@/components/common/ListTable';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { QueryStatus } from '@/components/common/StateView';
 import { useDashboardProjects } from '../hooks/useDashboardReads';
@@ -16,6 +17,9 @@ import { LeadershipTimeline } from './LeadershipTimeline';
 export function LeadershipProjectList() {
   const read = useDashboardProjects();
   const [view, setView] = useState<'Project list' | 'Timeline'>('Project list');
+  const [page, setPage] = useState(0);
+  const total = read.data?.rows.length ?? 0;
+  const at = Math.min(page, Math.max(0, Math.ceil(total / PAGE_SIZE) - 1));
   return (
     <SectionPanel id="project-list" title="Project list" icon="folder">
       <SegmentedTabs label="Project view" options={['Project list', 'Timeline'] as const} value={view} onChange={setView} />
@@ -36,7 +40,7 @@ export function LeadershipProjectList() {
             'Δ vs plan (h)',
             'Actual',
           ]}
-          rows={read.data.rows.map((p) => ({
+          rows={read.data.rows.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((p) => ({
             key: p.projectRef,
             cells: [
               <strong key="n">{p.name}</strong>,
@@ -59,6 +63,7 @@ export function LeadershipProjectList() {
           empty="No projects"
         />
       ) : null}
+      {view === 'Project list' && read.data ? <Pager page={at} total={total} onChange={setPage} /> : null}
     </SectionPanel>
   );
 }

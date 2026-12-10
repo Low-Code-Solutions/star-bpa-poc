@@ -33,7 +33,7 @@ const DETAIL = {
   progress: [],
 };
 
-const COMMON = ['Dashboard', 'My tasks', 'Messages'];
+const COMMON = ['Dashboard', 'My tasks', 'Tasks pending', 'Messages']; // BPA-148: Tasks pending after My tasks
 /** The expected sidebar of each persona, in order. */
 const MENU_OF: Record<string, string[]> = {
   'time-method-analyst': [...COMMON, 'Work Packs', 'Man-hours', 'Projects'],
@@ -49,19 +49,19 @@ const MENU_OF: Record<string, string[]> = {
   'cost-controller': [...COMMON, 'Man-hours', 'Projects'],
 };
 
-/** U-D86: the Dashboard sections of each persona. */
+/** U-D86: the Dashboard sections of each persona. BPA-148 (Ahsan, 10 Dec 2026): sections 6 (Tasks pending, now the Tasks pending page) and 7 to 9 are not on the Dashboard (they are the Man-hours and Manpower pages). */
 const SECTIONS_OF: Record<string, number[]> = {
-  'time-method-analyst': [1, 2, 3, 4, 5, 6, 7, 8],
-  'project-engineer': [1, 2, 3, 4, 5, 6],
-  'production-planner': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'ppc-team': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'project-manager': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'production-team': [1, 2, 3, 4, 5, 6, 9],
-  'workpack-owner': [1, 2, 3, 4, 5, 6, 7, 8],
-  supervisor: [1, 2, 3, 6, 7, 9],
-  timekeeper: [1, 2, 3, 6, 7, 9],
-  'production-supervisor': [1, 2, 3, 4, 6, 7, 9],
-  'cost-controller': [1, 2, 4, 6, 7, 8],
+  'time-method-analyst': [1, 2, 3, 4, 5],
+  'project-engineer': [1, 2, 3, 4, 5],
+  'production-planner': [1, 2, 3, 4, 5],
+  'ppc-team': [1, 2, 3, 4, 5],
+  'project-manager': [1, 2, 3, 4, 5],
+  'production-team': [1, 2, 3, 4, 5],
+  'workpack-owner': [1, 2, 3, 4, 5],
+  supervisor: [1, 2, 3],
+  timekeeper: [1, 2, 3],
+  'production-supervisor': [1, 2, 3, 4],
+  'cost-controller': [1, 2, 4],
 };
 
 /** The pages that are the menu items of a module, by the label the sidebar shows (Projects is in every menu, so it is never refused). */

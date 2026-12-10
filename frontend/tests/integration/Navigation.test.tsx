@@ -208,7 +208,16 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     await open('/', ['supervisor']); // "sv.user"
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
 
-    expect(menuLabels()).toEqual(['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects']); // BPA-147 CP5: Messages after My tasks (changed on purpose)
+    expect(menuLabels()).toEqual([
+      'Dashboard',
+      'My tasks',
+      'Tasks pending',
+      'Messages',
+      'Time sheets',
+      'Manpower',
+      'Man-hours',
+      'Projects',
+    ]); // BPA-147 CP5: Messages after My tasks (changed on purpose); BPA-148: Tasks pending after My tasks (changed on purpose)
   });
 
   // NOT MET in the running portal: there is no `leadership` user or group in personas.yaml (C9). The stub shows what the menu will be.
@@ -227,21 +236,16 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     ]);
   });
 
-  it('BPA118_theLeadershipTasksPendingItemScrollsToTheTasksPendingSection', async () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll; // jsdom has no layout, so the call is what is checked
+  it('BPA118_theLeadershipTasksPendingItemOpensTheTasksPendingPage', async () => {
+    // BPA-148 (Ahsan, 10 Dec 2026): the Tasks pending section is its own page; the menu item used to scroll the Dashboard to it (changed on purpose)
     const { user } = await open('/', ['leadership']);
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' });
-    await screen.findByRole('heading', { level: 2, name: 'Tasks pending' });
-    scroll.mockClear();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Tasks pending' })).not.toBeInTheDocument();
 
     await user.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('link', { name: 'Tasks pending' }));
 
-    await waitFor(() => expect(scroll).toHaveBeenCalled());
-    expect((scroll.mock.contexts[0] as HTMLElement).id).toBe('h-dp'); // the heading of the Tasks pending section
-    scroll.mockClear();
-    await user.click(within(screen.getAllByRole('navigation', { name: 'Main' })[0]).getByRole('link', { name: 'Tasks pending' }));
-    await waitFor(() => expect(scroll).toHaveBeenCalled()); // pressed again, it scrolls again
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tasks pending' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/tasks-pending');
   });
 
   it('BPA126_breadcrumbOnADetailScreen', async () => {
@@ -298,17 +302,63 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
 
   it('every persona sees the menu of the table, in order', async () => {
     const TABLE: Record<string, string[]> = {
-      'time-method-analyst': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
-      'project-engineer': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Projects'],
-      'production-planner': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-      'production-team': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Time sheets', 'Manpower', 'Projects'],
-      'workpack-owner': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
-      supervisor: ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      timekeeper: ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'production-supervisor': ['Dashboard', 'My tasks', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'ppc-team': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      'project-manager': ['Dashboard', 'My tasks', 'Messages', 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-      'cost-controller': ['Dashboard', 'My tasks', 'Messages', 'Man-hours', 'Projects'],
+      'time-method-analyst': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
+      'project-engineer': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Projects'],
+      'production-planner': [
+        'Dashboard',
+        'My tasks',
+        'Tasks pending',
+        'Messages',
+        'Work Packs',
+        'Manpower',
+        'Man-hours',
+        'Projects',
+      ],
+      'production-team': [
+        'Dashboard',
+        'My tasks',
+        'Tasks pending',
+        'Messages',
+        'Work Packs',
+        'Time sheets',
+        'Manpower',
+        'Projects',
+      ],
+      'workpack-owner': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
+      supervisor: ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      timekeeper: ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      'production-supervisor': [
+        'Dashboard',
+        'My tasks',
+        'Tasks pending',
+        'Messages',
+        'Time sheets',
+        'Manpower',
+        'Man-hours',
+        'Projects',
+      ],
+      'ppc-team': [
+        'Dashboard',
+        'My tasks',
+        'Tasks pending',
+        'Messages',
+        'Work Packs',
+        'Time sheets',
+        'Manpower',
+        'Man-hours',
+        'Projects',
+      ],
+      'project-manager': [
+        'Dashboard',
+        'My tasks',
+        'Tasks pending',
+        'Messages',
+        'Work Packs',
+        'Manpower',
+        'Man-hours',
+        'Projects',
+      ],
+      'cost-controller': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Man-hours', 'Projects'],
     };
     for (const [group, expected] of Object.entries(TABLE)) {
       await open('/', [group]);
@@ -360,7 +410,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
     const row = within(table).getByText('WP-000457').closest('tr') as HTMLElement;
     expect(within(row).getByRole('button', { name: 'Book hours WP-000457' })).toBeInTheDocument();
     expect(
-      within(within(table).getByText('WP-000009').closest('tr') as HTMLElement).queryByRole('button'),
+      within(within(table).getByText('WP-000009').closest('tr') as HTMLElement).queryByRole('button', { name: /Book hours/ }), // changed on purpose (BPA-148): every row now has a View button
     ).not.toBeInTheDocument();
   });
 

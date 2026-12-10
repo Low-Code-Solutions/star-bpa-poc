@@ -93,7 +93,7 @@ describe('Session', () => {
     expect(screen.queryByRole('button', { name: 'Create Work Pack' })).not.toBeInTheDocument();
   });
 
-  it('renders the portal at any URL and keeps the URL', async () => {
+  it('shows the login at any URL, keeps the URL while logged out and lands on the Dashboard after login', async () => {
     window.history.replaceState(null, '', '/some/old/link');
     vi.stubGlobal('fetch', fakeBackend());
     const user = userEvent.setup();
@@ -104,6 +104,6 @@ describe('Session', () => {
     await logIn(user, 'time-method-analyst');
 
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument(); // BPA-146: the Dashboard has no task list
-    expect(window.location.pathname).toBe('/some/old/link');
+    expect(window.location.pathname).toBe('/'); // BPA-148 (changed on purpose): a login lands on the Dashboard, not on the page the last user left
   });
 });

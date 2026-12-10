@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ButterflyList } from '@/components/common/BarList';
 import { DonutCard, type DonutRow } from '@/components/common/DonutCard';
+import { Pager } from '@/components/common/Pager';
 import { HeatTable } from '@/components/common/HeatTable';
 import { KpiTile } from '@/components/common/KpiTile';
 import { SectionPanel } from '@/components/common/SectionPanel';
@@ -24,6 +25,7 @@ import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
 import { DataDrawer, type DrawerData } from './DataDrawer';
+import { TasksPendingTable } from './TasksPendingTable';
 import { useRequiredVsAvailable } from './LeadershipAttention';
 
 /**
@@ -58,6 +60,9 @@ function useProgress() {
 }
 
 /** 1 Summary: the rule-based sentences of the prototype (progress, returned time sheets, hours waiting over 48 h). */
+/** The status bars page this many projects at a time (123 projects made one very long list). */
+const SHARE_PAGE_SIZE = 10;
+
 export function LeadershipSummary() {
   const { hoursRead, lastWeekEnding, figures, ready } = useProgress();
   const sheets = useDashboardTimeSheets(NONE);
@@ -204,6 +209,8 @@ export function LeadershipProjects() {
     ),
     sort,
   );
+  const [sharePage, setSharePage] = useState(0);
+  const shownShares = shareRows.slice(sharePage * SHARE_PAGE_SIZE, (sharePage + 1) * SHARE_PAGE_SIZE);
   const shareTotal = shareRows.reduce((s, r) => s + r.total, 0);
   const wpRows: DonutRow[] = wpShares.map((s, i) => ({
     label: s.label,
@@ -261,7 +268,13 @@ export function LeadershipProjects() {
           </div>
           <label>
             Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as StatusSort)}>
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as StatusSort);
+                setSharePage(0);
+              }}
+            >
               {STATUS_SORTS.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
@@ -278,7 +291,7 @@ export function LeadershipProjects() {
             </span>
           ))}
         </div>
-        {shareRows.map((r) => (
+        {shownShares.map((r) => (
           <div key={r.projectRef} className="status-share__row">
             <span>{r.name}</span>
             <span
@@ -297,6 +310,7 @@ export function LeadershipProjects() {
             <strong>{r.total}</strong>
           </div>
         ))}
+        <Pager page={sharePage} total={shareRows.length} pageSize={SHARE_PAGE_SIZE} onChange={setSharePage} />
         <span className="section-panel__sub">
           {`${shareTotal} Work Packs in ${shareRows.length} ${shareRows.length === 1 ? 'project' : 'projects'} · sorted by ${SORT_LINE[sort]}`}
         </span>
@@ -306,7 +320,7 @@ export function LeadershipProjects() {
 }
 
 /** 6 Tasks pending: a heat table of the role cards by Work Pack status. No "overdue": no task carries a due date (plan question 9). */
-export function LeadershipTasksPending() {
+export function LeadershipTasksPending({ headless = false }: { headless?: boolean }) {
   const work = useDashboardWork(NONE);
   const { projects: selected } = useDashboardFilters();
   const heat = work.data ? tasksHeat(work.data.statuses) : undefined;
@@ -329,7 +343,13 @@ export function LeadershipTasksPending() {
     });
   };
   return (
-    <SectionPanel id="h-dp" title="Tasks pending" subtitle="Open work by role and Work Pack status." icon="tasks">
+    <SectionPanel
+      id="h-dp"
+      title="Tasks pending"
+      subtitle="Open work by role and Work Pack status."
+      icon="tasks"
+      headless={headless}
+    >
       <QueryStatus query={work} />
       {heat ? (
         <HeatTable
@@ -354,6 +374,7 @@ export function LeadershipTasksPending() {
           onCell={(row, column) => open(`${row.label} · ${column}`, (t) => t.group === row.key && t.projectRef === column)}
         />
       ) : null}
+      {work.data ? <TasksPendingTable rows={work.data.taskRows ?? []} /> : null}
       {drawer ? <DataDrawer kicker="Tasks pending" data={drawer} onClose={() => setDrawer(null)} /> : null}
     </SectionPanel>
   );

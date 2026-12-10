@@ -197,7 +197,7 @@ describe('BPA-147 the Messages page', () => {
       const labels = within(screen.getAllByRole('navigation', { name: 'Main' })[0])
         .getAllByRole('link')
         .map((a) => (a.textContent ?? '').replace(/\d+$/, '').trim());
-      expect(labels.slice(0, 3)).toEqual(['Dashboard', 'My tasks', 'Messages']);
+      expect(labels.slice(0, 4)).toEqual(['Dashboard', 'My tasks', 'Tasks pending', 'Messages']); // BPA-148: Tasks pending after My tasks
     },
   );
 

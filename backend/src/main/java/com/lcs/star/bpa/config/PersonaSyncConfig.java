@@ -28,4 +28,10 @@ public class PersonaSyncConfig {
             @Value("${bpa.personas.service-password}") String servicePassword) {
         return new PersonaSync(camunda, jdbc, PersonaFile.load(file), demoPassword, servicePassword);
     }
+
+    /** BPA-148: every persona gets every project of the demo seed. An ApplicationRunner runs after all singletons, so after the persona sync that writes app_user. */
+    @Bean
+    DemoProjectAssignment demoProjectAssignment(JdbcTemplate jdbc) {
+        return new DemoProjectAssignment(jdbc);
+    }
 }

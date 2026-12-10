@@ -2693,3 +2693,108 @@ textarea {
     display: inline;
   }
 }
+
+/* The Projects picker with many projects (123, BPA-148): the list scrolls, rows stay on one line, checkboxes keep a normal size. */
+.project-picker__panel {
+  width: 20rem;
+  max-width: calc(100vw - 32px);
+}
+.project-picker__list {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+.project-picker__row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+}
+.project-picker__name {
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* BPA-148: the list toolbar in one line: the shortened search (with its icon) at the left, Projects, Week ending and Filter at the right. */
+.list-tools {
+  flex-wrap: nowrap;
+}
+@media (max-width: 900px) {
+  .list-tools {
+    flex-wrap: wrap;
+  }
+}
+.list-tools__search {
+  flex: 0 1 20rem;
+  min-width: 10rem;
+  margin-right: auto;
+  padding-left: 36px;
+  background: #ffffff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat 11px center;
+}
+.list-tools > label,
+.list-tools .field {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.project-picker__actions {
+  align-items: center;
+}
+.project-picker__actions .project-picker__link {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+}
+.project-picker__actions .project-picker__link:hover {
+  border-color: #1b7a99;
+}
+.project-picker__actions .project-picker__link:last-child {
+  margin-left: auto;
+  border-color: #1b7a99;
+  background: #1b7a99;
+  color: #ffffff;
+}
+
+/* BPA-148: the Week ending label sits at the left of its date control, which is as high as the other tools and centred in the line. */
+.list-tools .field input[type='date'] {
+  min-height: 40px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+}
+
+/* BPA-148: "Start Work Pack request" on one line: the Project label at the left of its select, and a 40 px button like the other tools. */
+.start-workpack {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.start-workpack .field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.start-workpack select {
+  min-height: 40px;
+  box-sizing: border-box;
+}
+.start-workpack .button {
+  min-height: 40px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .start-workpack {
+    flex-wrap: wrap;
+  }
+}

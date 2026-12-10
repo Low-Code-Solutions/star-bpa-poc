@@ -31,7 +31,7 @@ class FlywayBaselineTest {
         // BPA-59: V3 (completion row source raw) is the third migration, before the repeatable seed
         // BPA-63: V4 (progress retraction task key) comes before the seed; BPA-65: V6 (variance alert daily cost) follows V5; BPA-74: V7 (notification hours reminder) follows V6; BPA-77: V8 (drawing project) follows V7; BPA-83: V9 (progress period reopen) follows V8
         assertThat(applied).containsExactly("<< Flyway Schema Creation >>", "baseline schema", "epic2 timesheet to progress", "completion row source raw",
-                "progress retraction task key", "variance alert recipient email", "variance alert daily cost", "notification hours reminder", "drawing project", "progress period reopen", "dashboard sources", "chat", "bell", "seed reference data"); // BPA-139: V10 (dashboard sources) follows V9, before the seed
+                "progress retraction task key", "variance alert recipient email", "variance alert daily cost", "notification hours reminder", "drawing project", "progress period reopen", "dashboard sources", "chat", "bell", "dashboard read indexes", "seed reference data"); // BPA-148: V13 (dashboard read indexes) follows V12; BPA-139: V10 (dashboard sources) follows V9, before the seed
 
         Integer tables = jdbc.queryForObject(
                 "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "

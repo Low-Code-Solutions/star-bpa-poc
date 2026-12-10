@@ -3,6 +3,7 @@ import { MainLayout } from '@/layouts/MainLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ManhoursPage } from '@/pages/ManhoursPage';
 import { MessagesPage } from '@/pages/MessagesPage';
+import { TasksPendingPage } from '@/pages/TasksPendingPage';
 import { ManpowerPage } from '@/pages/ManpowerPage';
 import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
@@ -30,6 +31,7 @@ export function AppRoutes({ api }: { api: Api }) {
         <Route element={<MainLayout api={api} />}>
           <Route index element={<DashboardPage api={api} />} />
           <Route path="tasks" element={<MyTasksPage api={api} />} />
+          <Route path="tasks-pending" element={<TasksPendingPage />} />
           <Route element={<ModuleRoute chat />}>
             <Route path="messages" element={<MessagesPage api={api} />} />
             <Route path="messages/direct/:peer" element={<MessagesPage api={api} />} />

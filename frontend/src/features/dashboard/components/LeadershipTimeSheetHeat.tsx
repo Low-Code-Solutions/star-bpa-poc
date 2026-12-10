@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Pager, PAGE_SIZE } from '@/components/common/Pager';
 import { HeatTable } from '@/components/common/HeatTable';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
@@ -20,6 +21,7 @@ export function LeadershipTimeSheetHeat() {
   const projects = useDashboardProjects();
   const [view, setView] = useState<TimeSheetView>('Project');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Name');
+  const [page, setPage] = useState(0);
   const heat = useMemo(() => {
     if (!sheets.data) {
       return undefined;
@@ -33,21 +35,41 @@ export function LeadershipTimeSheetHeat() {
       sort === 'Returned' ? 'Returned' : undefined,
     );
   }, [sheets.data, packs.data, projects.data, view, sort]);
+  const at = Math.min(page, Math.max(0, Math.ceil((heat?.rows.length ?? 0) / PAGE_SIZE) - 1));
   return (
     <SectionPanel id="h-ts" title="Production Time Sheet" subtitle="Time sheets by status in the selected dates." icon="clock">
       <QueryStatus query={sheets} cards={1} />
       <div className="seg-row">
-        <SegmentedTabs label="Group time sheets by" options={VIEWS} value={view} onChange={setView} />
-        <SegmentedTabs label="Sort by" options={SORTS} value={sort} onChange={setSort} />
+        <SegmentedTabs
+          label="Group time sheets by"
+          options={VIEWS}
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setPage(0);
+          }}
+        />
+        <SegmentedTabs
+          label="Sort by"
+          options={SORTS}
+          value={sort}
+          onChange={(s) => {
+            setSort(s);
+            setPage(0);
+          }}
+        />
       </div>
       {heat ? (
-        <HeatTable
-          label="Production Time Sheet heatmap"
-          first={view}
-          columns={heat.columns}
-          rows={heat.rows}
-          empty="No time sheets in the selected dates."
-        />
+        <>
+          <HeatTable
+            label="Production Time Sheet heatmap"
+            first={view}
+            columns={heat.columns}
+            rows={heat.rows.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE)}
+            empty="No time sheets in the selected dates."
+          />
+          <Pager page={at} total={heat.rows.length} onChange={setPage} />
+        </>
       ) : null}
     </SectionPanel>
   );

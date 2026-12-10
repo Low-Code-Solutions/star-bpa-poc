@@ -217,17 +217,7 @@ const PROJECTS = {
   ],
 };
 
-const SECTIONS = [
-  'Summary',
-  'Needs attention',
-  'Where is work waiting?',
-  'Progress to date',
-  'Projects & Work Packs',
-  'Tasks pending',
-  'Man-hours and progress',
-  'Man-hours by phase',
-  'Manpower',
-];
+const SECTIONS = ['Summary', 'Needs attention', 'Where is work waiting?', 'Progress to date', 'Projects & Work Packs']; // BPA-148: Tasks pending, Man-hours and progress, Man-hours by phase and Manpower are on their own pages (/tasks-pending, /man-hours, /manpower), not on the Dashboard
 
 let paths: string[] = [];
 let personaHeaders: (string | null)[] = [];
@@ -277,8 +267,12 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     vi.unstubAllGlobals();
   });
 
-  it('BPA118_theLeadershipDashboardShowsTheNineSectionsInThePrototypeOrder', async () => {
+  it('BPA118_theLeadershipDashboardShowsTheFiveSectionsInThePrototypeOrder', async () => {
     open();
+    await region('Summary');
+    for (const gone of ['Tasks pending', 'Man-hours and progress', 'Man-hours by phase', 'Manpower']) {
+      expect(screen.queryByRole('region', { name: gone })).not.toBeInTheDocument(); // BPA-148: they are the Man-hours and Manpower pages
+    }
 
     let previous: HTMLElement | null = null;
     for (const title of SECTIONS) {
@@ -338,7 +332,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {
-    open();
+    open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
 
     const section = await region('Tasks pending');
     const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
@@ -353,7 +347,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const user = userEvent.setup();
     const section = await region('Manpower');
 
@@ -368,7 +362,6 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
   it('BPA118_theLeadershipDashboardReadsOnlyTheRealReads', async () => {
     open();
-    await region('Manpower');
     await within(await region('Summary')).findByText(/Up to Week 46/);
 
     expect(paths.some((p) => p.startsWith('/mock'))).toBe(false);
@@ -476,7 +469,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_requiredVsAvailableNamesTheShortPositions', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const section = await region('Manpower');
 
     expect(await within(section).findByText('1 Position short')).toBeInTheDocument();
@@ -486,7 +479,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_manpowerRegroupsByYardSupervisorAndDepartment', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const user = userEvent.setup();
     const section = await region('Manpower');
 
@@ -499,7 +492,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_tasksPendingAlsoShowsOpenTasksByPersonaAndProject', async () => {
-    open();
+    open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
 
     const section = await region('Tasks pending');
     const table = await within(section).findByRole('table', { name: 'Open tasks by persona and project' });
@@ -515,7 +508,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
   // ---- BPA-118 PR 3 review fix: a heat cell opens the tasks behind it (the prototype's "Tasks pending" drawer). Red first: the cells were plain text.
   it('BPA118_aTasksPendingCellOpensTheTasksBehindItOldestFirst', async () => {
-    open();
+    open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const section = await region('Tasks pending');
     const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
@@ -541,7 +534,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_aPersonaAndProjectCellOpensThatProjectsTasksOfThePersona', async () => {
-    open();
+    open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const section = await region('Tasks pending');
     const table = await within(section).findByRole('table', { name: 'Open tasks by persona and project' });

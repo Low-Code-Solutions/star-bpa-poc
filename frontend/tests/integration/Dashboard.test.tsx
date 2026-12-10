@@ -19,19 +19,19 @@ const TITLES = [
   'Manpower',
 ];
 
-/** U-D86: the sections of each persona (Jira BPA-127), as section numbers. */
+/** U-D86: the sections of each persona (Jira BPA-127), as section numbers. BPA-148 (Ahsan, 10 Dec 2026): sections 6 (Tasks pending, now the Tasks pending page) and 7 to 9 (the man-hours and manpower widgets) are not on the Dashboard; they are the Man-hours and Manpower pages. */
 const SECTIONS: Record<string, number[]> = {
-  'time-method-analyst': [1, 2, 3, 4, 5, 6, 7, 8],
-  'project-engineer': [1, 2, 3, 4, 5, 6],
-  'production-planner': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'ppc-team': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'project-manager': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'production-team': [1, 2, 3, 4, 5, 6, 9],
-  'workpack-owner': [1, 2, 3, 4, 5, 6, 7, 8],
-  supervisor: [1, 2, 3, 6, 7, 9],
-  timekeeper: [1, 2, 3, 6, 7, 9],
-  'production-supervisor': [1, 2, 3, 4, 6, 7, 9],
-  'cost-controller': [1, 2, 4, 6, 7, 8],
+  'time-method-analyst': [1, 2, 3, 4, 5],
+  'project-engineer': [1, 2, 3, 4, 5],
+  'production-planner': [1, 2, 3, 4, 5],
+  'ppc-team': [1, 2, 3, 4, 5],
+  'project-manager': [1, 2, 3, 4, 5],
+  'production-team': [1, 2, 3, 4, 5],
+  'workpack-owner': [1, 2, 3, 4, 5],
+  supervisor: [1, 2, 3],
+  timekeeper: [1, 2, 3],
+  'production-supervisor': [1, 2, 3, 4],
+  'cost-controller': [1, 2, 4],
 };
 
 const DEPARTMENT: Record<string, string> = {
@@ -194,6 +194,9 @@ function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options =
             ],
           });
         }
+        if (path.endsWith('/work-pack-hours')) {
+          return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] }); // BPA-148: the Man-hours page also reads its Work Pack table
+        }
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -213,9 +216,9 @@ function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options =
   return { mockCalls };
 }
 
-function open(group: string, options: Options = {}) {
+function open(group: string, options: Options = {}, route = '/') {
   const backend = fakeBackend(group, options);
-  window.history.pushState({}, '', '/');
+  window.history.pushState({}, '', route);
   render(<App />);
   return backend;
 }
@@ -269,9 +272,7 @@ describe('BPA-127 role dashboard', () => {
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-13' } });
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-19' } });
 
-    expect(
-      await within(section('Tasks pending')).findByRole('button', { name: /Hours with Timekeeper\s*4/ }),
-    ).toBeInTheDocument();
+    // BPA-148: the Tasks pending section is its own page; the range changing its counts is checked in BPA127_aNewRangeChangesTheRequestAndTheFigure
     const waiting = section('Where is work waiting?');
     expect(await within(waiting).findByRole('button', { name: /Timekeeper.*Validate hours.*4/ })).toBeInTheDocument();
     // BPA-140: the three real reads carry the session, not an X-Persona header (the persona is the logged-in user)
@@ -300,16 +301,8 @@ describe('BPA-127 role dashboard', () => {
     await screen.findByRole('region', { name: 'Where is work waiting?' });
 
     // BPA-140, BPA-141 (changed): the work, man-hours, Work Pack hours and Manpower reads are real, so their sections have no chip
-    for (const title of [
-      'Summary',
-      'Needs attention',
-      'Projects & Work Packs',
-      'Where is work waiting?',
-      'Tasks pending',
-      'Man-hours and progress',
-      'Man-hours by phase',
-      'Manpower',
-    ]) {
+    for (const title of ['Summary', 'Needs attention', 'Projects & Work Packs', 'Where is work waiting?']) {
+      // BPA-148: Tasks pending is its own page
       expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument();
     }
     const progress = section('Progress to date');
@@ -403,7 +396,7 @@ describe('BPA-127 role dashboard', () => {
   });
 
   it('BPA127_planP6HasNoPlanData', async () => {
-    open('ppc-team');
+    open('ppc-team', {}, '/man-hours'); // BPA-148: the man-hours widgets are on their page
 
     const mh = await screen.findByRole('region', { name: 'Man-hours and progress' });
     expect(within(await within(mh).findByRole('group', { name: 'Plan (P6)' })).getByText('No plan data')).toBeInTheDocument();
@@ -411,7 +404,7 @@ describe('BPA-127 role dashboard', () => {
 
   // Review fixes (qa-reviewer, 30 Nov): the date filter is really changed, no read goes out for an impossible range, and a Work Pack with no locked week is not a 0 % in the average.
   it('BPA127_aNewRangeChangesTheRequestAndTheFigure', async () => {
-    const { mockCalls } = open('timekeeper');
+    const { mockCalls } = open('timekeeper', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
     expect(await within(tasks).findByRole('button', { name: /Hours with Timekeeper\s*4/ })).toBeInTheDocument();
@@ -425,7 +418,7 @@ describe('BPA-127 role dashboard', () => {
   });
 
   it('BPA127_noReadIsSentWhenFromIsAfterTo', async () => {
-    const { mockCalls } = open('timekeeper');
+    const { mockCalls } = open('timekeeper', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     await screen.findByRole('region', { name: 'Tasks pending' });
 
