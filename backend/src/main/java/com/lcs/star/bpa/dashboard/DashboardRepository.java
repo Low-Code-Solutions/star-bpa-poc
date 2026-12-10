@@ -376,14 +376,14 @@ class DashboardRepository {
     // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------
 
     /** What project_info and the first activity (by activity_ref) say about a project; the strings are stored text. */
-    record Identity(String name, String stage, String health, String facilityType, String crpoNo) {
+    record Identity(String name, String stage, String health, String facilityType, String crpoNo, String yardConstruction) {
     }
 
     /** Identity by project reference, in the order given. A project with no project_info row is named by its reference with "Not set" (ASSUMPTION); the facility copy may be null. */
     Map<String, Identity> projectIdentities(List<String> projects) {
         Map<String, String[]> info = new LinkedHashMap<>();
-        jdbc.query("SELECT project_ref, name, stage, health FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
-            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health")});
+        jdbc.query("SELECT project_ref, name, stage, health, yard_construction FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
+            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health"), rs.getString("yard_construction")});
         });
         Map<String, String[]> facility = new LinkedHashMap<>();
         jdbc.query("SELECT DISTINCT ON (b.project_ref) b.project_ref, a.fac_type, a.fac_crpo FROM bpa.activity a JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
@@ -394,7 +394,7 @@ class DashboardRepository {
         for (String p : projects) {
             String[] i = info.get(p);
             String[] f = facility.get(p);
-            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1]));
+            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1], i == null ? null : i[3]));
         }
         return result;
     }

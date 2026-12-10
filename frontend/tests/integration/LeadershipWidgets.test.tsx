@@ -339,6 +339,9 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     await user.selectOptions(within(section).getByLabelText('Show'), 'Estimated man-hours');
     expect(within(section).getByRole('img', { name: 'Estimated man-hours by status' })).toBeInTheDocument();
     expect(within(section).getByRole('button', { name: 'Open Draft Work Packs: Ready to release' })).toBeInTheDocument();
+    // BPA-148: the hour measures are to date, not the empty selected week: Actual is not 0
+    await user.selectOptions(within(section).getByLabelText('Show'), 'Actual man-hours');
+    expect(await within(section).findByText('300 h')).toBeInTheDocument();
   });
 
   it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {

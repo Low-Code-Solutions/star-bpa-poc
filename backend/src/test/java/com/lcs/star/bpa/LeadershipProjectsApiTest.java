@@ -72,6 +72,7 @@ class LeadershipProjectsApiTest {
         flow = new AssignmentFlow(port, jdbc);
         jdbc.update("DELETE FROM bpa.project_info");
         jdbc.update("INSERT INTO bpa.project_info (project_ref, name, stage, health, created_by, updated_by) VALUES ('PRJ-139', 'Synthetic Module Package A', 'In Progress', 'On track', 'test', 'test')");
+        jdbc.update("UPDATE bpa.project_info SET yard_construction = 'Fabrication & Erection' WHERE project_ref = 'PRJ-139'"); // BPA-148 (ASSUMPTION): PRJ-140 has none
         jdbc.update("INSERT INTO bpa.project_info (project_ref, name, stage, health, created_by, updated_by) VALUES ('PRJ-140', 'Synthetic Module Package B', 'Planned', 'Not started', 'test', 'test')");
     }
 
@@ -134,6 +135,8 @@ class LeadershipProjectsApiTest {
         assertThat(p.path("health").asText()).as("stored text, never computed").isEqualTo("On track");
         assertThat(p.path("facilityType").asText()).as("the first activity by reference").isEqualTo(firstActivity("PRJ-139", "fac_type"));
         assertThat(p.path("crpoNo").asText()).isEqualTo(firstActivity("PRJ-139", "fac_crpo"));
+        assertThat(p.path("yardConstruction").asText()).as("project_info.yard_construction, stored text (BPA-148)").isEqualTo("Fabrication & Erection");
+        assertThat(row(ok(LIST), "PRJ-140").path("yardConstruction").isMissingNode() || row(ok(LIST), "PRJ-140").path("yardConstruction").isNull()).as("a project with none has no yard construction").isTrue();
         assertThat(p.path("live").asBoolean()).isTrue();
         assertThat(p.path("workpacks").asInt()).as("In Progress and Completed; the Draft is not counted").isEqualTo(2);
         assertThat(p.path("estimatedHours").asDouble()).isEqualTo(150.0);

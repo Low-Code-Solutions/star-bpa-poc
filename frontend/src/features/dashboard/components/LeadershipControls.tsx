@@ -144,7 +144,11 @@ export function LeadershipExport() {
 export function LeadershipFilters() {
   const [open, setOpen] = useState(false);
   const { attrs } = useDashboardFilters();
-  const chips = [...attrs.facilityType.map((v) => `Facility Type: ${v}`), ...attrs.health.map((v) => `Project health: ${v}`)];
+  const chips = [
+    ...attrs.facilityType.map((v) => `Facility Type: ${v}`),
+    ...attrs.health.map((v) => `Project health: ${v}`),
+    ...attrs.yardConstruction.map((v) => `Yard Construction: ${v}`),
+  ];
   return (
     <>
       <button type="button" className="dash-pill" onClick={() => setOpen(true)}>

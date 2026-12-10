@@ -81,6 +81,16 @@ export const useDashboardTimeSheets = (persona: string) =>
   useApiRead('time-sheets', persona, (a, q) => getDashboardTimeSheets(a, q));
 export const useDashboardWorkPackHours = (persona: string) =>
   useApiRead('work-pack-hours', persona, (a, q) => getDashboardWorkPackHours(a, q));
+/** The Work Pack hours read to date: from 2000-01-01 to a Locked week (estimate, earned and actual all to the same date, as useDashboardManHoursAt). Waits for the week. */
+export function useDashboardWorkPackHoursAt(weekEnding: string | undefined) {
+  const { projects, ready } = useDashboardFilters();
+  const api = useMemo(() => apiClient(), []);
+  return useQuery({
+    queryKey: ['dashboard', 'work-pack-hours-at', weekEnding, projects],
+    queryFn: () => getDashboardWorkPackHours(api, { from: '2000-01-01', to: weekEnding, project: projects }),
+    enabled: ready && projects.length > 0 && weekEnding !== undefined,
+  });
+}
 export const useDashboardWorkers = (persona: string) => useApiRead('workers', persona, (a, q) => getDashboardWorkers(a, q));
 
 /** The Worker detail read (BPA-133). Its own query, keyed by the badge number only: a detail ignores the dates, the projects and the filters (U-D92). null = not found. */

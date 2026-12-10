@@ -18,7 +18,7 @@ import {
   useDashboardProjects,
   useDashboardTimeSheets,
   useDashboardWork,
-  useDashboardWorkPackHours,
+  useDashboardWorkPackHoursAt,
   useDashboardWorkers,
   useUtilizationAt,
 } from '../hooks/useDashboardReads';
@@ -229,11 +229,12 @@ export function LeadershipProgress() {
   );
 }
 
-const PROJECT_VIEWS = ['Stage', 'Health', 'Facility Type'] as const;
+const PROJECT_VIEWS = ['Stage', 'Health', 'Facility Type', 'Yard Construction'] as const;
 const PROJECT_VIEW_LABEL: Record<(typeof PROJECT_VIEWS)[number], string> = {
   Stage: 'Project stage',
-  Health: 'Health',
+  Health: 'Project health',
   'Facility Type': 'Facility Type',
+  'Yard Construction': 'Yard Construction',
 };
 const WP_METRICS = ['Number of Work Packs', 'Estimated man-hours', 'Earned man-hours', 'Actual man-hours'] as const;
 const STATUS_ORDER = ['Draft', 'Released', 'In Progress', 'Completed'] as const;
@@ -289,20 +290,23 @@ function DonutRing({ total, unit, alt, stops }: { total: number; unit: string; a
 /** 5 Projects & Work Packs: the projects donut (by Stage, Health or Facility Type; no Yard, no source links a project to a yard) and the Work Packs donut (by project, for four measures). */
 export function LeadershipProjects() {
   const projects = useDashboardProjects();
-  const packs = useDashboardWorkPackHours(NONE);
   const { projects: selected } = useDashboardFilters();
   const [view, setView] = useState<(typeof PROJECT_VIEWS)[number]>('Stage');
   const [metric, setMetric] = useState<(typeof WP_METRICS)[number]>('Number of Work Packs');
   const rows = (projects.data?.rows ?? []).filter((p) => selected.includes(p.projectRef));
-  const shares = countBy(rows, (p) => (view === 'Stage' ? p.stage : view === 'Health' ? p.health : p.facilityType));
+  const shares = countBy(rows, (p) =>
+    view === 'Stage' ? p.stage : view === 'Health' ? p.health : view === 'Facility Type' ? p.facilityType : p.yardConstruction,
+  );
   const projectRows: DonutRow[] = shares.map((s, i) => ({
     label: s.label,
     value: String(s.count),
     share: s.count,
     color: COLORS[i % COLORS.length],
   }));
-  const wp = packs.data?.rows ?? [];
   const work = useDashboardWork(NONE);
+  // BPA-148: the hour measures are to date, at the last Locked week (the open week of the demo clock has no approved hours, so Actual read 0); the counts come from the project rows
+  const packs = useDashboardWorkPackHoursAt(work.data?.progress?.lastWeekEnding);
+  const wp = packs.data?.rows ?? [];
   const navigate = useNavigate();
   const readiness = work.data?.readiness ? readinessGroups(work.data.readiness) : undefined;
   const held = work.data?.readiness?.hoursHeld;

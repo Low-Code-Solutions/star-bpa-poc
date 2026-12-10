@@ -5247,6 +5247,9 @@ components:
           description: project_info.health, stored text, never computed here
         facilityType:
           type: string
+        yardConstruction:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). project_info.yard_construction, stored text; absent when the project has none.
         crpoNo:
           type: string
         live:

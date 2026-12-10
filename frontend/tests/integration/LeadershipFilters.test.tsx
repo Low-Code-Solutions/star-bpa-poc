@@ -27,6 +27,7 @@ const PROJECTS = {
       stage: 'In Progress',
       health: 'On plan',
       facilityType: 'Skid',
+      yardConstruction: 'Fabrication Engineering',
       live: true,
       workpacks: 2,
       estimatedHours: 300,
@@ -106,7 +107,19 @@ describe('BPA-118 Leadership filters', () => {
     }
     expect(within(dialog).queryByRole('group', { name: /Contract|CRPO/ })).not.toBeInTheDocument();
     expect(await within(dialog).findByLabelText('Module (1)')).toBeInTheDocument();
-    expect(within(dialog).getByRole('group', { name: 'Yard Construction' })).toBeDisabled(); // no source names a project's yard construction (plan Q10)
+    expect(within(dialog).getByRole('group', { name: 'Yard Construction' })).toBeEnabled(); // BPA-148: the project's yard construction is stored text now (ASSUMPTION)
+    expect(await within(dialog).findByLabelText('Fabrication Engineering (1)')).toBeInTheDocument();
+  });
+
+  it('BPA148_pickingAYardConstructionNarrowsTheProjectsAndShowsAChip', async () => {
+    open();
+    const dialog = await drawer();
+
+    await userEvent.click(await within(dialog).findByLabelText('Fabrication Engineering (1)'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('Yard Construction: Fabrication Engineering')).toBeInTheDocument();
+    await waitFor(() => expect(queries.some((q) => q.getAll('project').join(',') === 'PRJ-140')).toBe(true));
   });
 
   it('BPA118_pickingAFacilityTypeNarrowsTheProjectsAndShowsAChip', async () => {

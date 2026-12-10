@@ -222,6 +222,8 @@ export function generate() {
     const s = [header('01_projects', 'projects, WBS, activities, CBS and the weekly plan', "-- SOR labels as the tables carry them (docs/03-sor-matrix.md); health is STORED TEXT taken from the prototype's earned-against-plan rule at week 46 (ASSUMPTION), never computed here.")];
     s.push(insertValues('INSERT INTO bpa.project_job_code (project_ref, job_code_ref, created_by, updated_by)', D.projects.map((p) => `(${q(p.code)}, ${q('JC-' + p.code)}, ${q(BY)}, ${q(BY)})`), 'ON CONFLICT (project_ref) DO NOTHING'));
     s.push(insertValues('INSERT INTO bpa.project_info (project_ref, name, stage, health, created_by, updated_by)', D.projects.map((p) => `(${q(p.code)}, ${q(p.name)}, ${q(p.stage)}, ${q(D.health[p.code])}, ${q(BY)}, ${q(BY)})`), 'ON CONFLICT (project_ref) DO NOTHING'));
+    // BPA-148 (ASSUMPTION): the prototype's Yard Construction of each project, set after the insert so a volume that already holds the rows gets it too
+    s.push('UPDATE bpa.project_info i SET yard_construction = v.y FROM (VALUES ' + D.projects.map((p) => '(' + q(p.code) + ', ' + q(p.yard) + ')').join(', ') + ") AS v(p, y) WHERE i.project_ref = v.p AND i.created_by = '" + BY + "' AND i.yard_construction IS NULL;");
     const wbsRows = [], actRows = [], cbsAct = [], cbsFc = [], cbsCost = [], plan = [];
     for (const p of D.projects) {
       if (!p.live) { // one placeholder activity, so the list can show the facility type and the CRPO of a project with no Work Pack
