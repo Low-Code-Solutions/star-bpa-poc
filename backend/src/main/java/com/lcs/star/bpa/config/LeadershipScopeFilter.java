@@ -22,6 +22,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Work Packs reads, the master data, the task list) open to any logged-in user. The allow-list is the session and shell reads the portal needs to sign in and to
  * pick a project (ASSUMPTION, plan BPA-122 Q2), {@code GET /api/v1/dashboard/**} (BPA-117; no handler exists yet, so the path answers 404), the two project reads (BPA-139) and, since BPA-118
  * (decision of the Build Lead, 7 Dec 2026, without the Product Owner's approval; ADR 0005), the six persona dashboard reads and the Worker page, scoped to the user's projects. A user in another
+ * BPA-148 (decision of the Build Lead, 10 Dec 2026, without the Product Owner's approval; ADR 0005): the two read-only Work Pack reads, the list and the detail of one Work Pack, both scoped to the user's projects by the Work Pack service (BPA-79); the rest of the Work Pack family and every write stay refused.
+ * A user in another
  * known group as well (one of {@link PersonaSync#GROUPS}) is not touched: that group's rules decide. A group the app does not know, such as an admin group, does not lift
  * the restriction (QA review: otherwise the default would fail open on group drift in Camunda or an identity provider).
  */
@@ -38,6 +40,9 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
     private static final Set<String> DASHBOARD_READS = Set.of("/api/v1/me/dashboard/work", "/api/v1/me/dashboard/man-hours", "/api/v1/me/dashboard/manpower",
             "/api/v1/me/dashboard/time-sheets", "/api/v1/me/dashboard/work-pack-hours", "/api/v1/me/dashboard/workers");
     private static final Pattern WORKER = Pattern.compile("/api/v1/me/dashboard/workers/[^/]+");
+    /** BPA-148: the Work Packs list and the detail of one Work Pack, GET only (the Leadership Work Packs page). */
+    private static final String WORKPACKS = "/api/v1/workpacks";
+    private static final Pattern WORKPACK = Pattern.compile("/api/v1/workpacks/[^/]+");
     private static final AntPathMatcher PATHS = new AntPathMatcher();
 
     private final ObjectMapper json;
@@ -67,7 +72,8 @@ final class LeadershipScopeFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         if ("GET".equals(method)) {
             return SHELL_READS.contains(path) || PATHS.match(DASHBOARD, path) || PROJECTS.equals(path) || PROJECT.matcher(path).matches()
-                    || DASHBOARD_READS.contains(path) || WORKER.matcher(path).matches();
+                    || DASHBOARD_READS.contains(path) || WORKER.matcher(path).matches()
+                    || WORKPACKS.equals(path) || WORKPACK.matcher(path).matches();
         }
         // logout, and a new login while a session is still held (the login itself is permitAll; without this a re-login would be refused)
         return "POST".equals(method) && ("/api/v1/auth/logout".equals(path) || "/api/v1/auth/login".equals(path));

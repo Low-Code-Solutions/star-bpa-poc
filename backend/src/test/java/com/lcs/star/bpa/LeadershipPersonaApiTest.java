@@ -41,8 +41,8 @@ class LeadershipPersonaApiTest {
     /** Every contract path a leadership user must be refused (method, path); the body of a write is empty. */
     static final List<String[]> REFUSED = List.of(
             new String[] {"GET", "/api/v1/tasks"}, new String[] {"GET", "/api/v1/tasks/1"}, new String[] {"POST", "/api/v1/tasks/1/complete"},
-            new String[] {"GET", "/api/v1/workpacks"}, new String[] {"POST", "/api/v1/workpacks"},
-            new String[] {"GET", "/api/v1/workpacks/WP-000001"}, new String[] {"GET", "/api/v1/workpacks/WP-000001/history"},
+            new String[] {"POST", "/api/v1/workpacks"}, // BPA-148: the two Work Pack reads (list and detail) are leadership's too, changed on purpose
+            new String[] {"GET", "/api/v1/workpacks/WP-000001/history"},
             new String[] {"GET", "/api/v1/workpacks/WP-000001/open-tasks"}, new String[] {"GET", "/api/v1/workpacks/WP-000001/look-ahead"},
             new String[] {"GET", "/api/v1/workpacks/WP-000001/print"}, new String[] {"GET", "/api/v1/workpack-prints"},
             new String[] {"GET", "/api/v1/activities"}, new String[] {"GET", "/api/v1/drawings"}, new String[] {"GET", "/api/v1/materials"},

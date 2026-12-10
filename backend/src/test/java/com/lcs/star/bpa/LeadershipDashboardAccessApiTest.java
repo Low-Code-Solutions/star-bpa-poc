@@ -183,7 +183,7 @@ class LeadershipDashboardAccessApiTest {
         TestBrowser leadership = flow.loggedInAs("leadership");
 
         List<String> wrong = new ArrayList<>();
-        for (String path : List.of("/api/v1/tasks", "/api/v1/workpacks", "/api/v1/me/notifications", "/api/v1/projects", "/api/v1/hour-journal-headers", "/api/v1/me/dashboard",
+        for (String path : List.of("/api/v1/tasks", "/api/v1/workpacks/WP-910006/history", "/api/v1/me/notifications", "/api/v1/projects", "/api/v1/hour-journal-headers", "/api/v1/me/dashboard",
                 "/api/v1/me/dashboard/")) {
             int status = leadership.get(path).statusCode();
             if (status != 403) {
@@ -197,6 +197,23 @@ class LeadershipDashboardAccessApiTest {
             }
         }
         assertThat(wrong).isEmpty();
+    }
+
+    // --- BPA-148: Leadership reads the Work Packs list and detail of its projects, and nothing more of that family ---------------------------------
+
+    @Test
+    void BPA148_leadershipReadsTheWorkPacksListAndDetailOfItsProjectsOnly() {
+        hoursInBothProjects();
+        leadershipOnlyPrj139();
+
+        JsonNode list = ok("leadership", "/api/v1/workpacks");
+        List<String> numbers = new ArrayList<>();
+        list.forEach(r -> numbers.add(r.path("workpackNumber").asText()));
+        assertThat(numbers).contains("WP-910006").doesNotContain("WP-910022");
+        assertThat(ok("leadership", "/api/v1/workpacks/WP-910006").path("summary").path("workpackNumber").asText()).isEqualTo("WP-910006");
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910022")).as("a Work Pack of a project that is not leadership's").isEqualTo(403);
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910006/history")).as("the rest of the Work Pack family stays refused").isEqualTo(403);
+        assertThat(flow.loggedInAs("leadership").post("/api/v1/workpacks", "{}").statusCode()).as("no write").isEqualTo(403);
     }
 
     // --- scenario: A worker detail outside the scope is refused ------------------------------------------------------------------------
