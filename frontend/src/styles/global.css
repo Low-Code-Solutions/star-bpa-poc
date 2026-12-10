@@ -2760,3 +2760,13 @@ textarea {
   background: #1b7a99;
   color: #ffffff;
 }
+
+/* BPA-148: the Week ending label sits at the left of its date control, which is as high as the other tools and centred in the line. */
+.list-tools .field input[type='date'] {
+  min-height: 40px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+}
