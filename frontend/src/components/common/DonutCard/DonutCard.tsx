@@ -5,6 +5,11 @@ function shortTotal(total: number): string {
     : String(total);
 }
 
+/** The font size of the total so that it stays inside the hole (92 px): 24 px up to 4 characters, smaller after. */
+function totalSize(text: string): number {
+  return text.length <= 4 ? 24 : text.length <= 6 ? 18 : 15;
+}
+
 export type DonutRow = { label: string; value: string; share: number; color: string; onOpen?: () => void };
 
 /**
@@ -28,7 +33,9 @@ export function DonutCard({ total, unit, alt, rows }: { total: number; unit: str
     <div className="donut-card">
       <div role="img" aria-label={alt} className="donut" style={{ background: ring }}>
         <div className="donut__hole">
-          <strong title={total.toLocaleString('en-US')}>{shortTotal(total)}</strong>
+          <strong title={total.toLocaleString('en-US')} style={{ fontSize: totalSize(shortTotal(total)) }}>
+            {shortTotal(total)}
+          </strong>
           <span>{unit}</span>
         </div>
       </div>

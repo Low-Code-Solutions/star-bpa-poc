@@ -106,14 +106,6 @@ export function WorkPackList({ api, groups = [] }: { api: Api; groups?: string[]
   return (
     <section aria-label="Work Packs list" className="work-pack-list">
       <div className="list-tools">
-        <ProjectPicker
-          options={options}
-          selected={selectedProjects}
-          onChange={(next) => {
-            setPicked(next.length === options.length ? null : next);
-            setPage(0);
-          }}
-        />
         <input
           type="search"
           className="list-tools__search"
@@ -125,6 +117,24 @@ export function WorkPackList({ api, groups = [] }: { api: Api; groups?: string[]
             setPage(0);
           }}
         />
+        <ProjectPicker
+          options={options}
+          selected={selectedProjects}
+          onChange={(next) => {
+            setPicked(next.length === options.length ? null : next);
+            setPage(0);
+          }}
+        />
+        <Field label="Week ending">
+          <input
+            type="date"
+            value={weekEnding}
+            onChange={(e) => {
+              setWeekEnding(e.target.value);
+              setPage(0);
+            }}
+          />
+        </Field>
         <SectionFilter
           groups={[{ key: 'status', label: 'Work Pack status', values: STATUSES.map((s) => ({ value: s, count: counts(s) })) }]}
           selected={selection}
@@ -141,16 +151,6 @@ export function WorkPackList({ api, groups = [] }: { api: Api; groups?: string[]
             setPage(0);
           }}
         />
-        <Field label="Week ending">
-          <input
-            type="date"
-            value={weekEnding}
-            onChange={(e) => {
-              setWeekEnding(e.target.value);
-              setPage(0);
-            }}
-          />
-        </Field>
       </div>
       <FilterChips chips={chips} onRemove={removeChip} onClear={clearAll} />
       <QueryState query={read} isFailed={(d) => d === null} isEmpty={() => false}>

@@ -121,6 +121,8 @@
   font-size: 26px;
   font-weight: 600;
   color: var(--text-strong);
+  white-space: nowrap;
+  font-size: clamp(18px, 1.9vw, 26px);
 }
 
 .kpi__sub {
@@ -1498,4 +1500,45 @@ button.donut-row {
 .row-actions {
   display: inline-flex;
   gap: 6px;
+}
+
+/* BPA-148: the Leadership Timeline's chevron and project names. */
+.timeline__row > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.timeline__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.timeline__toggle:hover {
+  border-color: var(--primary);
+  background: #f2f9fb;
+}
+.timeline__chev {
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.timeline__toggle[aria-expanded='true'] .timeline__chev {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.timeline__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
