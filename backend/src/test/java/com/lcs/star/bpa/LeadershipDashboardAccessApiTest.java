@@ -183,7 +183,7 @@ class LeadershipDashboardAccessApiTest {
         TestBrowser leadership = flow.loggedInAs("leadership");
 
         List<String> wrong = new ArrayList<>();
-        for (String path : List.of("/api/v1/tasks", "/api/v1/workpacks/WP-910006/history", "/api/v1/me/notifications", "/api/v1/projects", "/api/v1/hour-journal-headers", "/api/v1/me/dashboard",
+        for (String path : List.of("/api/v1/tasks", "/api/v1/workpacks/WP-910006/print", "/api/v1/me/notifications", "/api/v1/projects", "/api/v1/hour-journal-headers", "/api/v1/me/dashboard",
                 "/api/v1/me/dashboard/")) {
             int status = leadership.get(path).statusCode();
             if (status != 403) {
@@ -212,7 +212,10 @@ class LeadershipDashboardAccessApiTest {
         assertThat(numbers).contains("WP-910006").doesNotContain("WP-910022");
         assertThat(ok("leadership", "/api/v1/workpacks/WP-910006").path("summary").path("workpackNumber").asText()).isEqualTo("WP-910006");
         assertThat(status("leadership", "/api/v1/workpacks/WP-910022")).as("a Work Pack of a project that is not leadership's").isEqualTo(403);
-        assertThat(status("leadership", "/api/v1/workpacks/WP-910006/history")).as("the rest of the Work Pack family stays refused").isEqualTo(403);
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910006/history")).as("the History tab of its own Work Pack").isEqualTo(200);
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910006/open-tasks")).as("the open tasks of its own Work Pack (503 only without the engine)").isNotEqualTo(403);
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910022/history")).as("the History of a Work Pack outside its projects").isEqualTo(403);
+        assertThat(status("leadership", "/api/v1/workpacks/WP-910006/print")).as("the rest of the Work Pack family stays refused").isEqualTo(403);
         assertThat(flow.loggedInAs("leadership").post("/api/v1/workpacks", "{}").statusCode()).as("no write").isEqualTo(403);
     }
 

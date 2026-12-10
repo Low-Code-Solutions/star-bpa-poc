@@ -154,7 +154,7 @@ class PortalAccessMatrixTest {
                 "/api/v1/workpacks")) { // BPA-148 (Build Lead, 10 Dec 2026): the Work Packs list is leadership's too; changed on purpose, with its own test in LeadershipDashboardAccessApiTest
             assertThat(as("leadership").get(path).statusCode()).as("leadership must be allowed " + path).isNotIn(401, 403);
         }
-        for (String path : List.of("/api/v1/workpacks/WP-000001/history", "/api/v1/tasks", "/api/v1/me/notifications", "/api/v1/me/variance-alerts",
+        for (String path : List.of("/api/v1/workpacks/WP-000001/print", "/api/v1/tasks", "/api/v1/me/notifications", "/api/v1/me/variance-alerts",
                 "/api/v1/me/bell", "/api/v1/digital-timesheets?workpackNumber=WP-000001", "/api/v1/workpack-prints", "/api/v1/projects", "/api/v1/users")) {
             assertThat(as("leadership").get(path).statusCode()).as("leadership must be refused " + path).isEqualTo(403);
         }
