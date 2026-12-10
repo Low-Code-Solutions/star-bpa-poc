@@ -581,4 +581,29 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(drawer).getByText('1 locked weeks reopened by Project Managers')).toBeInTheDocument();
     expect(within(drawer).getByText('Week 46 locked')).toBeInTheDocument();
   });
+
+  it('BPA148_theOtherStageListOffersTheFiveStagesAndNarrowsTheProjects', async () => {
+    open();
+    const user = userEvent.setup();
+    await region('Summary');
+
+    const list = await screen.findByRole('combobox', { name: 'Other stage' });
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Other stage…',
+      'Quotation (0)',
+      'Confirmed (0)',
+      'Budgeted (0)',
+      'Final Billing (0)',
+      'Closed (0)',
+      'Planned (1)', // a stage the read holds that is not one of the five is offered too
+    ]);
+    await user.selectOptions(list, 'Planned');
+    expect(screen.getByRole('button', { name: 'Projects: 1 of 3' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'All stages' }));
+    expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
+  });
 });
