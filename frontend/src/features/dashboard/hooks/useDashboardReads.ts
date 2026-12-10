@@ -45,6 +45,35 @@ export function useDashboardManHoursAt(weekEnding: string | undefined) {
   });
 }
 
+/** The seven days that end on a week-ending date (Friday to Thursday), as ISO dates. */
+function weekOf(weekEnding: string) {
+  const end = new Date(weekEnding + 'T00:00:00Z');
+  const start = new Date(end.getTime() - 6 * 86_400_000);
+  return { from: start.toISOString().slice(0, 10), to: weekEnding };
+}
+
+/**
+ * BPA-148 (Ahsan, 10 Dec 2026): the Production Resource Utilization of the last Locked week, from the man-hours and manpower reads of that one week. Used when the selected dates hold no approved hours
+ * (the open week of the demo clock has none), so the gauge shows the last week that has them instead of 0 %. Waits for the week.
+ */
+export function useUtilizationAt(weekEnding: string | undefined) {
+  const { projects, ready } = useDashboardFilters();
+  const api = useMemo(() => apiClient(), []);
+  const enabled = ready && projects.length > 0 && weekEnding !== undefined;
+  const range = weekEnding ? weekOf(weekEnding) : { from: '', to: '' };
+  const hours = useQuery({
+    queryKey: ['dashboard', 'man-hours-week', weekEnding, projects],
+    queryFn: () => getDashboardManHours(api, { ...range, project: projects }),
+    enabled,
+  });
+  const manpower = useQuery({
+    queryKey: ['dashboard', 'manpower-week', weekEnding, projects],
+    queryFn: () => getDashboardManpower(api, { ...range, project: projects }),
+    enabled,
+  });
+  return { hours, manpower, range };
+}
+
 export function useNotifications(api: Api, enabled = true) {
   return useQuery({ queryKey: ['notifications'], queryFn: () => listNotifications(api), enabled });
 }

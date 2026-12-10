@@ -18,6 +18,7 @@ import {
   useDashboardWork,
   useDashboardWorkPackHours,
   useDashboardWorkers,
+  useUtilizationAt,
 } from '../hooks/useDashboardReads';
 import { WAIT_LIMIT_HOURS } from '../reports/attention';
 import { countBy, splitBy, valueBy } from '../reports/groups';
@@ -92,52 +93,103 @@ export function LeadershipSummary() {
   );
 }
 
-/** 4 Progress to date: earned against plan and estimate, the verdict and the utilization gauge. */
+const pctOf = (part: number | undefined, whole: number) =>
+  part !== undefined && whole > 0 ? `${Math.round((part / whole) * 100)}% of estimate` : undefined;
+
+/**
+ * 4 Progress to date, as the prototype draws it (BPA-148, Ahsan, 10 Dec 2026): the share earned and its verdict, the earned bar with the plan tick above the thinner actual bar, the four figures with their share of
+ * the estimate, and the Production Resource Utilization ring with its workers and rule. The basis line says which weeks the figures are from. The ring uses the selected dates; when they hold no approved hours
+ * (the open week of the demo clock) it uses the last Locked week, and says so.
+ */
 export function LeadershipProgress() {
-  const { hoursRead, d, at, figures, ready } = useProgress();
+  const { hoursRead, d, at, lastWeekEnding, figures, ready } = useProgress();
   const manpower = useDashboardManpower(NONE);
+  const lastWeek = useUtilizationAt(lastWeekEnding);
   const filters = useDashboardFilters();
-  const util = d
+  const own = d
     ? utilization({ approvedHours: d.actualHours ?? 0, workers: manpower.data?.workers ?? 0, from: filters.from, to: filters.to })
     : undefined;
+  const useOwn = own !== undefined && (d?.actualHours ?? 0) > 0;
+  const fallback =
+    lastWeek.hours.data && lastWeek.manpower.data
+      ? utilization({
+          approvedHours: lastWeek.hours.data.actualHours ?? 0,
+          workers: lastWeek.manpower.data.workers ?? 0,
+          from: lastWeek.range.from,
+          to: lastWeek.range.to,
+        })
+      : undefined;
+  const util = useOwn ? own : (fallback ?? own);
+  const workers = useOwn ? (manpower.data?.workers ?? 0) : (lastWeek.manpower.data?.workers ?? manpower.data?.workers ?? 0);
+  const week = lastWeekEnding ? isoWeek(lastWeekEnding) : undefined;
+  const basis = !useOwn && fallback !== undefined && week !== undefined ? `Week ${week}` : 'the selected dates';
   const bad = figures.behindPoints > 0;
   const m = at ?? d; // the figures at the Locked week (the selected dates when none is locked)
+  const estimated = m?.estimatedHours ?? 0;
   return (
     <SectionPanel
       id="h-pg"
       title="Progress to date"
-      subtitle="Estimated, plan, earned and approved actual hours to the last locked week; utilization in the selected dates."
       icon="chart"
+      actions={
+        <span className="section-panel__basis">
+          {week !== undefined
+            ? `Earned and plan to locked Week ${week} · actual approved hours to date`
+            : 'No locked week yet · actual approved hours to date'}
+        </span>
+      }
     >
       <QueryStatus query={hoursRead} cards={1} />
       {ready && m ? (
-        <div className="lp-grid">
-          <div className="progress-card">
-            <div className="progress-card__row">
-              <strong>{figures.earnedPct !== undefined ? `${figures.earnedPct}%` : '–'}</strong>
-              <span
-                className="progress-bars"
-                role="img"
-                aria-label={`Earned ${hours(m.earnedHours ?? 0)}, plan ${hours(m.planHours ?? 0)}, actual ${hours(m.actualHours ?? 0)} of ${hours(m.estimatedHours)} estimated`}
-              >
-                <span className="progress-bars__earned" style={{ width: `${figures.bars.earned}%` }} />
-                <span className="progress-bars__actual" style={{ width: `${figures.bars.actual}%` }} />
-                <span className="progress-bars__plan" style={{ left: `calc(${figures.bars.plan}% - 1px)` }} />
-              </span>
+        <div className="pg-grid">
+          <div className="pg-card">
+            <div className="pg-card__top">
+              <strong className="pg-card__pct">{figures.earnedPct !== undefined ? `${figures.earnedPct}%` : '–'}</strong>
+              <span>of estimated man-hours earned</span>
             </div>
             {figures.verdict ? (
-              <span className={bad ? 'pill pill--bad' : 'pill pill--good'}>{figures.verdict}</span>
+              <span className={bad ? 'pill pill--bad pg-card__verdict' : 'pill pill--good pg-card__verdict'}>
+                {figures.verdict}
+              </span>
             ) : (
-              <span className="pill">No locked week yet</span>
+              <span className="pill pg-card__verdict">No locked week yet</span>
             )}
+            <div
+              className="pg-bars"
+              role="img"
+              aria-label={`Earned ${hours(m.earnedHours ?? 0)}, plan ${hours(m.planHours ?? 0)}, actual ${hours(m.actualHours ?? 0)} of ${hours(m.estimatedHours)} estimated`}
+            >
+              <span className="pg-bars__track">
+                <span className="pg-bars__earned" style={{ width: `${figures.bars.earned}%` }} />
+                <span className="pg-bars__plan" title="Plan" style={{ left: `calc(${figures.bars.plan}% - 1px)` }} />
+              </span>
+              <span className="pg-bars__track pg-bars__track--thin">
+                <span className="pg-bars__actual" style={{ width: `${figures.bars.actual}%` }} />
+              </span>
+              <span className="pg-bars__scale">
+                <span>0 h</span>
+                <span>{`${hours(m.estimatedHours)} estimated`}</span>
+              </span>
+            </div>
             <div className="kpi-grid">
-              <KpiTile label="Estimated" dot="#d0d5dd" value={hours(m.estimatedHours)} sub="Released Work Packs" />
-              <KpiTile label="Plan (P6)" dot="#101828" value={m.planHours !== undefined ? hours(m.planHours) : 'No plan data'} />
-              <KpiTile label="Earned" dot="#2e9a5e" value={m.earnedHours !== undefined ? hours(m.earnedHours) : '–'} />
+              <KpiTile label="Estimated" dot="#e4e7ec" value={hours(m.estimatedHours)} sub="Released Work Packs" />
+              <KpiTile
+                label="Plan (P6)"
+                dot="#101828"
+                value={m.planHours !== undefined ? hours(m.planHours) : 'No plan data'}
+                sub={pctOf(m.planHours, estimated)}
+              />
+              <KpiTile
+                label="Earned"
+                dot="#2e9a5e"
+                value={m.earnedHours !== undefined ? hours(m.earnedHours) : '–'}
+                sub={pctOf(m.earnedHours, estimated)}
+              />
               <KpiTile
                 label="Actual"
                 dot="#289cc1"
                 value={hours(m.actualHours ?? 0)}
+                tone={(figures.actualVsEarnedPct ?? 0) > 0 ? 'bad' : 'neutral'}
                 sub={
                   figures.actualVsEarnedPct !== undefined
                     ? `${figures.actualVsEarnedPct > 0 ? '+' : ''}${figures.actualVsEarnedPct}% vs earned`
@@ -146,22 +198,28 @@ export function LeadershipProgress() {
               />
             </div>
           </div>
-          <div className="progress-card">
-            <strong>Production Resource Utilization</strong>
-            <div className="progress-card__row">
+          <div className="pg-card">
+            <strong className="pg-card__title">Production Resource Utilization</strong>
+            <div className="pg-util">
               <div
                 role="img"
                 aria-label={`Utilization ${util !== undefined ? `${util}%` : '—'}`}
-                className="gauge"
+                className="gauge gauge--ring"
                 style={{
                   background: `conic-gradient(#289cc1 0 ${(util ?? 0) * 3.6}deg, #e4e7ec ${(util ?? 0) * 3.6}deg 360deg)`,
                 }}
               >
                 <div className="gauge__hole">{util !== undefined ? `${util}%` : '—'}</div>
               </div>
-              <span>{`${manpower.data?.workers ?? 0} workers`}</span>
             </div>
-            <span className="section-panel__sub">Approved hours ÷ (workers × 60 h × weeks).</span>
+            <div className="pg-util__lines">
+              <span>
+                <strong>{num.format(workers)}</strong> workers with approved hours
+              </span>
+              <span>Approved hours ÷ available hours</span>
+              <span>Based on a 6-day working week</span>
+              <span className="pg-util__basis">{`Approved hours of ${basis}`}</span>
+            </div>
           </div>
         </div>
       ) : null}

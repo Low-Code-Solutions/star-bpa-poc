@@ -222,7 +222,7 @@ const SECTIONS = ['Summary', 'Needs attention', 'Where is work waiting?', 'Progr
 let paths: string[] = [];
 let personaHeaders: (string | null)[] = [];
 
-function open(group = 'leadership', stubs: Record<string, () => Response> = {}, route = '/') {
+function open(group = 'leadership', stubs: Record<string, (url: URL) => Response> = {}, route = '/') {
   paths = [];
   personaHeaders = [];
   vi.stubGlobal(
@@ -231,7 +231,7 @@ function open(group = 'leadership', stubs: Record<string, () => Response> = {}, 
       const p = new URL(input.url).pathname;
       paths.push(p);
       personaHeaders.push(input.headers.get('X-Persona'));
-      if (stubs[p]) return stubs[p]();
+      if (stubs[p]) return stubs[p](new URL(input.url));
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects')
@@ -303,7 +303,9 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     expect(await within(progress).findByText('5 points behind plan · 50 h to recover')).toBeInTheDocument();
     expect(within(progress).getByRole('img', { name: 'Utilization 63%' })).toBeInTheDocument(); // 380 h / (10 workers x 60 h x 1 week)
-    expect(within(progress).getByText('10 workers')).toBeInTheDocument();
+    expect(within(progress).getByText('workers with approved hours', { exact: false })).toHaveTextContent(
+      '10 workers with approved hours',
+    ); // BPA-148 (changed on purpose): the line reads as the prototype's
   });
 
   it('BPA118_theProjectsDonutRegroupsByStageHealthAndFacilityTypeAndHasNoYardOption', async () => {
@@ -619,5 +621,26 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(screen.getByRole('dialog', { name: 'Projects behind plan' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Projects behind plan' })).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theUtilizationRingFallsBackToTheLastLockedWeekWhenTheSelectedDatesHaveNoApprovedHours', async () => {
+    open('leadership', {
+      '/api/v1/me/dashboard/man-hours': (u) =>
+        json(
+          200,
+          u.searchParams.get('from') === '2026-11-06'
+            ? { ...MAN_HOURS, actualHours: 300 }
+            : u.searchParams.get('from') === '2000-01-01'
+              ? MAN_HOURS
+              : { ...MAN_HOURS, actualHours: 0 },
+        ),
+      '/api/v1/me/dashboard/manpower': (u) =>
+        json(200, { ...MANPOWER, workers: u.searchParams.get('from') === '2026-11-06' ? 10 : 0 }),
+    });
+    const progress = await region('Progress to date');
+
+    expect(await within(progress).findByRole('img', { name: 'Utilization 50%' })).toBeInTheDocument(); // 300 h / (10 workers x 60 h x 1 week) of the last Locked week
+    expect(within(progress).getByText('Approved hours of Week 46')).toBeInTheDocument();
+    expect(within(progress).getByText('Earned and plan to locked Week 46 · actual approved hours to date')).toBeInTheDocument();
   });
 });

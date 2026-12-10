@@ -1852,3 +1852,143 @@ button.donut-row {
   border-color: #1b7a99;
   color: #ffffff;
 }
+
+/* BPA-148: Progress to date as the prototype draws it. */
+.section-panel__basis {
+  font-size: 12px;
+  color: #475467;
+  align-self: center;
+}
+.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .pg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 22px;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(31, 42, 48, 0.06);
+}
+.pg-card__top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: #1d2939;
+}
+.pg-card__pct {
+  font-size: 34px;
+  font-weight: 600;
+  color: #101828;
+  font-variant-numeric: tabular-nums;
+}
+.pg-card__verdict {
+  align-self: flex-start;
+  margin-top: -8px;
+  font-size: 13px;
+  padding: 4px 12px;
+}
+.pg-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #101828;
+}
+.pg-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pg-bars__track {
+  position: relative;
+  display: block;
+  height: 18px;
+  border-radius: 6px;
+  background: #e4e7ec;
+}
+.pg-bars__track--thin {
+  height: 8px;
+  border-radius: 4px;
+  background: #f2f4f7;
+}
+.pg-bars__earned,
+.pg-bars__actual {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: #2e9a5e;
+}
+.pg-bars__actual {
+  background: #289cc1;
+}
+.pg-bars__plan {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  border-radius: 2px;
+  background: #101828;
+}
+.pg-bars__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #475467;
+  font-variant-numeric: tabular-nums;
+}
+.pg-card .kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.pg-card .kpi {
+  background: #f9fafb;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+@media (max-width: 700px) {
+  .pg-card .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pg-util {
+  display: flex;
+  align-items: center;
+}
+.gauge--ring {
+  width: 150px;
+  height: 150px;
+}
+.gauge--ring .gauge__hole {
+  width: 122px;
+  height: 122px;
+  font-size: 30px;
+  font-weight: 600;
+}
+.pg-util__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #475467;
+}
+.pg-util__lines strong {
+  color: #101828;
+  font-variant-numeric: tabular-nums;
+}
+.pg-util__basis {
+  font-size: 12px;
+}
