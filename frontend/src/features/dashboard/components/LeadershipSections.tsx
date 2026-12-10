@@ -25,6 +25,7 @@ import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
 import { DataDrawer, type DrawerData } from './DataDrawer';
+import { TasksPendingTable } from './TasksPendingTable';
 import { useRequiredVsAvailable } from './LeadershipAttention';
 
 /**
@@ -60,7 +61,7 @@ function useProgress() {
 
 /** 1 Summary: the rule-based sentences of the prototype (progress, returned time sheets, hours waiting over 48 h). */
 /** The status bars page this many projects at a time (123 projects made one very long list). */
-const SHARE_PAGE_SIZE = 12;
+const SHARE_PAGE_SIZE = 10;
 
 export function LeadershipSummary() {
   const { hoursRead, lastWeekEnding, figures, ready } = useProgress();
@@ -373,6 +374,7 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
           onCell={(row, column) => open(`${row.label} · ${column}`, (t) => t.group === row.key && t.projectRef === column)}
         />
       ) : null}
+      {work.data ? <TasksPendingTable rows={work.data.taskRows ?? []} /> : null}
       {drawer ? <DataDrawer kicker="Tasks pending" data={drawer} onClose={() => setDrawer(null)} /> : null}
     </SectionPanel>
   );

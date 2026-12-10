@@ -23,6 +23,7 @@ import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifi
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
 import { STATUS_COLORS } from '../statusColors';
+import { TasksPendingTable } from './TasksPendingTable';
 import { WaitingCards } from './WaitingCards';
 
 const HOUR = 3_600_000;
@@ -372,6 +373,7 @@ export function TasksPendingSection({ headless = false }: { headless?: boolean }
     >
       <QueryStatus query={work} />
       {work.data ? <DonutCard total={total} unit="tasks" alt={`${total} tasks pending in ${department}`} rows={rows} /> : null}
+      {work.data ? <TasksPendingTable rows={work.data.taskRows ?? []} /> : null}
     </SectionPanel>
   );
 }

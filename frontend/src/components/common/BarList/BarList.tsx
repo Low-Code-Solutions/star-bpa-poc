@@ -1,8 +1,11 @@
+import { useState } from 'react';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
+
 /** The bar lists of the dashboard sections (BPA-127; BPA-136 extends them), drawn with CSS only, each with its text. */
 
 export type Segment = { label: string; count: number; color: string };
 
-/** One stacked share bar per project ("Work Pack status by project"): segments in the status colours, the percentage shown from 9 %, a tooltip "<status>: <n> (<x>%)", the total at the right. */
+/** One stacked share bar per project ("Work Pack status by project"), ten projects a page (BPA-148): segments in the status colours, the percentage shown from 9 %, a tooltip "<status>: <n> (<x>%)", the total at the right. */
 export function StackedShareBars({
   rows,
   onOpen,
@@ -10,9 +13,12 @@ export function StackedShareBars({
   rows: { name: string; total: number; segments: Segment[] }[];
   onOpen: (name: string) => void;
 }) {
+  const [page, setPage] = useState(0);
+  const at = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
+  const shown = rows.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
   return (
     <div className="stacked-bars">
-      {rows.map((r) => (
+      {shown.map((r) => (
         <button
           key={r.name}
           type="button"
@@ -41,6 +47,7 @@ export function StackedShareBars({
           </span>
         </button>
       ))}
+      <Pager page={at} total={rows.length} onChange={setPage} />
     </div>
   );
 }
