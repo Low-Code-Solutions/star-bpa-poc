@@ -62,7 +62,7 @@ export function StageSegment() {
   ];
   const otherPicked = others.find((st) => isOnly(refsOf(st)) && refsOf(st).length > 0) ?? '';
   return (
-    <div className="seg-tabs" role="group" aria-label="Stage">
+    <div className="seg-tabs seg-tabs--stage" role="group" aria-label="Stage">
       <button type="button" className="seg-tabs__tab" aria-pressed={!only && !otherPicked} onClick={() => setProjects(null)}>
         All stages
       </button>
