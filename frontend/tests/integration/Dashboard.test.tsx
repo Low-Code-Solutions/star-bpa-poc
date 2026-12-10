@@ -19,19 +19,19 @@ const TITLES = [
   'Manpower',
 ];
 
-/** U-D86: the sections of each persona (Jira BPA-127), as section numbers. */
+/** U-D86: the sections of each persona (Jira BPA-127), as section numbers. BPA-148 (Ahsan, 10 Dec 2026): sections 7 to 9 (the man-hours and manpower widgets) are not on the Dashboard; they are the Man-hours and Manpower pages. */
 const SECTIONS: Record<string, number[]> = {
-  'time-method-analyst': [1, 2, 3, 4, 5, 6, 7, 8],
+  'time-method-analyst': [1, 2, 3, 4, 5, 6],
   'project-engineer': [1, 2, 3, 4, 5, 6],
-  'production-planner': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'ppc-team': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'project-manager': [1, 2, 3, 4, 5, 6, 7, 8, 9],
-  'production-team': [1, 2, 3, 4, 5, 6, 9],
-  'workpack-owner': [1, 2, 3, 4, 5, 6, 7, 8],
-  supervisor: [1, 2, 3, 6, 7, 9],
-  timekeeper: [1, 2, 3, 6, 7, 9],
-  'production-supervisor': [1, 2, 3, 4, 6, 7, 9],
-  'cost-controller': [1, 2, 4, 6, 7, 8],
+  'production-planner': [1, 2, 3, 4, 5, 6],
+  'ppc-team': [1, 2, 3, 4, 5, 6],
+  'project-manager': [1, 2, 3, 4, 5, 6],
+  'production-team': [1, 2, 3, 4, 5, 6],
+  'workpack-owner': [1, 2, 3, 4, 5, 6],
+  supervisor: [1, 2, 3, 6],
+  timekeeper: [1, 2, 3, 6],
+  'production-supervisor': [1, 2, 3, 4, 6],
+  'cost-controller': [1, 2, 4, 6],
 };
 
 const DEPARTMENT: Record<string, string> = {
@@ -194,6 +194,9 @@ function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options =
             ],
           });
         }
+        if (path.endsWith('/work-pack-hours')) {
+          return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] }); // BPA-148: the Man-hours page also reads its Work Pack table
+        }
         return json(200, {
           from: '2026-11-13',
           to: '2026-11-19',
@@ -213,9 +216,9 @@ function fakeBackend(group: string, { workStatus = 200, rows = ROWS }: Options =
   return { mockCalls };
 }
 
-function open(group: string, options: Options = {}) {
+function open(group: string, options: Options = {}, route = '/') {
   const backend = fakeBackend(group, options);
-  window.history.pushState({}, '', '/');
+  window.history.pushState({}, '', route);
   render(<App />);
   return backend;
 }
@@ -300,16 +303,7 @@ describe('BPA-127 role dashboard', () => {
     await screen.findByRole('region', { name: 'Where is work waiting?' });
 
     // BPA-140, BPA-141 (changed): the work, man-hours, Work Pack hours and Manpower reads are real, so their sections have no chip
-    for (const title of [
-      'Summary',
-      'Needs attention',
-      'Projects & Work Packs',
-      'Where is work waiting?',
-      'Tasks pending',
-      'Man-hours and progress',
-      'Man-hours by phase',
-      'Manpower',
-    ]) {
+    for (const title of ['Summary', 'Needs attention', 'Projects & Work Packs', 'Where is work waiting?', 'Tasks pending']) {
       expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument();
     }
     const progress = section('Progress to date');
@@ -403,7 +397,7 @@ describe('BPA-127 role dashboard', () => {
   });
 
   it('BPA127_planP6HasNoPlanData', async () => {
-    open('ppc-team');
+    open('ppc-team', {}, '/man-hours'); // BPA-148: the man-hours widgets are on their page
 
     const mh = await screen.findByRole('region', { name: 'Man-hours and progress' });
     expect(within(await within(mh).findByRole('group', { name: 'Plan (P6)' })).getByText('No plan data')).toBeInTheDocument();

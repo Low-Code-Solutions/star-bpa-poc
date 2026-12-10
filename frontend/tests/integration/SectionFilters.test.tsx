@@ -118,6 +118,9 @@ function open(group: string, path = '/') {
           tasksPending: [{ type: 'Work Packs in progress', value: 2, unit: 'count' }],
         });
       }
+      if (p === '/api/v1/me/dashboard/work-pack-hours' || p === '/api/v1/me/dashboard/workers') {
+        return json(200, { from: '2026-11-13', to: '2026-11-19', rows: [] }); // BPA-148: the Man-hours and Manpower pages also read their tables
+      }
       return json(200, []);
     }),
   );
@@ -155,12 +158,10 @@ describe('BPA-130 section filters', () => {
   });
 
   it('BPA130_filterOneSectionOnly', async () => {
-    open('ppc-team');
+    open('ppc-team', '/man-hours'); // BPA-148 (Ahsan, 10 Dec 2026): the man-hours sections are on the Man-hours page, not the Dashboard
     const user = userEvent.setup();
     const mh = await region('Man-hours and progress');
     await within(mh).findByRole('group', { name: 'Estimated' });
-    const manpower = await region('Manpower');
-    await within(manpower).findByRole('group', { name: 'Workers with hours' });
 
     await user.click(pill(mh));
     await user.click(within(dialog()).getByRole('checkbox', { name: /Welding/ }));
@@ -174,13 +175,10 @@ describe('BPA-130 section filters', () => {
     const byPhase = await region('Man-hours by phase');
     expect(within(byPhase).getByText('Welding')).toBeInTheDocument();
     expect(within(byPhase).queryByText('Cutting')).not.toBeInTheDocument();
-    // the other sections do not change
-    expect(within(tile(manpower, 'Workers with hours')).getByText('18')).toBeInTheDocument();
-    expect(pill(manpower)).toHaveAccessibleName('Filter');
   });
 
   it('BPA130_clear', async () => {
-    open('ppc-team');
+    open('ppc-team', '/man-hours');
     const user = userEvent.setup();
     const mh = await region('Man-hours and progress');
     await within(mh).findByRole('group', { name: 'Estimated' });
@@ -282,7 +280,7 @@ describe('BPA-130 section filters', () => {
   });
 
   it('BPA130_manpowerPositionFilterRecomputesItsTiles', async () => {
-    open('ppc-team');
+    open('ppc-team', '/manpower');
     const user = userEvent.setup();
     const manpower = await region('Manpower');
     await within(manpower).findByRole('group', { name: 'Workers with hours' });
@@ -296,7 +294,7 @@ describe('BPA-130 section filters', () => {
   });
 
   it('BPA130_theFilterSurvivesNavigatingAwayAndBack', async () => {
-    open('ppc-team');
+    open('ppc-team', '/man-hours');
     const user = userEvent.setup();
     const mh = await region('Man-hours and progress');
     await within(mh).findByRole('group', { name: 'Estimated' });
@@ -305,7 +303,7 @@ describe('BPA-130 section filters', () => {
 
     await user.click(screen.getByRole('link', { name: 'Work Packs' }));
     await waitFor(() => expect(window.location.pathname).toBe('/workpacks'));
-    await user.click(screen.getAllByRole('link', { name: 'Dashboard' })[0]); // the sidebar item and the breadcrumb both carry the name
+    await user.click(screen.getAllByRole('link', { name: 'Man-hours' })[0]);
 
     expect(pill(await region('Man-hours and progress'))).toHaveAccessibleName('Filter (1)');
   });

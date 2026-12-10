@@ -224,10 +224,7 @@ const SECTIONS = [
   'Progress to date',
   'Projects & Work Packs',
   'Tasks pending',
-  'Man-hours and progress',
-  'Man-hours by phase',
-  'Manpower',
-];
+]; // BPA-148: Man-hours and progress, Man-hours by phase and Manpower are on their own pages (/man-hours, /manpower), not on the Dashboard
 
 let paths: string[] = [];
 let personaHeaders: (string | null)[] = [];
@@ -277,8 +274,12 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     vi.unstubAllGlobals();
   });
 
-  it('BPA118_theLeadershipDashboardShowsTheNineSectionsInThePrototypeOrder', async () => {
+  it('BPA118_theLeadershipDashboardShowsTheSixSectionsInThePrototypeOrder', async () => {
     open();
+    await region('Summary');
+    for (const gone of ['Man-hours and progress', 'Man-hours by phase', 'Manpower']) {
+      expect(screen.queryByRole('region', { name: gone })).not.toBeInTheDocument(); // BPA-148: they are the Man-hours and Manpower pages
+    }
 
     let previous: HTMLElement | null = null;
     for (const title of SECTIONS) {
@@ -353,7 +354,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const user = userEvent.setup();
     const section = await region('Manpower');
 
@@ -368,7 +369,6 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
   it('BPA118_theLeadershipDashboardReadsOnlyTheRealReads', async () => {
     open();
-    await region('Manpower');
     await within(await region('Summary')).findByText(/Up to Week 46/);
 
     expect(paths.some((p) => p.startsWith('/mock'))).toBe(false);
@@ -476,7 +476,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_requiredVsAvailableNamesTheShortPositions', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const section = await region('Manpower');
 
     expect(await within(section).findByText('1 Position short')).toBeInTheDocument();
@@ -486,7 +486,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   it('BPA118_manpowerRegroupsByYardSupervisorAndDepartment', async () => {
-    open();
+    open('leadership', {}, '/manpower');
     const user = userEvent.setup();
     const section = await region('Manpower');
 

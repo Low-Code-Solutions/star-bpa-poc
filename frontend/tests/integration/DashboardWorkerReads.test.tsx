@@ -89,7 +89,7 @@ describe('BPA-141 live manpower and Worker reads', () => {
   });
 
   it('BPA141_noDemoChipOnTheThreeReads', async () => {
-    open('/');
+    open('/manpower'); // BPA-148: the Manpower widget is on its page, not the Dashboard
     const manpower = await screen.findByRole('region', { name: 'Manpower' });
     expect(await within(manpower).findByText('6')).toBeInTheDocument();
     expect(within(manpower).queryByText('Demo data')).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('BPA-141 live manpower and Worker reads', () => {
   });
 
   it('BPA141_anErrorShowsTryAgain', async () => {
-    open('/', ['/api/v1/me/dashboard/manpower']);
+    open('/manpower', ['/api/v1/me/dashboard/manpower']); // BPA-148: on its page
     expect(
       await within(await screen.findByRole('region', { name: 'Manpower' })).findByRole('button', { name: /Try again/ }),
     ).toBeInTheDocument();

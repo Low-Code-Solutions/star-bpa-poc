@@ -19,15 +19,16 @@ describe('dashboard sections', () => {
 
   it('givesEachRoleItsSectionsFromTheJiraTable', () => {
     expect(sectionsFor(['project-engineer'])).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(sectionsFor(['cost-controller'])).toEqual([1, 2, 4, 6, 7, 8]);
-    expect(sectionsFor(['ppc-team'])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(sectionsFor(['production-team'])).toEqual([1, 2, 3, 4, 5, 6, 9]);
-    expect(sectionsFor(['supervisor'])).toEqual([1, 2, 3, 6, 7, 9]);
-    expect(sectionsFor(['production-supervisor'])).toEqual([1, 2, 3, 4, 6, 7, 9]);
+    // BPA-148 (Ahsan, 10 Dec 2026): sections 7 (Man-hours and progress), 8 (Man-hours by phase) and 9 (Manpower) left every Dashboard; they are the Man-hours and Manpower pages
+    expect(sectionsFor(['cost-controller'])).toEqual([1, 2, 4, 6]);
+    expect(sectionsFor(['ppc-team'])).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(sectionsFor(['production-team'])).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(sectionsFor(['supervisor'])).toEqual([1, 2, 3, 6]);
+    expect(sectionsFor(['production-supervisor'])).toEqual([1, 2, 3, 4, 6]);
   });
 
-  it('BPA118_leadershipSeesAllNineSectionsInTheAgreedOrder', () => {
-    expect(sectionsFor(['leadership'])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it('BPA118_leadershipSeesTheSixSectionsInTheAgreedOrder', () => {
+    expect(sectionsFor(['leadership'])).toEqual([1, 2, 3, 4, 5, 6]);
     expect(personaGroup(['leadership'])).toBe('leadership');
   });
 
