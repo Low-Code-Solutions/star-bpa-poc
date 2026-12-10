@@ -9,6 +9,8 @@ export function SectionPanel({
   id,
   title,
   subtitle,
+  count,
+  note,
   icon,
   actions,
   headless = false,
@@ -17,6 +19,10 @@ export function SectionPanel({
   id: string;
   title: string;
   subtitle?: string;
+  /** BPA-148: a grey count badge after the title (Needs attention: the items that need attention). Hidden from the region name. */
+  count?: number;
+  /** BPA-148: a green line under the title (Needs attention: the business value). */
+  note?: ReactNode;
   icon: IconName;
   actions?: ReactNode;
   /** BPA-146: the section sits under a page header of the same name (Manpower, Time sheets): no second heading is drawn. The heading stays in the page, visually hidden, so the region keeps its name. */
@@ -34,7 +40,13 @@ export function SectionPanel({
               </span>
             )}
             {title}
+            {count !== undefined && !headless ? (
+              <span className="section-panel__count" aria-hidden="true">
+                {count}
+              </span>
+            ) : null}
           </h2>
+          {note && !headless ? <p className="section-panel__note">{note}</p> : null}
           {subtitle && !headless ? <p className="section-panel__sub">{subtitle}</p> : null}
         </div>
         {actions ? <div className="section-panel__actions">{actions}</div> : null}

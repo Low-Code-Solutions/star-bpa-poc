@@ -23,75 +23,78 @@ export function DataDrawer({ kicker, data, onClose }: { kicker: string; data: Dr
   const at = Math.min(page, pages - 1);
   const shown = rows.slice(at * PAGE, (at + 1) * PAGE);
   return (
-    <div
-      ref={root}
-      role="dialog"
-      aria-modal="true"
-      aria-label={data.title}
-      tabIndex={-1}
-      className="data-drawer"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-    >
-      <div className="data-drawer__head">
-        <div>
-          <span className="data-drawer__kicker">{kicker}</span>
-          <h2>{data.title}</h2>
+    <>
+      <button type="button" className="data-drawer-backdrop" aria-hidden="true" tabIndex={-1} onClick={onClose} />
+      <div
+        ref={root}
+        role="dialog"
+        aria-modal="true"
+        aria-label={data.title}
+        tabIndex={-1}
+        className="data-drawer"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
+        }}
+      >
+        <div className="data-drawer__head">
+          <div>
+            <span className="data-drawer__kicker">{kicker}</span>
+            <h2>{data.title}</h2>
+          </div>
+          <button type="button" className="data-drawer__x" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
         </div>
-        <button type="button" className="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <p className="section-panel__sub">{data.rule}</p>
-      {data.rows.length > 0 ? (
-        <>
-          <input
-            type="search"
-            aria-label="Search the rows"
-            placeholder="Search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(0);
-            }}
-          />
-          <table className="list-table">
-            <thead>
-              <tr>
-                {data.head.map((h) => (
-                  <th key={h} scope="col">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r, i) => (
-                <tr key={`${at}-${i}`}>
-                  {r.map((c, j) => (
-                    <td key={j}>{c}</td>
+        <p className="section-panel__sub">{data.rule}</p>
+        {data.rows.length > 0 ? (
+          <>
+            <input
+              type="search"
+              aria-label="Search the rows"
+              placeholder="Search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+            />
+            <table className="list-table">
+              <thead>
+                <tr>
+                  {data.head.map((h) => (
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 ? <p className="section-panel__sub">No rows match.</p> : null}
-          {pages > 1 ? (
-            <div className="data-drawer__pager">
-              <button type="button" className="button" disabled={at === 0} onClick={() => setPage(at - 1)}>
-                Previous page
-              </button>
-              <span>{`Page ${at + 1} of ${pages}`}</span>
-              <button type="button" className="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
-                Next page
-              </button>
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <p className="section-panel__sub">Nothing to show.</p>
-      )}
-    </div>
+              </thead>
+              <tbody>
+                {shown.map((r, i) => (
+                  <tr key={`${at}-${i}`}>
+                    {r.map((c, j) => (
+                      <td key={j}>{c}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {rows.length === 0 ? <p className="section-panel__sub">No rows match.</p> : null}
+            {pages > 1 ? (
+              <div className="data-drawer__pager">
+                <button type="button" className="button" disabled={at === 0} onClick={() => setPage(at - 1)}>
+                  Previous page
+                </button>
+                <span>{`Page ${at + 1} of ${pages}`}</span>
+                <button type="button" className="button" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
+                  Next page
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <p className="section-panel__sub">Nothing to show.</p>
+        )}
+      </div>
+    </>
   );
 }

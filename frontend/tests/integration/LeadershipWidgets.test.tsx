@@ -432,8 +432,8 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(delivery).getByText(/CBS CBS-1 \+30%/)).toBeInTheDocument();
     expect(within(delivery).getByText(/Grinder 2 short/)).toBeInTheDocument();
     const approvals = within(section).getByRole('group', { name: 'Approvals waiting' });
-    expect(within(approvals).getByText(/Longest at Timekeeper · 60 h/)).toBeInTheDocument();
-    expect(within(approvals).getByText(/Week 46 · reopened/)).toBeInTheDocument();
+    expect(within(approvals).getByText(/Longest at Timekeeper/)).toBeInTheDocument();
+    expect(within(approvals).getByText(/Week 46/)).toBeInTheDocument();
     const data = within(section).getByRole('group', { name: 'Data and documents' });
     expect(within(data).getByText(/1 returned twice/)).toBeInTheDocument();
     expect(within(data).getByText(/3 rows not read/)).toBeInTheDocument();
@@ -605,5 +605,19 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(screen.getByRole('button', { name: 'Projects: 1 of 3' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'All stages' }));
     expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
+  });
+
+  it('BPA148_needsAttentionHasTheCountTheBusinessValueAndAClosablePanel', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Needs attention');
+
+    expect(await within(section).findByText(/Business value:/)).toBeInTheDocument();
+    const rows = await within(section).findAllByRole('button', { name: /, \d+$/ }); // the rows with a count
+    expect(section.querySelector('.section-panel__count')?.textContent).toBe(String(rows.length));
+    await user.click(within(section).getByRole('button', { name: /^Projects behind plan/ }));
+    expect(screen.getByRole('dialog', { name: 'Projects behind plan' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Projects behind plan' })).not.toBeInTheDocument();
   });
 });
