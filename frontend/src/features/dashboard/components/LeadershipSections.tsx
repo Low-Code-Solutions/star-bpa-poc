@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Icon } from '@/components/common/Icon';
 import { ButterflyList } from '@/components/common/BarList';
 import { DonutCard, type DonutRow } from '@/components/common/DonutCard';
 import { Pager } from '@/components/common/Pager';
@@ -21,7 +23,7 @@ import {
   useUtilizationAt,
 } from '../hooks/useDashboardReads';
 import { WAIT_LIMIT_HOURS } from '../reports/attention';
-import { countBy, splitBy, valueBy } from '../reports/groups';
+import { countBy, splitBy } from '../reports/groups';
 import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
@@ -228,7 +230,29 @@ export function LeadershipProgress() {
 }
 
 const PROJECT_VIEWS = ['Stage', 'Health', 'Facility Type'] as const;
-const WP_METRICS = ['Count', 'Estimated', 'Earned', 'Actual'] as const;
+const PROJECT_VIEW_LABEL: Record<(typeof PROJECT_VIEWS)[number], string> = {
+  Stage: 'Project stage',
+  Health: 'Health',
+  'Facility Type': 'Facility Type',
+};
+const WP_METRICS = ['Number of Work Packs', 'Estimated man-hours', 'Earned man-hours', 'Actual man-hours'] as const;
+const STATUS_ORDER = ['Draft', 'Released', 'In Progress', 'Completed'] as const;
+const READINESS_PILL: Record<string, string> = {
+  'Ready to release': '#fdf1c7',
+  'Waiting for materials': '#dfeafb',
+  'Waiting for drawing (IFC)': '#dfe6f7',
+  'Waiting for revision notice': '#dcf3e5',
+};
+const READINESS_DOT: Record<string, string> = {
+  'Ready to release': '#b88a00',
+  'Waiting for materials': '#4e8fdc',
+  'Waiting for drawing (IFC)': '#4e6fc7',
+  'Waiting for revision notice': '#2e9a5e',
+};
+/** 123 000 h reads "123k h", 59 800 h "59.8k h" (three significant figures). */
+function heldHours(h: number): string {
+  return h >= 1000 ? `${Number((h / 1000).toPrecision(3))}k h` : `${Math.round(h)} h`;
+}
 const SORT_LINE: Record<StatusSort, string> = {
   size: 'most Work Packs',
   draft: 'most Draft',
@@ -236,13 +260,39 @@ const SORT_LINE: Record<StatusSort, string> = {
   behind: 'most behind plan',
 };
 
+/** A ring with its total and unit in the middle (the conic-gradient of DonutCard, without the row list). */
+function DonutRing({ total, unit, alt, stops }: { total: number; unit: string; alt: string; stops: DonutRow[] }) {
+  const sum = stops.reduce((t, r) => t + r.share, 0);
+  let at = 0;
+  const parts = stops
+    .filter((r) => r.share > 0)
+    .map((r) => {
+      const from = (at / sum) * 100;
+      at += r.share;
+      return `${r.color} ${from}% ${(at / sum) * 100}%`;
+    });
+  return (
+    <div
+      role="img"
+      aria-label={alt}
+      className="pw-ring"
+      style={{ background: sum > 0 ? `conic-gradient(${parts.join(', ')})` : 'conic-gradient(var(--border) 0 100%)' }}
+    >
+      <div className="pw-ring__hole">
+        <strong>{total.toLocaleString('en-US')}</strong>
+        <span>{unit}</span>
+      </div>
+    </div>
+  );
+}
+
 /** 5 Projects & Work Packs: the projects donut (by Stage, Health or Facility Type; no Yard, no source links a project to a yard) and the Work Packs donut (by project, for four measures). */
 export function LeadershipProjects() {
   const projects = useDashboardProjects();
   const packs = useDashboardWorkPackHours(NONE);
   const { projects: selected } = useDashboardFilters();
   const [view, setView] = useState<(typeof PROJECT_VIEWS)[number]>('Stage');
-  const [metric, setMetric] = useState<(typeof WP_METRICS)[number]>('Count');
+  const [metric, setMetric] = useState<(typeof WP_METRICS)[number]>('Number of Work Packs');
   const rows = (projects.data?.rows ?? []).filter((p) => selected.includes(p.projectRef));
   const shares = countBy(rows, (p) => (view === 'Stage' ? p.stage : view === 'Health' ? p.health : p.facilityType));
   const projectRows: DonutRow[] = shares.map((s, i) => ({
@@ -252,12 +302,42 @@ export function LeadershipProjects() {
     color: COLORS[i % COLORS.length],
   }));
   const wp = packs.data?.rows ?? [];
-  const pick = (r: (typeof wp)[number]) =>
-    metric === 'Count' ? 1 : metric === 'Estimated' ? r.estimatedHours : metric === 'Earned' ? r.earnedHours : r.actualHours;
-  const wpShares = valueBy(wp, (r) => r.projectRef, pick);
-  const wpTotal = wpShares.reduce((s, x) => s + x.count, 0);
   const work = useDashboardWork(NONE);
+  const navigate = useNavigate();
   const readiness = work.data?.readiness ? readinessGroups(work.data.readiness) : undefined;
+  const held = work.data?.readiness?.hoursHeld;
+  const heldOf = [held?.ready, held?.waitingMaterials, held?.waitingDrawing, held?.waitingRevision];
+  const draftHours = heldOf.reduce<number>((t, h) => t + (h ?? 0), 0);
+  // The Work Packs donut is by status (Draft, Released, In Progress, Completed), as the prototype: counts from the project rows, hours from the Work Pack rows (a Draft holds estimated hours only).
+  const statusValue = (status: (typeof STATUS_ORDER)[number]): number => {
+    if (metric === 'Number of Work Packs') {
+      const key = status === 'In Progress' ? 'inProgress' : (status.toLowerCase() as 'draft' | 'released' | 'completed');
+      return rows.reduce((t, p) => t + (p.workpackStatus?.[key] ?? 0), 0);
+    }
+    if (status === 'Draft') return metric === 'Estimated man-hours' ? draftHours : 0;
+    return wp
+      .filter((r) => r.status === status)
+      .reduce(
+        (t, r) =>
+          t +
+          (metric === 'Estimated man-hours' ? r.estimatedHours : metric === 'Earned man-hours' ? r.earnedHours : r.actualHours),
+        0,
+      );
+  };
+  const wpStatus = STATUS_ORDER.map((status) => ({ status, value: statusValue(status), color: STATUS_COLORS[status] }));
+  const wpTotal = wpStatus.reduce((t, x) => t + x.value, 0);
+  const ringStops = (() => {
+    let at = 0;
+    const stops = wpStatus
+      .filter((x) => x.value > 0)
+      .map((x) => {
+        const from = (at / wpTotal) * 100;
+        at += x.value;
+        return `${x.color} ${from}% ${(at / wpTotal) * 100}%`;
+      });
+    return wpTotal > 0 ? `conic-gradient(${stops.join(', ')})` : 'conic-gradient(var(--border) 0 100%)';
+  })();
+  const fmt = (v: number) => (metric === 'Number of Work Packs' ? v.toLocaleString('en-US') : hours(v));
   const [sort, setSort] = useState<StatusSort>('size');
   const shareRows = statusShare(
     rows.flatMap((p) =>
@@ -270,52 +350,122 @@ export function LeadershipProjects() {
   const [sharePage, setSharePage] = useState(0);
   const shownShares = shareRows.slice(sharePage * SHARE_PAGE_SIZE, (sharePage + 1) * SHARE_PAGE_SIZE);
   const shareTotal = shareRows.reduce((s, r) => s + r.total, 0);
-  const wpRows: DonutRow[] = wpShares.map((s, i) => ({
-    label: s.label,
-    value: metric === 'Count' ? String(s.count) : hours(s.count),
-    share: s.count,
-    color: COLORS[i % COLORS.length],
-  }));
   return (
-    <SectionPanel id="h-pw" title="Projects & Work Packs" icon="folder">
+    <SectionPanel
+      id="h-pw"
+      title="Projects & Work Packs"
+      icon="folder"
+      note={
+        <>
+          <strong>Business value:</strong> One view of every project's stage and health; no Work Pack is released without reserved
+          material and an approved drawing.
+        </>
+      }
+    >
       <QueryStatus query={projects} cards={1} />
-      <div className="lp-grid">
-        <div className="bar-card">
-          <div className="bar-card__title">Projects</div>
-          <SegmentedTabs label="Group projects by" options={PROJECT_VIEWS} value={view} onChange={setView} />
+      <div className="pw-grid">
+        <div className="pw-card">
+          <div className="pw-card__head">
+            <span className="pw-card__title">
+              <Icon name="folder" size={22} strokeWidth={1.6} />
+              Projects
+            </span>
+            <label className="pw-card__pick">
+              View by
+              <select
+                aria-label="View by"
+                value={view}
+                onChange={(e) => setView(e.target.value as (typeof PROJECT_VIEWS)[number])}
+              >
+                {PROJECT_VIEWS.map((v) => (
+                  <option key={v} value={v}>
+                    {PROJECT_VIEW_LABEL[v]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {projects.data ? (
-            <DonutCard total={rows.length} unit="projects" alt={`${rows.length} projects by ${view}`} rows={projectRows} />
-          ) : null}
-        </div>
-        <div className="bar-card">
-          <div className="bar-card__title">Work Packs</div>
-          <SegmentedTabs label="Measure Work Packs by" options={WP_METRICS} value={metric} onChange={setMetric} />
-          {packs.data ? (
-            <DonutCard
-              total={Math.round(wpTotal)}
-              unit={metric === 'Count' ? 'Work Packs' : 'h'}
-              alt={`${metric} of Work Packs by project`}
-              rows={wpRows}
-            />
-          ) : null}
-          {readiness ? (
-            <div className="readiness">
-              <span>
-                <strong>{readiness.line.split(' of ')[0]}</strong>
-                {` of ${readiness.line.split(' of ')[1]}`}
-              </span>
-              <span className="readiness__bar" role="img" aria-label={readiness.line}>
-                <span style={{ width: `${readiness.barPct}%` }} />
-              </span>
-              {readiness.rows.map((r) => (
-                <div key={r.label} className="readiness__row">
-                  <span className="readiness__dot" style={{ background: r.color }} aria-hidden="true" />
-                  <span>{r.label}</span>
-                  <strong>{r.count}</strong>
-                </div>
-              ))}
+            <div className="pw-projects">
+              <DonutRing total={rows.length} unit="projects" alt={`${rows.length} projects by ${view}`} stops={projectRows} />
+              <div className="pw-legend">
+                {projectRows.map((r) => (
+                  <div key={r.label} className="pw-legend__row donut-row">
+                    <span className="pw-dot" style={{ background: r.color }} aria-hidden="true" />
+                    <span>{r.label}</span>
+                    <strong>{r.value}</strong>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : null}
+        </div>
+        <div className="pw-card">
+          <div className="pw-card__head">
+            <span className="pw-card__title">
+              <Icon name="cube" size={22} strokeWidth={1.6} />
+              Work Packs
+            </span>
+            <label className="pw-card__pick">
+              Show
+              <select aria-label="Show" value={metric} onChange={(e) => setMetric(e.target.value as (typeof WP_METRICS)[number])}>
+                {WP_METRICS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="pw-packs">
+            {projects.data ? (
+              <div role="img" aria-label={`${metric} by status`} className="pw-ring" style={{ background: ringStops }}>
+                <div className="pw-ring__hole">
+                  <strong title={wpTotal.toLocaleString('en-US')}>
+                    {metric === 'Number of Work Packs' ? wpTotal.toLocaleString('en-US') : heldHours(wpTotal).replace(' h', '')}
+                  </strong>
+                  <span>{metric === 'Number of Work Packs' ? 'Work Packs' : 'man-hours'}</span>
+                </div>
+              </div>
+            ) : null}
+            {readiness ? (
+              <div className="readiness">
+                <span className="readiness__line">
+                  <strong>{readiness.line.split(' of ')[0]}</strong>
+                  {` of ${readiness.line.split(' of ')[1]}`}
+                </span>
+                <span className="readiness__bar" role="img" aria-label={readiness.line}>
+                  <span style={{ width: `${readiness.barPct}%` }} />
+                </span>
+                {readiness.rows.map((r, i) => (
+                  <div key={r.label} className="readiness__row">
+                    <span className="readiness__pill" style={{ background: READINESS_PILL[r.label] }}>
+                      <i style={{ background: READINESS_DOT[r.label] }} aria-hidden="true" />
+                      {r.label}
+                    </span>
+                    <strong>{r.count}</strong>
+                    <span className="readiness__held">{heldHours(heldOf[i] ?? 0)} held</span>
+                    <button
+                      type="button"
+                      className="readiness__eye"
+                      aria-label={`Open Draft Work Packs: ${r.label}`}
+                      onClick={() => navigate('/workpacks', { state: { status: 'Draft' } })}
+                    >
+                      <Icon name="eye" size={18} strokeWidth={1.8} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="pw-status-legend">
+            {wpStatus.map((x) => (
+              <span key={x.status}>
+                <i style={{ background: x.color }} aria-hidden="true" />
+                {x.status} <strong>{fmt(x.value)}</strong>
+              </span>
+            ))}
+          </div>
         </div>
       </div>
       <div className="bar-card status-share">

@@ -26,7 +26,14 @@ const WORK = {
   ],
   progress: { earnedHours: 350, estimatedHours: 1000, lastWeekEnding: '2026-11-12', gainedLastWeekPoints: 2 },
   tasksPending: [],
-  readiness: { drafts: 6, ready: 2, waitingMaterials: 1, waitingDrawing: 2, waitingRevision: 1 },
+  readiness: {
+    drafts: 6,
+    ready: 2,
+    waitingMaterials: 1,
+    waitingDrawing: 2,
+    waitingRevision: 1,
+    hoursHeld: { ready: 1200, waitingMaterials: 59800, waitingDrawing: 123000, waitingRevision: 0 },
+  },
   signals: {
     retractionsWaiting: 2,
     fmsRowsNotRead: 3,
@@ -315,22 +322,23 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     await within(section).findAllByText('In Progress');
     expect(rowOf(section, 'In Progress')).toHaveTextContent('2');
-    await user.click(within(section).getByRole('tab', { name: 'Facility Type' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Facility Type');
     expect(rowOf(section, 'Module')).toHaveTextContent('1');
     expect(rowOf(section, 'Not set')).toHaveTextContent('1'); // PRJ-142 has no facility type
-    expect(within(section).queryByRole('tab', { name: 'Yard' })).not.toBeInTheDocument(); // no source links a project to a yard
+    expect(within(section).queryByRole('option', { name: 'Yard' })).not.toBeInTheDocument(); // no source links a project to a yard
   });
 
-  it('BPA118_theWorkPacksDonutSumsTheWorkPackRowsByProject', async () => {
+  it('BPA148_theWorkPacksDonutIsByStatusAndTheReadinessRowsShowTheHoursHeld', async () => {
     open();
     const user = userEvent.setup();
     const section = await region('Projects & Work Packs');
 
-    await user.click(await within(section).findByRole('tab', { name: 'Estimated' }));
-    await within(section).findByText('PRJ-139');
-
-    expect(rowOf(section, 'PRJ-139')).toHaveTextContent('700 h');
-    expect(rowOf(section, 'PRJ-140')).toHaveTextContent('300 h');
+    expect(await within(section).findByText('59.8k h held')).toBeInTheDocument();
+    expect(within(section).getByText('123k h held')).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: 'Number of Work Packs by status' })).toBeInTheDocument();
+    await user.selectOptions(within(section).getByLabelText('Show'), 'Estimated man-hours');
+    expect(within(section).getByRole('img', { name: 'Estimated man-hours by status' })).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: 'Open Draft Work Packs: Ready to release' })).toBeInTheDocument();
   });
 
   it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {

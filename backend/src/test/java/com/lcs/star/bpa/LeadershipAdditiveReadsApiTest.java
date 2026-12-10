@@ -188,6 +188,12 @@ class LeadershipAdditiveReadsApiTest {
         assertThat(r.path("waitingMaterials").asInt()).isEqualTo(1);
         assertThat(r.path("waitingDrawing").asInt()).isEqualTo(1);
         assertThat(r.path("waitingRevision").asInt()).as("no source for an open revision notice (Q4)").isZero();
+        // BPA-148: the estimated hours the Drafts of each group hold (sum of their phase man-hours)
+        JsonNode held = r.path("hoursHeld");
+        assertThat(held.path("waitingMaterials").asDouble()).isEqualTo(10.0);
+        assertThat(held.path("ready").asDouble()).isZero();
+        assertThat(held.path("waitingDrawing").asDouble()).isZero();
+        assertThat(held.path("waitingRevision").asDouble()).isZero();
     }
 
     @Test

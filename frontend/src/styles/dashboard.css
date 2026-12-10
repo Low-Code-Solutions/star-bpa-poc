@@ -1992,3 +1992,196 @@ button.donut-row {
 .pg-util__basis {
   font-size: 12px;
 }
+
+/* BPA-148: Projects & Work Packs as the prototype: two cards, a ring each, "View by" / "Show" selects, readiness pills with hours held and an eye */
+.pw-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) minmax(420px, 7fr);
+  gap: 16px;
+}
+.pw-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pw-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pw-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-strong);
+}
+.pw-card__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.pw-card__pick select {
+  font: inherit;
+  color: var(--text-strong);
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.pw-projects,
+.pw-packs {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.pw-ring {
+  width: 196px;
+  height: 196px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.pw-ring__hole {
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pw-ring__hole strong {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text-strong);
+}
+.pw-ring__hole span {
+  font-size: 17px;
+  color: var(--text-muted);
+}
+.pw-legend {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pw-legend__row {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+.pw-legend__row strong {
+  font-weight: 500;
+}
+.pw-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.pw-packs .readiness {
+  flex: 1 1 340px;
+  margin-top: 0;
+  gap: 12px;
+}
+.pw-packs .readiness__line {
+  font-size: 18px;
+  color: var(--text);
+}
+.pw-packs .readiness__line strong {
+  font-weight: 700;
+}
+.pw-packs .readiness__bar {
+  height: 12px;
+  background: #e4e7ec;
+}
+.pw-packs .readiness__bar > span {
+  background: #4e8fdc;
+}
+.pw-packs .readiness__row {
+  grid-template-columns: minmax(0, 1fr) 36px 96px 50px;
+  gap: 14px;
+  font-size: 16px;
+}
+.readiness__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  font-size: 16px;
+  color: var(--text-strong);
+}
+.readiness__pill i {
+  width: 22px;
+  height: 12px;
+  border-radius: 6px;
+  display: inline-block;
+}
+.readiness__row > strong {
+  text-align: right;
+}
+.readiness__held {
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.readiness__eye {
+  width: 50px;
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent, #1f6f8b);
+  cursor: pointer;
+}
+.pw-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 15px;
+  color: var(--text);
+}
+.pw-status-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.pw-status-legend strong {
+  font-weight: 600;
+  margin-left: 4px;
+}
+@media (max-width: 1000px) {
+  .pw-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pw-legend__row.donut-row {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

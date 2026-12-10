@@ -212,13 +212,14 @@ class DashboardRepository {
         return result;
     }
 
-    record DraftWorkPack(java.util.UUID id, String number) {
+    record DraftWorkPack(java.util.UUID id, String number, java.math.BigDecimal hours) {
     }
 
     /** The Draft Work Packs of the projects (id and number, for the release check's own two queries and the Draft cards). */
     List<DraftWorkPack> draftWorkPacks(List<String> projects) {
-        return jdbc.query("SELECT w.id, w.workpack_number FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
-                (rs, i) -> new DraftWorkPack(rs.getObject("id", java.util.UUID.class), rs.getString("workpack_number")));
+        return jdbc.query("SELECT w.id, w.workpack_number, coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS hours FROM bpa.workpack w" + SCOPE
+                + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
+                (rs, i) -> new DraftWorkPack(rs.getObject("id", java.util.UUID.class), rs.getString("workpack_number"), rs.getBigDecimal("hours")));
     }
 
     /** Retraction requests with no decision yet, for Work Packs of the projects. */

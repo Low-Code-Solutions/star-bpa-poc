@@ -4788,6 +4788,20 @@ components:
               type: integer
             waitingRevision:
               type: integer
+            hoursHeld:
+              type: object
+              description: >-
+                BPA-148 (additive; ASSUMPTION): the estimated man-hours (sum of the phase man-hours) of the Draft Work Packs in each group, so the portal can show "hours held". waitingRevision is 0, as its count.
+              required: [ready, waitingMaterials, waitingDrawing, waitingRevision]
+              properties:
+                ready:
+                  type: number
+                waitingMaterials:
+                  type: number
+                waitingDrawing:
+                  type: number
+                waitingRevision:
+                  type: number
         signals:
           type: object
           description: >-

@@ -125,7 +125,9 @@ public class DashboardService {
 
         DashboardWork work = new DashboardWork(r.from(), r.to(), statuses, tasksPending(r, groups, counts, sheets, awaiting, unscheduled, weeks));
         work.setProgress(progress(r));
-        work.setReadiness(new DashboardWorkReadiness(readiness.drafts(), readiness.ready(), readiness.materials(), readiness.drawing(), 0));
+        DashboardWorkReadiness held = new DashboardWorkReadiness(readiness.drafts(), readiness.ready(), readiness.materials(), readiness.drawing(), 0);
+        held.setHoursHeld(new com.lcs.star.bpa.api.generated.model.DashboardWorkReadinessHoursHeld(readiness.readyHours(), readiness.materialsHours(), readiness.drawingHours(), java.math.BigDecimal.ZERO));
+        work.setReadiness(held);
         work.setSignals(signals(r));
         work.setOpenTasks(openTasks(r));
         work.setTaskRows(taskRows(r, camundaRows));
@@ -137,10 +139,14 @@ public class DashboardService {
      * Materials first, then the drawing, as the check reads them; waitingRevision has no source (Q4) and is 0.
      */
     /** What the Draft Work Packs wait for; `readyNoTask` and `blockedNoTask` count the Drafts that have no open Camunda task (a seeded Draft has no process), for the Draft cards. */
-    private record DraftReadiness(int drafts, int ready, int materials, int drawing, int readyNoTask, int blockedNoTask) {
+    private record DraftReadiness(int drafts, int ready, int materials, int drawing, int readyNoTask, int blockedNoTask,
+                                  java.math.BigDecimal readyHours, java.math.BigDecimal materialsHours, java.math.BigDecimal drawingHours) {
     }
 
     private DraftReadiness readiness(List<String> projects, Set<String> withTask) {
+        java.math.BigDecimal readyHours = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal materialsHours = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal drawingHours = java.math.BigDecimal.ZERO;
         int ready = 0;
         int materials = 0;
         int drawing = 0;
@@ -151,16 +157,19 @@ public class DashboardService {
             boolean noTask = !withTask.contains(d.number());
             if (!releaseInputs.materialsReserved(d.id())) {
                 materials++;
+                materialsHours = materialsHours.add(d.hours());
                 blockedNoTask += noTask ? 1 : 0;
             } else if (!releaseInputs.drawingApproved(d.id())) {
                 drawing++;
+                drawingHours = drawingHours.add(d.hours());
                 blockedNoTask += noTask ? 1 : 0;
             } else {
                 ready++;
+                readyHours = readyHours.add(d.hours());
                 readyNoTask += noTask ? 1 : 0;
             }
         }
-        return new DraftReadiness(drafts.size(), ready, materials, drawing, readyNoTask, blockedNoTask);
+        return new DraftReadiness(drafts.size(), ready, materials, drawing, readyNoTask, blockedNoTask, readyHours, materialsHours, drawingHours);
     }
 
     /**

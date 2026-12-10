@@ -11,6 +11,7 @@ export const ICON_PATHS = {
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   folder: 'M3 6h6l2 2h10v11H3z',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   lock: 'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z',
   warn: 'M12 3l10 18H2zM12 10v4M12 17v.5',
   empty: 'M3 7h7l2 2h9v11H3zM9 14h6',
