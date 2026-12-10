@@ -1,5 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { type ReactNode } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
@@ -45,14 +44,6 @@ function DashboardBody({ api }: { api: Api }) {
   const { me } = useAuth();
   const projects = useMyProjects(api);
   const filters = useDashboardFilters();
-  const location = useLocation();
-  // BPA-118: the Leadership menu item "Tasks pending" links to /#tasks-pending; the Dashboard scrolls to that section (its heading is h-dp), also when the item is pressed again (the key is new each time)
-  useEffect(() => {
-    if (location.hash === '#tasks-pending') {
-      const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      document.getElementById('h-dp')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    }
-  }, [location.hash, location.key, me]);
   if (!me) {
     return null;
   }

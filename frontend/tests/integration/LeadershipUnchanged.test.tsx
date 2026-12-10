@@ -58,7 +58,7 @@ describe('BPA-145 Leadership is unchanged', () => {
   });
 
   it('BPA145_leadershipDashboardSectionsAreAsOnMain', () => {
-    expect(sectionsFor(['leadership'])).toEqual([1, 2, 3, 4, 5, 6]); // BPA-148 (Ahsan, 10 Dec 2026): sections 7 to 9 left the Dashboard on purpose; they are the Man-hours and Manpower pages
+    expect(sectionsFor(['leadership'])).toEqual([1, 2, 3, 4, 5]); // BPA-148 (Ahsan, 10 Dec 2026): sections 6 (Tasks pending, now the Tasks pending page) and 7 to 9 left the Dashboard on purpose; they are the Man-hours and Manpower pages
   });
 
   it('BPA145_leadershipRouteGuardsAreAsOnMain', () => {

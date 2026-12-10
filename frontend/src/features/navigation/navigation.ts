@@ -21,8 +21,8 @@ const DASHBOARD: MenuItem = { key: 'home', label: 'Dashboard', to: '/', icon: 'd
 const MY_TASKS: MenuItem = { key: 'tasks', label: 'My tasks', to: '/tasks', icon: 'tasks' };
 /** BPA-147 checkpoint 5: the Messages page (chat), for every persona but a leadership-only one (ADR 0005). Its badge is the unread count of the bell. */
 const MESSAGES: MenuItem = { key: 'messages', label: 'Messages', to: '/messages', icon: 'chat' };
-/** The Leadership label for the tasks item (BPA-126 scenario 2); it scrolls to the Dashboard's Tasks pending section (BPA-127). */
-const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/#tasks-pending', icon: 'tasks' };
+/** The Tasks pending page (BPA-148, Ahsan, 10 Dec 2026: the Dashboard's section 6 on its own page). Leadership's label for the tasks item (BPA-126 scenario 2) opens it; every other persona has it after My tasks. */
+const TASKS_PENDING: MenuItem = { key: 'tasksPending', label: 'Tasks pending', to: '/tasks-pending', icon: 'tasks' };
 
 /** The modules of each persona (Camunda group), after Dashboard and My tasks. The `leadership` group exists since BPA-122 (personas.yaml); its menu is stubbed in the tests. */
 const MODULES_OF: Record<string, ModuleKey[]> = {
@@ -62,7 +62,9 @@ export function isLeadership(groups: string[]): boolean {
 /** The menu of a session, in order. */
 export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
-  return isLeadership(groups) ? [DASHBOARD, TASKS_PENDING, ...modules] : [DASHBOARD, MY_TASKS, MESSAGES, ...modules];
+  return isLeadership(groups)
+    ? [DASHBOARD, TASKS_PENDING, ...modules]
+    : [DASHBOARD, MY_TASKS, TASKS_PENDING, MESSAGES, ...modules];
 }
 
 /** Whether a persona may use chat (the Messages page): every one but a leadership-only user (ADR 0005; the backend's 403 is the real check). */
@@ -89,6 +91,9 @@ export function canStartWorkPack(groups: string[]): boolean {
 export function currentKey(pathname: string): string {
   if (pathname === '/tasks') {
     return 'tasks';
+  }
+  if (pathname === '/tasks-pending') {
+    return 'tasksPending';
   }
   if (pathname === '/messages' || pathname.startsWith('/messages/')) {
     return 'messages';

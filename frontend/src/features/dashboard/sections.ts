@@ -16,24 +16,24 @@ export const SECTION_TITLES = [
 export type SectionNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 /**
- * BPA-148 (Ahsan, 10 Dec 2026): the three sections 7 Man-hours and progress, 8 Man-hours by phase and 9 Manpower are no longer on the Dashboard of any persona: they are the Man-hours and Manpower pages (menu), which every persona that had them still has.
+ * BPA-148 (Ahsan, 10 Dec 2026): section 6 Tasks pending is the Tasks pending page (/tasks-pending), also not on the Dashboard. And the three sections 7 Man-hours and progress, 8 Man-hours by phase and 9 Manpower are no longer on the Dashboard of any persona: they are the Man-hours and Manpower pages (menu), which every persona that had them still has.
  * The numbers stay so the section components and their ids do not change.
  */
 /** The sections of each role (U-D86, Jira BPA-127: "LCS proposal, approved 27 Nov 2026"; the template's VIS map agrees). Sections 1 and 2 are always shown. */
 const SECTIONS_OF: Record<string, SectionNumber[]> = {
-  'time-method-analyst': [1, 2, 3, 4, 5, 6],
-  'project-engineer': [1, 2, 3, 4, 5, 6],
-  'production-planner': [1, 2, 3, 4, 5, 6],
-  'production-team': [1, 2, 3, 4, 5, 6],
-  'workpack-owner': [1, 2, 3, 4, 5, 6],
-  supervisor: [1, 2, 3, 6],
-  timekeeper: [1, 2, 3, 6],
-  'production-supervisor': [1, 2, 3, 4, 6],
-  'ppc-team': [1, 2, 3, 4, 5, 6],
-  'project-manager': [1, 2, 3, 4, 5, 6],
-  'cost-controller': [1, 2, 4, 6],
+  'time-method-analyst': [1, 2, 3, 4, 5],
+  'project-engineer': [1, 2, 3, 4, 5],
+  'production-planner': [1, 2, 3, 4, 5],
+  'production-team': [1, 2, 3, 4, 5],
+  'workpack-owner': [1, 2, 3, 4, 5],
+  supervisor: [1, 2, 3],
+  timekeeper: [1, 2, 3],
+  'production-supervisor': [1, 2, 3, 4],
+  'ppc-team': [1, 2, 3, 4, 5],
+  'project-manager': [1, 2, 3, 4, 5],
+  'cost-controller': [1, 2, 4],
   // BPA-118 (Build Lead, 7 Dec 2026): the Leadership dashboard has every section of docs/ui-prototype/02-Leadership-dashboard.html, in the prototype's order (the same nine)
-  leadership: [1, 2, 3, 4, 5, 6],
+  leadership: [1, 2, 3, 4, 5],
 };
 
 /** The persona group of a session: the first group that has a dashboard layout. */

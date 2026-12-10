@@ -89,9 +89,11 @@ describe('BPA-140 live work and man-hours reads', () => {
     open('ppc-team');
     await screen.findByRole('region', { name: 'Summary' });
 
-    for (const title of ['Where is work waiting?', 'Tasks pending']) {
-      await waitFor(() => expect(within(section(title)).queryByText('Demo data')).not.toBeInTheDocument());
-    }
+    await waitFor(() => expect(within(section('Where is work waiting?')).queryByText('Demo data')).not.toBeInTheDocument());
+
+    cleanup();
+    open('ppc-team', '/tasks-pending'); // BPA-148: Tasks pending is its own page
+    await waitFor(() => expect(within(section('Tasks pending')).queryByText('Demo data')).not.toBeInTheDocument());
 
     cleanup();
     open('ppc-team', '/man-hours');

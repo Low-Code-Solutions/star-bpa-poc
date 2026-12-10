@@ -319,7 +319,7 @@ export function LeadershipProjects() {
 }
 
 /** 6 Tasks pending: a heat table of the role cards by Work Pack status. No "overdue": no task carries a due date (plan question 9). */
-export function LeadershipTasksPending() {
+export function LeadershipTasksPending({ headless = false }: { headless?: boolean }) {
   const work = useDashboardWork(NONE);
   const { projects: selected } = useDashboardFilters();
   const heat = work.data ? tasksHeat(work.data.statuses) : undefined;
@@ -342,7 +342,13 @@ export function LeadershipTasksPending() {
     });
   };
   return (
-    <SectionPanel id="h-dp" title="Tasks pending" subtitle="Open work by role and Work Pack status." icon="tasks">
+    <SectionPanel
+      id="h-dp"
+      title="Tasks pending"
+      subtitle="Open work by role and Work Pack status."
+      icon="tasks"
+      headless={headless}
+    >
       <QueryStatus query={work} />
       {heat ? (
         <HeatTable

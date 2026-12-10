@@ -34,7 +34,7 @@ const ROWS = [ROW('WP-000002', 'In Progress'), ROW('WP-000003', 'Completed')]; /
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-function open(group: string) {
+function open(group: string, route = '/') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
@@ -102,7 +102,7 @@ function open(group: string) {
       return json(200, []); // /me/notifications, /digital-timesheets, everything else
     }),
   );
-  window.history.pushState({}, '', '/');
+  window.history.pushState({}, '', route);
   render(<App />);
 }
 
@@ -144,9 +144,6 @@ describe('BPA-129 click a card', () => {
   it('BPA129_noIconButtonsInCards', async () => {
     open('ppc-team');
     await screen.findByRole('region', { name: 'Where is work waiting?' });
-    await within(await screen.findByRole('region', { name: 'Tasks pending' })).findByRole('button', {
-      name: /Work Packs in progress/,
-    });
     await within(await screen.findByRole('region', { name: 'Projects & Work Packs' })).findByRole('button', {
       name: /Open Work Packs for/,
     });
@@ -156,6 +153,29 @@ describe('BPA-129 click a card', () => {
     for (const c of cards) {
       expect(c.querySelector('svg, img, [role="img"]')).toBeNull();
     }
+
+    cleanup();
+    open('ppc-team', '/tasks-pending'); // BPA-148: the Tasks pending cards are on their own page
+    await within(await screen.findByRole('region', { name: 'Tasks pending' })).findByRole('button', {
+      name: /Work Packs in progress/,
+    });
+    for (const c of Array.from(document.querySelectorAll(CARDS))) {
+      expect(c.querySelector('svg, img, [role="img"]')).toBeNull();
+    }
+  });
+
+  it('BPA148_theTasksPendingPageHasOneHeadingAndTheDashboardHasNone', async () => {
+    open('ppc-team', '/tasks-pending');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tasks pending' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Tasks pending' })).toHaveLength(1); // the section's own heading is visually hidden, as on the Manpower page
+    await within(await screen.findByRole('region', { name: 'Tasks pending' })).findByRole('button', {
+      name: /Work Packs in progress/,
+    });
+
+    cleanup();
+    open('ppc-team');
+    await screen.findByRole('region', { name: 'Where is work waiting?' });
+    expect(screen.queryByRole('region', { name: 'Tasks pending' })).not.toBeInTheDocument();
   });
 
   it('BPA129_keyboard', async () => {
@@ -202,7 +222,7 @@ describe('BPA-129 click a card', () => {
 
   // Extras (plan section 5): the Tasks pending rows and the project bars open the screen that matches what they count.
   it('BPA129_tasksPendingRowsOpenTheScreenThatMatchesWhatTheyCount', async () => {
-    open('ppc-team');
+    open('ppc-team', '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
 
@@ -214,14 +234,14 @@ describe('BPA-129 click a card', () => {
   });
 
   it('BPA129_aTimeSheetRowOpensTimeSheetsAndAnotherRowMyTasks', async () => {
-    open('ppc-team');
+    open('ppc-team', '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const tasks = await screen.findByRole('region', { name: 'Tasks pending' });
     await user.click(await within(tasks).findByRole('button', { name: /Hours with Timekeeper/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/timesheets'));
 
     cleanup();
-    open('ppc-team');
+    open('ppc-team', '/tasks-pending');
     const again = await screen.findByRole('region', { name: 'Tasks pending' });
     await user.click(await within(again).findByRole('button', { name: /FMS rows not read/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/tasks'));
