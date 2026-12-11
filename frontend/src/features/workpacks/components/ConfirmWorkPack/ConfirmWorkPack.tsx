@@ -65,6 +65,14 @@ export function ConfirmWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPro
         },
       ]
     : [];
+  // BPA-148 (Ahsan, 11 Dec 2026): the failed release checks are also drawn in the Returned banner's style, with the texts of the release check (BPA-8).
+  const failedChecks = checks
+    .filter((c) => c.state === 'fail')
+    .map((c) =>
+      c.label === 'Materials reserved'
+        ? 'Materials are not reserved for this Workpack'
+        : 'Drawing is not approved (IFC or As-Built required)',
+    );
   const fact = (label: string, value: string) => (
     <div key={label}>
       <span>{label}</span>
@@ -94,6 +102,15 @@ export function ConfirmWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPro
         </>
       }
     >
+      {!returnReason && failedChecks.length > 0 && (
+        <section aria-label="Release checks" className="notice notice--return">
+          {failedChecks.map((reason) => (
+            <p key={reason}>
+              <span className="notice__label">Check:</span> <span>{reason}</span>
+            </p>
+          ))}
+        </section>
+      )}
       {returnReason && (
         <section aria-label="Return reason" className="notice notice--return">
           <p>

@@ -101,6 +101,32 @@ describe('BPA-146 Confirm Work Pack matches the prototype', () => {
     vi.unstubAllGlobals();
   });
 
+  it('BPA148_aPassingDraftShowsNoReleaseCheckBanner', async () => {
+    await open();
+    expect(screen.queryByRole('region', { name: 'Release checks' })).toBeNull();
+  });
+
+  it('BPA148_failedChecksAreDrawnInTheReturnedBannerStyle', async () => {
+    stub();
+    const base = globalThis.fetch as unknown as (i: Request) => Promise<Response>;
+    vi.stubGlobal('fetch', async (input: Request) =>
+      new URL(input.url).pathname.endsWith('/release-context')
+        ? json(200, {
+            workpackNumber: 'WP-000457',
+            projectName: 'P',
+            cbsCode: '2310',
+            drawingRef: 'DWG-118',
+            revisions: [{ revision: 'A', status: 'IFA', registeredAt: '2026-10-20', countsForRelease: false }],
+            reservations: [],
+          })
+        : base(input),
+    );
+    render(<ConfirmWorkPack api={apiClient()} taskKey={TASK} onDone={vi.fn()} onClose={vi.fn()} />);
+    const banner = await screen.findByRole('region', { name: 'Release checks' });
+    expect(within(banner).getByText('Materials are not reserved for this Workpack')).toBeInTheDocument();
+    expect(within(banner).getByText('Drawing is not approved (IFC or As-Built required)')).toBeInTheDocument();
+  });
+
   it('BPA146_theScreenIsCalledConfirmWorkPack', async () => {
     await open();
     expect(screen.getByRole('form', { name: 'Confirm Work Pack' })).toBeInTheDocument();
