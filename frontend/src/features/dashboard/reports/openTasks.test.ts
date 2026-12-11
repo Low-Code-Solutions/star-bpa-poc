@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openTasksDonut } from './openTasks';
+import { openTasksDonut, openTasksHeat } from './openTasks';
 
 const rows = [
   { group: 'time-method-analyst', task: 'Confirm Work Pack', projectRef: 'P1', waitHours: 10 }, // PPC
@@ -35,5 +35,25 @@ describe('BPA148 open tasks donut (Leadership Tasks pending)', () => {
   });
   it('BPA148_aDepartmentWithNoOpenTaskIsNotListed', () => {
     expect(openTasksDonut([rows[0]], 'Department').groups.map((g) => g.label)).toEqual(['PPC']);
+  });
+});
+
+describe('BPA148 open tasks heat (Leadership Tasks pending)', () => {
+  it('BPA148_theHeatGroupsTheRowsByDepartmentAndCountsTheFourWaitingBuckets', () => {
+    const h = openTasksHeat(rows);
+    expect(h.departments.map((d) => [d.label, d.open, d.overdue])).toEqual([
+      ['PPC', 2, 1],
+      ['Production', 1, 1],
+      ['Engineering', 1, 0],
+      ['Project Management', 1, 0],
+    ]);
+    const ppc = h.departments[0].rows;
+    expect(ppc.map((r) => [r.persona, r.task, r.cells.map((c) => c.length), r.total])).toEqual([
+      ['Time & Method Analyst', 'Confirm Work Pack', [1, 0, 0, 0], 1],
+      ['Production Planner', 'Schedule Work Pack', [0, 0, 1, 0], 1],
+    ]);
+    expect(h.departments[2].rows[0].total).toBe(1); // no stored start: in the total, in no bucket
+    expect(h.departments[2].rows[0].cells.every((c) => c.length === 0)).toBe(true);
+    expect(h.max).toBe(1);
   });
 });

@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Icon } from '@/components/common/Icon';
-import { OPEN_TASKS_VIEWS, openTasksDonut, type OpenTask, type OpenTasksView } from '../reports/openTasks';
+import {
+  AGE_BUCKETS,
+  OPEN_TASKS_VIEWS,
+  openTasksDonut,
+  openTasksHeat,
+  type OpenTask,
+  type OpenTasksView,
+} from '../reports/openTasks';
 
 /**
  * Open tasks (Leadership Tasks pending; docs/ui-prototype/02-Leadership-dashboard.html): a ring of every open task with the overdue count in red, "View by" Department or Waiting time, and one row
@@ -67,6 +74,75 @@ export function OpenTasksCard<T extends OpenTask>({ tasks, onOpen }: { tasks: T[
         {d.withoutWait > 0 && view === 'Waiting time' ? ` · ${d.withoutWait} with no stored start are not in a slice` : ''}
         {' · overdue = waiting more than 48 hours'}
       </p>
+    </div>
+  );
+}
+
+/**
+ * The heat table beside the ring (prototype): per department a header with its open and overdue counts, then one row per persona and task, counted into Under 24 h, 24–48 h, 48–72 h and Over 72 h
+ * (the last two are red: overdue). Cell colour is stronger with the count; a cell opens the tasks behind it; zero is a dash.
+ */
+export function OpenTasksHeat<T extends OpenTask>({ tasks, onOpen }: { tasks: T[]; onOpen: (title: string, rows: T[]) => void }) {
+  const { departments, max } = openTasksHeat(tasks);
+  if (departments.length === 0) return <p className="section-panel__sub">Nothing is waiting.</p>;
+  return (
+    <div className="otheat">
+      <table aria-label="Open tasks by department, persona and waiting time">
+        <thead>
+          <tr>
+            <th scope="col">Role and task</th>
+            {AGE_BUCKETS.map((b) => (
+              <th key={b.label} scope="col" className={b.red ? 'otheat__red' : undefined}>
+                {b.label}
+              </th>
+            ))}
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {departments.map((d) => (
+            <Fragment key={d.label}>
+              <tr className="otheat__dept">
+                <th scope="rowgroup" colSpan={6}>
+                  <span>{d.label}</span>
+                  <em>{d.open.toLocaleString('en-US')} open</em>
+                  {d.overdue > 0 ? <em className="otheat__od">{d.overdue.toLocaleString('en-US')} overdue</em> : null}
+                </th>
+              </tr>
+              {d.rows.map((r) => (
+                <tr key={r.key}>
+                  <th scope="row">
+                    <strong>{r.persona}</strong>
+                    <span>{r.task}</span>
+                  </th>
+                  {r.cells.map((c, i) => {
+                    const b = AGE_BUCKETS[i];
+                    const k = c.length / max;
+                    const rgb = b.red ? '214,69,69' : '40,156,193';
+                    return (
+                      <td key={b.label}>
+                        <button
+                          type="button"
+                          className="otheat__cell"
+                          aria-label={`${r.persona} · ${r.task} · ${b.label}: ${c.length}`}
+                          style={{
+                            background: c.length ? `rgba(${rgb},${(0.15 + k * 0.75).toFixed(2)})` : '#f9fafb',
+                            color: k > 0.62 ? '#ffffff' : '#101828',
+                          }}
+                          onClick={() => onOpen(`${r.persona} · ${r.task} · ${b.label}`, c)}
+                        >
+                          {c.length ? c.length.toLocaleString('en-US') : '–'}
+                        </button>
+                      </td>
+                    );
+                  })}
+                  <td className="otheat__total">{r.total.toLocaleString('en-US')}</td>
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

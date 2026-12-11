@@ -24,11 +24,11 @@ import {
 } from '../hooks/useDashboardReads';
 import { WAIT_LIMIT_HOURS } from '../reports/attention';
 import { countBy, splitBy } from '../reports/groups';
-import { openTasksHeat, tasksHeat } from '../reports/heat';
+import { openTasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
 import { DataDrawer, type DrawerData } from './DataDrawer';
-import { OpenTasksCard } from './OpenTasksCard';
+import { OpenTasksCard, OpenTasksHeat } from './OpenTasksCard';
 import { TasksPendingTable } from './TasksPendingTable';
 import { useRequiredVsAvailable } from './LeadershipAttention';
 
@@ -532,11 +532,10 @@ export function LeadershipProjects() {
   );
 }
 
-/** 6 Tasks pending: a heat table of the role cards by Work Pack status. No "overdue": no task carries a due date (plan question 9). */
+/** 6 Tasks pending: the Open tasks ring and heat table (open tasks by department, persona and waiting time; BPA-148), then the open tasks by persona and project. Overdue is a wait of more than 48 hours (ASSUMPTION; no task has a due date, plan question 9). */
 export function LeadershipTasksPending({ headless = false }: { headless?: boolean }) {
   const work = useDashboardWork(NONE);
   const { projects: selected } = useDashboardFilters();
-  const heat = work.data ? tasksHeat(work.data.statuses) : undefined;
   const byProject = work.data?.openTasks ? openTasksHeat(work.data.openTasks, selected) : undefined;
   const [drawer, setDrawer] = useState<DrawerData | null>(null);
   // a heat cell opens the tasks behind it (the prototype's drawer): oldest first, the Work Pack and project of each, the wait in hours. No overdue column: a task has no due date (Q9).
@@ -566,19 +565,11 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
       headless={headless}
     >
       <QueryStatus query={work} />
-      {work.data ? <OpenTasksCard tasks={work.data.taskRows ?? []} onOpen={showRows} /> : null}
-      {heat ? (
-        <HeatTable
-          label="Tasks pending by role and status"
-          first="Role · task"
-          columns={heat.columns}
-          rows={heat.rows}
-          empty="Nothing is waiting."
-          onCell={(row, column) => {
-            const [group, task] = row.key.split('/');
-            open(`${task} · ${column}`, (t) => t.group === group && t.task === task);
-          }}
-        />
+      {work.data ? (
+        <div className="open-tasks-grid">
+          <OpenTasksCard tasks={work.data.taskRows ?? []} onOpen={showRows} />
+          <OpenTasksHeat tasks={work.data.taskRows ?? []} onOpen={showRows} />
+        </div>
       ) : null}
       {byProject && byProject.rows.length > 0 ? (
         <HeatTable

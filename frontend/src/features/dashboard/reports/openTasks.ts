@@ -51,3 +51,30 @@ export function openTasksDonut(tasks: OpenTask[], view: OpenTasksView) {
     groups,
   };
 }
+
+export const AGE_BUCKETS: { label: string; from: number; to: number; red: boolean }[] = [
+  { label: 'Under 24 h', from: 0, to: 24, red: false },
+  { label: '24–48 h', from: 24, to: 48, red: false },
+  { label: '48–72 h', from: 48, to: 72, red: true },
+  { label: 'Over 72 h', from: 72, to: Number.POSITIVE_INFINITY, red: true },
+];
+
+/** The prototype's heat table of the open tasks: departments, in the donut's order, each with its persona/task rows counted into the four waiting buckets (the two red ones are overdue). Pure. */
+export function openTasksHeat<T extends OpenTask>(tasks: T[]) {
+  let max = 1;
+  const departments = DEPARTMENTS.map(([label]) => {
+    const inDept = tasks.filter((t) => PERSONAS[t.group]?.department === label);
+    const keys = [...new Set(inDept.map((t) => `${t.group}|${t.task}`))];
+    const rows = keys.map((key) => {
+      const [group, task] = key.split('|');
+      const mine = inDept.filter((t) => t.group === group && t.task === task);
+      const counts = AGE_BUCKETS.map((b) =>
+        mine.filter((t) => t.waitHours !== undefined && t.waitHours >= b.from && t.waitHours < b.to),
+      );
+      counts.forEach((c) => (max = Math.max(max, c.length)));
+      return { key, group, persona: PERSONAS[group]?.name ?? group, task, total: mine.length, cells: counts };
+    });
+    return { label, open: inDept.length, overdue: inDept.filter(isOverdue).length, rows };
+  }).filter((d) => d.open > 0);
+  return { departments, max };
+}

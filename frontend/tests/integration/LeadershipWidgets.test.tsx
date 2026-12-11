@@ -364,19 +364,25 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(section).getByRole('img', { name: /^Open tasks by waiting time: Under 24 h 2/ })).toBeInTheDocument();
   });
 
-  it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {
+  it('BPA148_tasksPendingIsAHeatTableByDepartmentPersonaAndWaitingTime', async () => {
     open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
 
     const section = await region('Tasks pending');
-    const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
+    const table = await within(section).findByRole('table', { name: 'Open tasks by department, persona and waiting time' });
 
-    const row = within(table).getByRole('row', { name: /Confirm Work Pack/ });
+    expect(within(table).getByText('4 open')).toBeInTheDocument(); // PPC: three Confirm Work Pack and one Schedule Work Pack
+    expect(within(table).getAllByText('1 overdue').length).toBe(2); // PPC (52.4 h) and Production (60 h)
+    const row = within(table).getByRole('row', { name: /Time & Method Analyst/ });
+    // Under 24 h 1 (20 h), 24-48 h none, 48-72 h 1 (52.4 h), Over 72 h none; the third task has no stored start: in the total only
     expect(
       within(row)
-        .getAllByRole('cell')
+        .getAllByRole('button')
         .map((c) => c.textContent),
-    ).toEqual(['Confirm Work Pack time-method-analyst', '3', '', '']);
-    expect(within(table).queryByText(/overdue/i)).not.toBeInTheDocument(); // the heat table still has no overdue column: no task carries a due date (the Open tasks ring above uses the 48-hour wait, BPA-148)
+    ).toEqual(['1', '–', '1', '–']);
+    expect(within(row).getByText('3')).toBeInTheDocument();
+    for (const h of ['Under 24 h', '24–48 h', '48–72 h', 'Over 72 h', 'Total']) {
+      expect(within(table).getByRole('columnheader', { name: h })).toBeInTheDocument();
+    }
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {
@@ -540,15 +546,15 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   // ---- BPA-118 PR 3 review fix: a heat cell opens the tasks behind it (the prototype's "Tasks pending" drawer). Red first: the cells were plain text.
-  it('BPA118_aTasksPendingCellOpensTheTasksBehindItOldestFirst', async () => {
+  it('BPA148_aTasksPendingCellOpensTheTasksBehindIt', async () => {
     open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const section = await region('Tasks pending');
-    const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
+    const table = await within(section).findByRole('table', { name: 'Open tasks by department, persona and waiting time' });
 
-    await user.click(within(table).getByRole('button', { name: 'Confirm Work Pack, Draft: 3 tasks' }));
+    await user.click(within(table).getByRole('button', { name: 'Time & Method Analyst · Confirm Work Pack · 48–72 h: 1' }));
 
-    const drawer = screen.getByRole('dialog', { name: 'Confirm Work Pack · Draft' });
+    const drawer = screen.getByRole('dialog', { name: 'Time & Method Analyst · Confirm Work Pack · 48–72 h' });
     const rows = within(drawer).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>
@@ -556,14 +562,9 @@ describe('BPA-118 Leadership dashboard widgets', () => {
           .getAllByRole('cell')
           .map((c) => c.textContent),
       ),
-    ).toEqual([
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000011', 'PRJ-139', '52 h'],
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000010', 'PRJ-139', '20 h'],
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000012', 'PRJ-140', '—'],
-    ]);
-    expect(within(drawer).queryByText(/overdue/i)).not.toBeInTheDocument();
+    ).toEqual([['Time & Method Analyst', 'Confirm Work Pack', 'WP-000011', 'PRJ-139', '52 h']]);
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Confirm Work Pack · Draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /48–72 h/ })).not.toBeInTheDocument();
   });
 
   it('BPA118_aPersonaAndProjectCellOpensThatProjectsTasksOfThePersona', async () => {
