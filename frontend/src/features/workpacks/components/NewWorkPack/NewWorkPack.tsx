@@ -66,13 +66,17 @@ export function NewWorkPack({ api }: { api: Api }) {
   const [p1, setP1] = useState('');
   const [m2, setM2] = useState('');
   const [p2, setP2] = useState('');
-  const [hours, setHours] = useState<Record<string, string>>({});
+  const [lines, setLines] = useState<{ label: string; hours: string }[]>([{ label: '', hours: '' }]); // the estimate lines: a phase and its man hours; "Add phase" adds one
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const started = useRef<{ taskKey: string; processInstanceKey: string } | null>(null); // the request already started, for a second save after the save step's messages
 
-  const mine = useMemo(() => projects.data ?? [], [projects.data]);
+  // A Work Pack is made for an activity, so only a project that has activities is offered (ASSUMPTION; a project with none, such as a planned one, cannot take a Work Pack yet).
+  const mine = useMemo(
+    () => (projects.data ?? []).filter((p) => activities.some((a) => a.projectRef === p.projectRef)),
+    [projects.data, activities],
+  );
   useEffect(() => {
     if (!projectRef && mine.length === 1) setProjectRef(mine[0].projectRef);
   }, [mine, projectRef]);
@@ -85,16 +89,15 @@ export function NewWorkPack({ api }: { api: Api }) {
   const offered = ofProject.filter((a) => a.discipline === discipline);
   const activity = activities.find((a) => a.activityRef === activityRef);
 
-  const phaseRows = PHASES.filter((p) => (hours[p.label] ?? '').trim() !== '').map((p) => ({
-    phase: p.value,
-    manhours: hours[p.label].trim(),
-  }));
+  const phaseRows = lines
+    .filter((l) => l.label !== '' || l.hours.trim() !== '')
+    .map((l) => ({ phase: valueOf(l.label), manhours: l.hours.trim() }));
   const materialRows = [
     ...(m1 || p1 ? [{ materialRef: m1, phase: valueOf(p1) }] : []),
     ...(m2 || p2 ? [{ materialRef: m2, phase: valueOf(p2) }] : []),
   ];
   const form = { activityRef, drawingRef, departmentRef, completionDate, phases: phaseRows, materials: materialRows };
-  const entered = PHASES.filter((p) => phaseRows.some((r) => r.phase === p.value));
+  const entered = PHASES.filter((p) => lines.some((l) => l.label === p.label && l.hours.trim() !== ''));
   const duplicate = !!m1 && m1 === m2 && p1 === p2;
   const problems = [
     ...(projectRef ? [] : ['Choose one of your assigned projects']),
@@ -149,6 +152,13 @@ export function NewWorkPack({ api }: { api: Api }) {
   ];
 
   const err = (bad: boolean) => (tried && bad ? ' field--error' : '');
+
+  function setLine(i: number, change: Partial<{ label: string; hours: string }>) {
+    setLines((rows) => rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
+  }
+  function removeLine(i: number) {
+    setLines((rows) => rows.filter((_, n) => n !== i));
+  }
 
   function setProject(next: string) {
     setProjectRef(next);
@@ -237,6 +247,9 @@ export function NewWorkPack({ api }: { api: Api }) {
               <Icon name="wp" size={18} /> Work Pack
             </h3>
             <div className="fields-grid">
+              <Field label="Work Pack ID">
+                <input value="Generated when saved" readOnly aria-readonly="true" className="input--system" />
+              </Field>
               <Field label="Project">
                 <select className={err(!projectRef)} value={projectRef} onChange={(e) => setProject(e.target.value)}>
                   <option value="" />
@@ -337,19 +350,37 @@ export function NewWorkPack({ api }: { api: Api }) {
             <h3 className="block__title">
               <Icon name="clock" size={18} /> Estimate by phase (man-hours)
             </h3>
-            <div className="fields-grid">
-              {PHASES.map((p) => (
-                <Field key={p.label} label={p.label}>
+            {lines.map((line, i) => (
+              <div key={i} className="phase-line">
+                <Field label={`Phase ${i + 1}`}>
+                  <select value={line.label} onChange={(e) => setLine(i, { label: e.target.value })}>
+                    <option value="" />
+                    {PHASES.filter((p) => p.label === line.label || !lines.some((l) => l.label === p.label)).map((p) => (
+                      <option key={p.label} value={p.label}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={`Man hours ${i + 1}`}>
                   <input
                     type="number"
                     inputMode="decimal"
                     placeholder="0"
-                    value={hours[p.label] ?? ''}
-                    onChange={(e) => setHours((h) => ({ ...h, [p.label]: e.target.value }))}
+                    value={line.hours}
+                    onChange={(e) => setLine(i, { hours: e.target.value })}
                   />
                 </Field>
-              ))}
-            </div>
+                {lines.length > 1 ? (
+                  <Button onClick={() => removeLine(i)} aria-label={`Remove phase ${i + 1}`}>
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+            <Button onClick={() => setLines((l) => [...l, { label: '', hours: '' }])} disabled={lines.length >= PHASES.length}>
+              Add phase
+            </Button>
           </section>
         </div>
         <ChecksAside checks={checks} />

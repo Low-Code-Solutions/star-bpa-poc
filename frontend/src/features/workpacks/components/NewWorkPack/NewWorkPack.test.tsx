@@ -31,7 +31,7 @@ function stub() {
       calls.push({ path, method: input.method, body });
       switch (path) {
         case '/api/v1/me/projects':
-          return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }]);
+          return json(200, [{ projectRef: 'PRJ-139' }, { projectRef: 'PRJ-140' }, { projectRef: 'PRJ-141' }]);
         case '/api/v1/business-date':
           return json(200, { date: '2026-10-21', zone: 'Asia/Riyadh' });
         case '/api/v1/activities':
@@ -107,8 +107,11 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(field('Activity'), 'A-2201');
   await user.selectOptions(field('Drawing'), 'DWG-118');
   await user.type(screen.getByLabelText('Date to complete'), '2026-11-30');
-  await user.type(screen.getByLabelText('Cutting'), '120');
-  await user.type(screen.getByLabelText('E&I'), '40.5');
+  await user.selectOptions(field('Phase 1'), 'Cutting');
+  await user.type(screen.getByLabelText('Man hours 1'), '120');
+  await user.click(screen.getByRole('button', { name: 'Add phase' }));
+  await user.selectOptions(field('Phase 2'), 'E&I');
+  await user.type(screen.getByLabelText('Man hours 2'), '40.5');
   await user.selectOptions(field('Material 1'), 'MAT-PIPE-06');
   await user.selectOptions(field('Phase for material 1'), 'Cutting');
 }
@@ -150,6 +153,41 @@ describe('BPA-148 the Create Work Pack screen', () => {
     expect(
       within(screen.getByRole('combobox', { name: /^Activity/ })).queryByRole('option', { name: /A-2301/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theWorkPackIdIsSystemGeneratedAndReadOnly', async () => {
+    open();
+    const id = await screen.findByLabelText('Work Pack ID');
+
+    expect(id).toHaveAttribute('readonly');
+    expect(id).toHaveValue('Generated when saved');
+  });
+
+  it('BPA148_onlyAProjectWithActivitiesIsOffered', async () => {
+    open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+
+    expect(
+      within(screen.getByLabelText('Project'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'PRJ-139', 'PRJ-140']); // PRJ-141 has no activity
+  });
+
+  it('BPA148_addPhaseAddsALineAndAPhaseIsOfferedOnce', async () => {
+    const user = open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+    await user.selectOptions(screen.getByLabelText('Phase 1'), 'Cutting');
+
+    await user.click(screen.getByRole('button', { name: 'Add phase' }));
+
+    expect(
+      within(screen.getByLabelText('Phase 2'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'Welding', 'Finishing', 'E&I']);
+    await user.click(screen.getByRole('button', { name: 'Remove phase 2' }));
+    expect(screen.queryByLabelText('Phase 2')).not.toBeInTheDocument();
   });
 
   it('BPA148_saveAsDraftStartsTheRequestAndCompletesTheCreateTask', async () => {

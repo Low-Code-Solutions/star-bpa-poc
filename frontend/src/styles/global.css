@@ -2882,3 +2882,15 @@ textarea {
   align-items: center;
   gap: 8px;
 }
+
+.input--system {
+  background: #f2f4f7;
+  color: #475467;
+}
+.phase-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px 16px;
+  align-items: end;
+  margin-bottom: 12px;
+}
