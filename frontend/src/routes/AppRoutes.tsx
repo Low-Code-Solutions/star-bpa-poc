@@ -13,6 +13,8 @@ import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { WorkerDetailPage } from '@/pages/WorkerDetailPage';
 import { WorkPackDetailPage } from '@/pages/WorkPackDetailPage';
+import { NewWorkPackPage } from '@/pages/NewWorkPackPage';
+import { PrintWorkPacksPage } from '@/pages/PrintWorkPacksPage';
 import { WorkPacksPage } from '@/pages/WorkPacksPage';
 import type { Api } from '@/services/apiClient';
 import { ModuleRoute } from './ModuleRoute';
@@ -42,6 +44,12 @@ export function AppRoutes({ api }: { api: Api }) {
           </Route>
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="create" />}>
+            <Route path="workpacks/new" element={<NewWorkPackPage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="print" />}>
+            <Route path="workpacks/print" element={<PrintWorkPacksPage api={api} />} />
           </Route>
           <Route path="workpacks/:workpackNumber" element={<WorkPackDetailPage api={api} />} />
           <Route element={<ModuleRoute module="sheets" />}>

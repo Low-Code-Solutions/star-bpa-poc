@@ -3440,6 +3440,15 @@ components:
           nullable: true
           description: The Earned man-hours of the Work Pack's activity (not of the Work Pack) in that Locked week (activity_progress.earned_manhours, BPA-62); null before a week is locked
           example: 480.00
+        projectName:
+          type: string
+          description: BPA-148 (additive). The project's name (project_info.name); absent when the project has none
+        discipline:
+          type: string
+          description: BPA-148 (additive). The Work Pack's activity discipline
+        estimatedHours:
+          type: number
+          description: BPA-148 (additive). The sum of the Work Pack's phase man-hours; absent when it has no phase
     WorkPackDetail:
       type: object
       description: The Work Pack detail (BPA-73), read only. A field with no value is left out of the JSON, as everywhere in this API.

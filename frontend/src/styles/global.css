@@ -2798,3 +2798,87 @@ textarea {
     flex-wrap: wrap;
   }
 }
+
+/* BPA-148: the Work Packs list as the prototype draws it */
+.page-header__meta {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.range-pill {
+  position: relative;
+}
+.range-pill__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.range-pill__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  min-width: 240px;
+  padding: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+.range-pill__panel label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.export-button {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: #1b7a99;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.export-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.list-picker {
+  margin-bottom: 16px;
+}
+.num-cell {
+  display: block;
+  text-align: right;
+}
+
+/* BPA-148: the Create Work Pack screen (three fields to a line) */
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 16px;
+}
+.field__help {
+  color: #b54708;
+  font-size: 12px;
+}
+.new-workpack .block__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -154,7 +154,10 @@ describe('BPA-137 loading, no-data and error states', () => {
     open('/workpacks');
 
     expect(await screen.findByText('WP-001201')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Week ending'), { target: { value: '2026-11-12' } }); // BPA-146: the status works on the rows already read; the week is the server filter that reads again
+    // BPA-148: the Week ending control left the list (the date range works on the rows read), so the list reads again when it is opened again: to Schedule and back
+    fireEvent.click(screen.getByRole('link', { name: 'Schedule' }));
+    await screen.findByRole('heading', { level: 1, name: 'Schedule' });
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Work Packs' }));
 
     expect(await screen.findByText(ERROR_TITLE)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('WP-001201')).not.toBeInTheDocument());

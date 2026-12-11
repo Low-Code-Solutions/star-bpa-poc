@@ -46,6 +46,8 @@ const FALLBACK: ModuleKey[] = ['projects'];
 /** Sub-pages that are an action of a parent page: who may open them (the template's tools; ASSUMPTION for Schedule: production-planner only, Q-S). */
 const SUB_PAGES: Record<string, string[]> = {
   schedule: ['production-planner'],
+  create: ['time-method-analyst'], // BPA-148: Work Packs › Create Work Pack (D52)
+  print: ['time-method-analyst'], // BPA-148: Work Packs › Print Work Packs (the prototype gives the pill to this persona; ASSUMPTION)
   assignments: ['ppc-team'],
   project: ['leadership'], // BPA-131: a project on one page, read only
 };

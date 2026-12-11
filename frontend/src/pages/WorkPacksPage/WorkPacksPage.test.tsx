@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/App';
 
@@ -142,12 +142,27 @@ describe('WorkPacksPage', () => {
     const cells = within(row457)
       .getAllByRole('cell')
       .map((c) => c.textContent);
+    // BPA-148: the columns are the prototype's (Work Pack, Project, Discipline, Status, Estimate, Progress); the planned dates, the assignment state and the earned hours are in the Work Pack detail
     expect(cells).toContain('In Progress');
-    expect(cells).toContain('Assigned');
-    expect(cells).toContain('03-Nov-2026');
-    expect(cells).toContain('06-Nov-2026');
     expect(within(table).getByRole('row', { name: /WP-000461/ })).toHaveTextContent('Completed');
     expect(within(table).getByRole('row', { name: /WP-000480/ })).toHaveTextContent('Released');
+  });
+
+  // BPA-148: the header of the prototype: the clock line, the date range and the download; the range narrows by the planned dates.
+  it('BPA148_theHeaderHasTheClockLineTheDateRangeAndTheDownload', async () => {
+    const { user } = await openList();
+    await screen.findByRole('table', { name: 'Work Packs' });
+
+    expect(screen.getByText(/Data as of \d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2} · Week \d+ open/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Work Packs (CSV)' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Date range' }));
+    const dialog = screen.getByRole('dialog', { name: 'Date range' });
+    fireEvent.change(within(dialog).getByLabelText('From'), { target: { value: '2026-11-16' } });
+    fireEvent.change(within(dialog).getByLabelText('To'), { target: { value: '2026-11-18' } });
+
+    await waitFor(() => expect(numbersShown()).toEqual(['WP-000480']));
+    await user.click(within(dialog).getByRole('button', { name: 'Open week' }));
+    await waitFor(() => expect(numbersShown()).toEqual(['WP-000480', 'WP-000461', 'WP-000457']));
   });
 
   it('BPA72_filterByStatus', async () => {

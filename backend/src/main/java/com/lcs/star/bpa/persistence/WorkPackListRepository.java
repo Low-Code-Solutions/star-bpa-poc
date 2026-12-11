@@ -30,7 +30,7 @@ public class WorkPackListRepository {
 
     /** One row of the list; the null fields are the ones the Work Pack has no value for yet. */
     public record Row(String workpackNumber, String activityRef, String drawingRef, String departmentRef, String projectRef, String status, String assignmentState,
-            LocalDate plannedStartDate, LocalDate plannedEndDate, BigDecimal approvedPct, LocalDate approvedWeekEnding, BigDecimal earnedManhours) {
+            LocalDate plannedStartDate, LocalDate plannedEndDate, BigDecimal approvedPct, LocalDate approvedWeekEnding, BigDecimal earnedManhours, String projectName, String discipline, BigDecimal estimatedHours) {
     }
 
     public List<Row> list(Filter filter) {
@@ -39,11 +39,13 @@ public class WorkPackListRepository {
         }
         StringBuilder sql = new StringBuilder("""
                 SELECT w.workpack_number, w.activity_ref, w.drawing_ref, w.department_ref, b.project_ref, w.status, w.assignment_state,
-                       s.planned_start_date, s.planned_end_date, lp.approved_pct, lp.week_ending, ap.earned_manhours
+                       s.planned_start_date, s.planned_end_date, lp.approved_pct, lp.week_ending, ap.earned_manhours,
+                       pi.name AS project_name, a.discipline, (SELECT sum(ph.manhours) FROM bpa.workpack_phase ph WHERE ph.workpack_id = w.id) AS estimated_hours
                 FROM bpa.workpack w
                 JOIN bpa.activity a ON a.activity_ref = w.activity_ref
                 JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref
                 LEFT JOIN bpa.workpack_schedule s ON s.workpack_id = w.id
+                LEFT JOIN bpa.project_info pi ON pi.project_ref = b.project_ref
                 -- the latest Locked week in which the Work Pack has an approved value: an older Locked week's value is shown, with its week, when the newest
                 -- Locked week has none for it (plan BPA-72 Q5; QA review)
                 LEFT JOIN LATERAL (
@@ -79,7 +81,8 @@ public class WorkPackListRepository {
         sql.append(" ORDER BY w.workpack_number DESC");
         return jdbc.query(sql.toString(), (rs, n) -> new Row(rs.getString("workpack_number"), rs.getString("activity_ref"), rs.getString("drawing_ref"),
                 rs.getString("department_ref"), rs.getString("project_ref"), rs.getString("status"), rs.getString("assignment_state"),
-                date(rs, "planned_start_date"), date(rs, "planned_end_date"), rs.getBigDecimal("approved_pct"), date(rs, "week_ending"), rs.getBigDecimal("earned_manhours")),
+                date(rs, "planned_start_date"), date(rs, "planned_end_date"), rs.getBigDecimal("approved_pct"), date(rs, "week_ending"), rs.getBigDecimal("earned_manhours"),
+                rs.getString("project_name"), rs.getString("discipline"), rs.getBigDecimal("estimated_hours")),
                 args.toArray());
     }
 

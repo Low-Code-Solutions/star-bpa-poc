@@ -107,6 +107,18 @@ class WorkPackListApiTest {
     }
 
     @Test
+    void BPA148_aRowCarriesTheProjectNameTheDisciplineAndTheEstimate() {
+        jdbc.update("INSERT INTO bpa.project_info (project_ref, name, stage, health, created_by, updated_by) VALUES ('PRJ-139', 'Deck module 001', 'In Progress', 'On track', 'test', 'test') ON CONFLICT (project_ref) DO UPDATE SET name = 'Deck module 001'");
+
+        JsonNode in457 = row(rows(flow.loggedInAs("ppc-team").get(LIST)), "WP-000457");
+
+        assertThat(in457.path("projectName").asText()).isEqualTo("Deck module 001");
+        assertThat(in457.path("discipline").asText()).isNotBlank();
+        Double phases = jdbc.queryForObject("SELECT sum(p.manhours)::float8 FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id WHERE w.workpack_number = 'WP-000457'", Double.class);
+        assertThat(in457.path("estimatedHours").asDouble()).as("the sum of the phases").isEqualTo(phases);
+    }
+
+    @Test
     void BPA72_filterByStatus() {
         HttpResponse<String> response = flow.loggedInAs("ppc-team").get(LIST + "?status=In%20Progress");
 
