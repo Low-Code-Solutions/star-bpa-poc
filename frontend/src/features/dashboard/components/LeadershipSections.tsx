@@ -7,7 +7,6 @@ import { Pager } from '@/components/common/Pager';
 import { HeatTable } from '@/components/common/HeatTable';
 import { KpiTile } from '@/components/common/KpiTile';
 import { SectionPanel } from '@/components/common/SectionPanel';
-import { SegmentedTabs } from '@/components/common/SegmentedTabs';
 import { PERSONAS } from '@/utils/personas';
 import { QueryStatus } from '@/components/common/StateView';
 import { useDashboardFilters } from '../DashboardFilters';
@@ -589,11 +588,33 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
 
 const MANPOWER_VIEWS = ['Position', 'Employee Type', 'Yard Supervisor', 'Department'] as const;
 
-/** 9 Manpower: by Position, Employee Type, Yard Supervisor or Department, and Required vs Available next week. */
+/** The Production Resource Utilization shown by Progress to date and Manpower: the selected dates when they hold approved hours, else the last Locked week. */
+function useUtilizationPct(): number | undefined {
+  const { d, lastWeekEnding } = useProgress();
+  const manpower = useDashboardManpower(NONE);
+  const lastWeek = useUtilizationAt(lastWeekEnding);
+  const filters = useDashboardFilters();
+  const own = d
+    ? utilization({ approvedHours: d.actualHours ?? 0, workers: manpower.data?.workers ?? 0, from: filters.from, to: filters.to })
+    : undefined;
+  const fallback =
+    lastWeek.hours.data && lastWeek.manpower.data
+      ? utilization({
+          approvedHours: lastWeek.hours.data.actualHours ?? 0,
+          workers: lastWeek.manpower.data.workers ?? 0,
+          from: lastWeek.range.from,
+          to: lastWeek.range.to,
+        })
+      : undefined;
+  return own !== undefined && (d?.actualHours ?? 0) > 0 ? own : (fallback ?? own);
+}
+
+/** 9 Manpower: by Position, Employee Type, Yard Supervisor or Department, and Required vs Available next week (docs/ui-prototype/02-Leadership-dashboard.html). */
 export function LeadershipManpower({ headless = false }: { headless?: boolean }) {
   const read = useDashboardManpower(NONE);
   const people = useDashboardWorkers(NONE);
   const rva = useRequiredVsAvailable();
+  const util = useUtilizationPct();
   const [view, setView] = useState<(typeof MANPOWER_VIEWS)[number]>('Position');
   const d = read.data;
   const workers = people.data?.rows ?? [];
@@ -605,74 +626,123 @@ export function LeadershipManpower({ headless = false }: { headless?: boolean })
         : [];
   const max = Math.max(1, ...(rva ?? []).flatMap((r) => [r.required, r.available]));
   const short = (rva ?? []).filter((r) => r.gap < 0);
+  const nextWeek = d?.nextWeek ? isoWeek(d.nextWeek.to) : undefined;
   return (
     <SectionPanel
       id="h-mp"
       headless={headless}
       title="Manpower"
-      subtitle="Workers who booked hours in the selected dates."
+      subtitle={
+        d
+          ? `${d.workers.toLocaleString('en-US')} workers with hours${util !== undefined ? ` · Utilization ${util}%` : ''}`
+          : 'Workers who booked hours in the selected dates.'
+      }
+      note={
+        <>
+          <strong>Business value:</strong> Hours and headcount per Worker and Work Pack in one place for the first time.
+        </>
+      }
       icon="user"
     >
       <QueryStatus query={read} cards={1} />
       {d ? (
         <>
+          <div className="mp-grid">
+            <div className="pw-card">
+              <div className="pw-card__head">
+                <span />
+                <label className="pw-card__pick">
+                  View by
+                  <select
+                    aria-label="View by"
+                    value={view}
+                    onChange={(e) => setView(e.target.value as (typeof MANPOWER_VIEWS)[number])}
+                  >
+                    {MANPOWER_VIEWS.map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {view === 'Position' ? (
+                <ButterflyList
+                  rows={(d.positions ?? []).map((p) => ({ label: p.position, left: p.directHire, right: p.rental }))}
+                />
+              ) : view === 'Yard Supervisor' || view === 'Department' ? (
+                <ButterflyList rows={split.map((g) => ({ label: g.label, left: g.directHire, right: g.rental }))} />
+              ) : (
+                <DonutCard
+                  total={d.workers}
+                  unit="workers"
+                  alt={`${d.workers} workers by Employee Type`}
+                  rows={[
+                    { label: 'Direct Hire', value: String(d.directHire), share: d.directHire, color: COLORS[0] },
+                    { label: 'Rental', value: String(d.rental), share: d.rental, color: COLORS[1] },
+                  ]}
+                />
+              )}
+            </div>
+            {rva ? (
+              <div className="pw-card rva">
+                <div className="rva__head">
+                  <strong>
+                    {nextWeek !== undefined ? `Required vs Available · Week ${nextWeek}` : 'Required vs Available next week'}
+                  </strong>
+                  <span className={short.length > 0 ? 'rva__short' : 'section-panel__sub'}>
+                    {short.length > 0
+                      ? `${short.length} ${short.length === 1 ? 'Position' : 'Positions'} short`
+                      : 'Enough people for next week'}
+                  </span>
+                </div>
+                {rva.map((r) => (
+                  <div key={r.position} className="rva__row">
+                    <span>{r.position}</span>
+                    <span
+                      className="rva__track"
+                      role="img"
+                      aria-label={`${r.position}: required ${r.required}, available ${r.available}`}
+                    >
+                      <span
+                        className={r.gap < 0 ? 'rva__link rva__link--short' : 'rva__link'}
+                        style={{
+                          left: `${(Math.min(r.required, r.available) / max) * 100}%`,
+                          width: `${(Math.abs(r.required - r.available) / max) * 100}%`,
+                        }}
+                      />
+                      <span className="rva__dot rva__dot--req" style={{ left: `${(r.required / max) * 100}%` }} />
+                      <span className="rva__dot rva__dot--av" style={{ left: `${(r.available / max) * 100}%` }} />
+                    </span>
+                    <span>{`${r.required} · ${r.available}`}</span>
+                    <strong className={r.gap < 0 ? 'rva__gap rva__gap--short' : 'rva__gap'}>{r.gapLabel}</strong>
+                  </div>
+                ))}
+                <div className="rva__legend">
+                  <span>
+                    <i className="rva__dot rva__dot--req" aria-hidden="true" />
+                    Required
+                  </span>
+                  <span>
+                    <i className="rva__dot rva__dot--av" aria-hidden="true" />
+                    Available
+                  </span>
+                  <span className="rva__gap--short">Red line · short</span>
+                </div>
+              </div>
+            ) : null}
+          </div>
           <div className="kpi-grid">
-            <KpiTile label="Workers with hours" dot="#289cc1" value={String(d.workers)} sub="In the selected projects" />
+            <KpiTile label="Workers with hours" dot="#289cc1" value={d.workers.toLocaleString('en-US')} sub="In the period" />
+            <KpiTile label="Direct Hire" dot="#289cc1" value={d.directHire.toLocaleString('en-US')} sub="Workers with hours" />
+            <KpiTile label="Rental" dot="#8e6cc9" value={d.rental.toLocaleString('en-US')} sub="Workers with hours" />
             <KpiTile
-              label="On leave"
-              dot="#d64545"
-              value={d.onLeave !== undefined ? String(d.onLeave) : '–'}
-              sub="In the selected dates"
+              label="Utilization"
+              dot="#2e9a5e"
+              value={util !== undefined ? `${util}%` : '—'}
+              sub="Production Resource Utilization"
             />
           </div>
-          <SegmentedTabs label="View by" options={MANPOWER_VIEWS} value={view} onChange={setView} />
-          {view === 'Position' ? (
-            <ButterflyList rows={(d.positions ?? []).map((p) => ({ label: p.position, left: p.directHire, right: p.rental }))} />
-          ) : view === 'Yard Supervisor' || view === 'Department' ? (
-            <ButterflyList rows={split.map((g) => ({ label: g.label, left: g.directHire, right: g.rental }))} />
-          ) : (
-            <DonutCard
-              total={d.workers}
-              unit="workers"
-              alt={`${d.workers} workers by Employee Type`}
-              rows={[
-                { label: 'Direct Hire', value: String(d.directHire), share: d.directHire, color: COLORS[0] },
-                { label: 'Rental', value: String(d.rental), share: d.rental, color: COLORS[1] },
-              ]}
-            />
-          )}
-          {rva ? (
-            <div className="rva">
-              <strong>Required vs Available next week</strong>
-              <span className="section-panel__sub">
-                {short.length > 0
-                  ? `${short.length} ${short.length === 1 ? 'Position' : 'Positions'} short`
-                  : 'Enough people for next week'}
-              </span>
-              {rva.map((r) => (
-                <div key={r.position} className="rva__row">
-                  <span>{r.position}</span>
-                  <span
-                    className="rva__track"
-                    role="img"
-                    aria-label={`${r.position}: required ${r.required}, available ${r.available}`}
-                  >
-                    <span
-                      className={r.gap < 0 ? 'rva__link rva__link--short' : 'rva__link'}
-                      style={{
-                        left: `${(Math.min(r.required, r.available) / max) * 100}%`,
-                        width: `${(Math.abs(r.required - r.available) / max) * 100}%`,
-                      }}
-                    />
-                    <span className="rva__dot rva__dot--req" style={{ left: `${(r.required / max) * 100}%` }} />
-                    <span className="rva__dot rva__dot--av" style={{ left: `${(r.available / max) * 100}%` }} />
-                  </span>
-                  <span>{`${r.required} · ${r.available}`}</span>
-                  <strong className={r.gap < 0 ? 'rva__gap rva__gap--short' : 'rva__gap'}>{r.gapLabel}</strong>
-                </div>
-              ))}
-            </div>
-          ) : null}
         </>
       ) : null}
     </SectionPanel>

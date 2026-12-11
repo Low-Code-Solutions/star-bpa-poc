@@ -2337,3 +2337,100 @@ button.donut-row {
     grid-template-columns: 1fr;
   }
 }
+
+/* BPA-148: Leadership Manpower as the prototype */
+.mp-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1fr);
+  gap: 16px;
+}
+.mp-grid .pw-card {
+  padding: 16px 20px;
+}
+.rva__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.rva__short {
+  color: #b42318;
+  font-size: 13px;
+}
+.rva__legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rva__legend i {
+  position: static;
+  display: inline-block;
+  margin-right: 6px;
+}
+.crews__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.crews__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.crews__link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #1b7a99;
+  cursor: pointer;
+  text-align: left;
+}
+.crews__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+.crews__tools .seg-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.crews__tools .seg-btn--on {
+  border-color: #289cc1;
+  background: #e6f4f9;
+}
+.crews__tools .chip {
+  border: 1px solid #289cc1;
+  background: #e6f4f9;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sort-head {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .mp-grid {
+    grid-template-columns: 1fr;
+  }
+}

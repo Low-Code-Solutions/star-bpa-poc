@@ -5014,6 +5014,31 @@ components:
                 type: integer
               rental:
                 type: integer
+        crews:
+          type: array
+          description: >-
+            BPA-148 (additive; ASSUMPTION). One row per yard supervisor and project: the Workers assigned (worker_assignment) to the selected projects' Work Packs whose yard (worker.work_location) is the supervisor's. withHours and
+            approvedHours are of the selected dates (a non-Rejected line, and Approved hours); onLeaveNextWeek is the crew on approved leave in next week. A Worker with no yard supervisor row is listed under no row.
+          items:
+            type: object
+            required: [yardSupervisor, projectRef, crew, directHire, rental, withHours, approvedHours, onLeaveNextWeek]
+            properties:
+              yardSupervisor:
+                type: string
+              projectRef:
+                type: string
+              crew:
+                type: integer
+              directHire:
+                type: integer
+              rental:
+                type: integer
+              withHours:
+                type: integer
+              approvedHours:
+                type: number
+              onLeaveNextWeek:
+                type: integer
         nextWeek:
           type: object
           description: >-
@@ -5153,6 +5178,12 @@ components:
         yardSupervisor:
           type: string
           description: BPA-118 (ASSUMPTION). The supervisor of the yard of worker.work_location (yard table); absent when the yard has no supervisor row
+        projectRef:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). The project of the Work Pack where the Worker has the most hours in the range
+        workpackPhase:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). That Work Pack and phase, for example WP-800010 · Welding
     DashboardWorkers:
       type: object
       required: [from, to, rows]

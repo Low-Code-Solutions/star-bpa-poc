@@ -106,6 +106,8 @@ const WORKERS = {
       onLeave: false,
       department: 'Fabrication',
       yardSupervisor: 'Synthetic Yard Supervisor A',
+      projectRef: 'PRJ-139',
+      workpackPhase: 'WP-000001 · Welding',
     },
     {
       badgeNo: 'E2',
@@ -153,6 +155,28 @@ const MANPOWER = {
   positions: [
     { position: 'Welder', directHire: 4, rental: 1 },
     { position: 'Fitter', directHire: 2, rental: 3 },
+  ],
+  crews: [
+    {
+      yardSupervisor: 'Synthetic Yard Supervisor A',
+      projectRef: 'PRJ-139',
+      crew: 5,
+      directHire: 3,
+      rental: 2,
+      withHours: 4,
+      approvedHours: 1741,
+      onLeaveNextWeek: 1,
+    },
+    {
+      yardSupervisor: 'Synthetic Yard Supervisor B',
+      projectRef: 'PRJ-140',
+      crew: 2,
+      directHire: 2,
+      rental: 0,
+      withHours: 1,
+      approvedHours: 0,
+      onLeaveNextWeek: 0,
+    },
   ],
   nextWeek: {
     from: '2026-11-20',
@@ -390,13 +414,11 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Manpower');
 
-    expect(await within(section).findByRole('tab', { name: 'Employee Type' })).toBeInTheDocument();
+    await user.selectOptions(await within(section).findByLabelText('View by'), 'Position');
     expect(within(section).getAllByText('Welder').length).toBeGreaterThan(0);
-    await user.click(within(section).getByRole('tab', { name: 'Employee Type' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Employee Type');
 
-    expect(within(section).getByText('Direct Hire')).toBeInTheDocument();
-    expect(within(section).getByText('Rental')).toBeInTheDocument();
-    expect(within(section).queryByText('Direct Hire')).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: '10 workers by Employee Type' })).toBeInTheDocument(); // the tiles also say Direct Hire and Rental
   });
 
   it('BPA118_theLeadershipDashboardReadsOnlyTheRealReads', async () => {
@@ -522,10 +544,10 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Manpower');
 
-    await user.click(await within(section).findByRole('tab', { name: 'Yard Supervisor' }));
+    await user.selectOptions(await within(section).findByLabelText('View by'), 'Yard Supervisor');
     expect(within(section).getByText('Synthetic Yard Supervisor A')).toBeInTheDocument();
     expect(within(section).getByText('No supervisor')).toBeInTheDocument();
-    await user.click(within(section).getByRole('tab', { name: 'Department' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Department');
     expect(within(section).getByText('Fabrication')).toBeInTheDocument();
     expect(within(section).getByText('Assembly')).toBeInTheDocument();
   });
@@ -587,9 +609,42 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     await screen.findByRole('heading', { level: 1, name: 'Manpower' });
     const user = userEvent.setup();
 
-    expect(await screen.findByRole('tablist', { name: 'View by' })).toBeInTheDocument();
-    expect(await screen.findByText('Required vs Available next week')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Yard Supervisor' }));
+    expect(await screen.findByLabelText('View by')).toBeInTheDocument();
+    expect(await screen.findByText(/^Required vs Available/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('View by'), 'Yard Supervisor');
+  });
+
+  it('BPA148_manpowerOverviewHasTheFourTilesAndTheCrewsByYardSupervisorAndACrewOpensThePeopleOfItsSupervisor', async () => {
+    open('leadership', {}, '/manpower');
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 1, name: 'Manpower' });
+
+    const table = await screen.findByRole('table', { name: 'Crews by Yard Supervisor' });
+    for (const h of [
+      'Yard Supervisor',
+      'Project',
+      'Crew',
+      'Direct Hire',
+      'Rental',
+      'With hours',
+      'Approved hours',
+      'On leave next week',
+    ]) {
+      expect(within(table).getByRole('columnheader', { name: new RegExp(h) })).toBeInTheDocument();
+    }
+    expect(within(table).getByText('1,741 h')).toBeInTheDocument();
+    for (const t of ['Workers with hours', 'Direct Hire', 'Rental', 'Utilization']) {
+      expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    }
+    await user.type(screen.getByLabelText('Search this table'), 'Yard Supervisor B');
+    expect(within(table).queryByText('Synthetic Yard Supervisor A')).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search this table'));
+
+    await user.click(within(table).getByRole('button', { name: 'Synthetic Yard Supervisor A' }));
+    expect(await screen.findByText('People · 2 of 3 with hours in the period')).toBeInTheDocument(); // E1 and E3 have that supervisor
+    const people = screen.getByRole('table', { name: 'People' });
+    expect(within(people).getByText('WP-000001 · Welding')).toBeInTheDocument();
+    expect(within(people).queryByText('Worker E2')).not.toBeInTheDocument();
   });
 
   it('BPA118_theHeaderHasTheStageSegmentQuickPicksAndNotifications', async () => {

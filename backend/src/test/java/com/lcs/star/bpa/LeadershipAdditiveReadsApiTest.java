@@ -162,6 +162,44 @@ class LeadershipAdditiveReadsApiTest {
     }
 
     @Test
+    void BPA148_crewsByYardSupervisorCountTheCrewTheTypesTheHoursAndTheLeaveOfNextWeek() {
+        jdbc.update("INSERT INTO bpa.yard (work_location, supervisor_employee_ref, supervisor_name, created_by, updated_by) VALUES ('Yard A', 'E8001', 'Yard Supervisor 001', 'test', 'test') "
+                + "ON CONFLICT (work_location) DO UPDATE SET supervisor_name = 'Yard Supervisor 001'");
+        jdbc.update("UPDATE bpa.worker SET work_location = 'Yard A' WHERE employee_ref = 'E2001'"); // the agency Worker joins the yard
+        f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
+        f.phase("WP-910006", "Cutting", 100);
+        assign("WP-910006", "E1021");
+        assign("WP-910006", "E1099");
+        assign("WP-910006", "E2001");
+        f.line("WP-910006", "E1021", "2026-11-16", "Cutting", 8, "Approved", null);
+        f.line("WP-910006", "E1099", "2026-11-16", "Cutting", 4, "Draft", null);
+        f.leave("E1021", "2026-11-22", "2026-11-23"); // inside next week, 20 to 26 Nov
+
+        JsonNode crew = byKey(ok(BASE + "manpower" + RANGE).path("crews"), "yardSupervisor", "Yard Supervisor 001");
+
+        assertThat(crew).isNotNull();
+        assertThat(crew.path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(crew.path("crew").asInt()).as("E1021, E1099 and E2001 are assigned").isEqualTo(3);
+        assertThat(crew.path("directHire").asInt()).isEqualTo(2);
+        assertThat(crew.path("rental").asInt()).isEqualTo(1);
+        assertThat(crew.path("withHours").asInt()).as("E1021 and E1099 booked hours in the range").isEqualTo(2);
+        assertThat(crew.path("approvedHours").asDouble()).isEqualTo(8.0);
+        assertThat(crew.path("onLeaveNextWeek").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void BPA148_aWorkerRowNamesItsProjectAndTheWorkPackAndPhaseWithTheMostHours() {
+        f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
+        f.line("WP-910006", "E1021", "2026-11-16", "Cutting", 3, "Approved", null);
+        f.line("WP-910006", "E1021", "2026-11-17", "Welding", 5, "Approved", null);
+
+        JsonNode w = byKey(ok(BASE + "workers" + RANGE).path("rows"), "badgeNo", "E1021");
+
+        assertThat(w.path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(w.path("workpackPhase").asText()).isEqualTo("WP-910006 · Welding");
+    }
+
+    @Test
     void BPA118_readinessGroupsAddUpToTheDraftWorkPacks() {
         String unreserved = jdbc.queryForObject("SELECT material_ref FROM bpa.material WHERE material_ref NOT IN (SELECT material_ref FROM bpa.material_reservation WHERE drawing_ref = 'DWG-118') "
                 + "ORDER BY material_ref LIMIT 1", String.class);

@@ -2,7 +2,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
 import { ManpowerSection } from '@/features/dashboard/components/DashboardSections';
-import { LeadershipManpower } from '@/features/dashboard/components/LeadershipSections';
+import { LeadershipManpowerPage } from '@/features/dashboard/components/LeadershipManpowerPage';
 import { isLeadership } from '@/features/navigation/navigation';
 import { WorkersTable } from '@/features/dashboard/components/WorkersTable';
 import { useDashboardWorkers } from '@/features/dashboard/hooks/useDashboardReads';
@@ -18,7 +18,8 @@ export function ManpowerPage() {
   useTrail([{ label: 'Manpower', to: '/manpower' }]);
   const { me } = useAuth();
   const count = useDashboardWorkers(personaGroup(me?.groups ?? []) ?? '').data?.rows.length;
-  const base = 'Workers who booked hours on your Work Packs in the selected dates';
+  const leadership = me !== undefined && me !== null && isLeadership(me.groups);
+  const base = leadership ? 'All projects in the selection' : 'Workers who booked hours on your Work Packs in the selected dates';
   return (
     <>
       <PageHeader
@@ -27,12 +28,20 @@ export function ManpowerPage() {
         icon="user"
         actions={<DashboardControls />}
       />
-      <div className="dashboard-sections">
-        {/* BPA-146: the page header already says "Manpower" and its sub-line, so the section draws no second heading */}
-        {/* BPA-118 review fix: leadership sees the same Manpower widget as on its Dashboard (views, Required vs Available) */}
-        {me && isLeadership(me.groups) ? <LeadershipManpower headless /> : <ManpowerSection headless />}
-      </div>
-      <WorkersTable />
+      {leadership ? (
+        <div className="dashboard-sections">
+          <LeadershipManpowerPage />
+        </div>
+      ) : (
+        <>
+          <div className="dashboard-sections">
+            {/* BPA-146: the page header already says "Manpower" and its sub-line, so the section draws no second heading */}
+            {/* BPA-118 review fix: leadership sees the same Manpower widget as on its Dashboard (views, Required vs Available) */}
+            <ManpowerSection headless />
+          </div>
+          <WorkersTable />
+        </>
+      )}
     </>
   );
 }

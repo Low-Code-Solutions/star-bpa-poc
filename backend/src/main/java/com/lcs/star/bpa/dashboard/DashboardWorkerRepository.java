@@ -49,6 +49,47 @@ class DashboardWorkerRepository {
                         rs.getBoolean("on_leave"), rs.getString("department_ref"), rs.getString("supervisor_name")));
     }
 
+    /** BPA-148: per Worker, the project and the Work Pack and phase where the Worker has the most hours in the range (ASSUMPTION), for the Manpower People table. Value: {project, "WP-n · Phase"}. */
+    java.util.Map<String, String[]> topWorkPacks(List<String> projects, LocalDate from, LocalDate to) {
+        java.util.Map<String, String[]> out = new java.util.HashMap<>();
+        jdbc.query("SELECT DISTINCT ON (employee_ref) employee_ref, workpack_number, phase, project_ref FROM (SELECT k.employee_ref, w.workpack_number, l.phase, b.project_ref, sum(l.hours) AS h"
+                + LINES.replace("JOIN bpa.workpack w", "JOIN bpa.worker k ON k.id = t.worker_id JOIN bpa.workpack w")
+                + "WHERE l.status <> 'Rejected' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY k.employee_ref, w.workpack_number, l.phase, b.project_ref) x "
+                + "ORDER BY employee_ref, h DESC, workpack_number, phase",
+                new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to),
+                rs -> {
+                    out.put(rs.getString("employee_ref"), new String[] {rs.getString("project_ref"), rs.getString("workpack_number") + " · " + rs.getString("phase")});
+                });
+        return out;
+    }
+
+    /** BPA-148 (ASSUMPTION): a crew of one yard supervisor on one project. */
+    record Crew(String supervisor, String projectRef, int crew, int directHire, int rental, int withHours, BigDecimal approvedHours, int onLeaveNextWeek) {
+    }
+
+    /**
+     * The crews of the projects: the Workers assigned to their Released and In Progress Work Packs, by the supervisor of the Worker's yard and the project; with how many of them have hours (a non-Rejected
+     * line in the range), their Approved hours in the range, and how many are on approved leave in next week.
+     */
+    List<Crew> crews(List<String> projects, LocalDate from, LocalDate to, LocalDate nextFrom, LocalDate nextTo) {
+        java.util.Map<String, Object[]> hours = new java.util.HashMap<>();
+        jdbc.query("SELECT y.supervisor_name, b.project_ref, count(DISTINCT t.worker_id) AS with_hours, coalesce(sum(l.hours) FILTER (WHERE l.status = 'Approved'), 0) AS approved"
+                + LINES.replace("JOIN bpa.workpack w", "JOIN bpa.worker k ON k.id = t.worker_id JOIN bpa.yard y ON y.work_location = k.work_location JOIN bpa.workpack w")
+                + "WHERE l.status <> 'Rejected' AND l.work_date BETWEEN :from AND :to AND b.project_ref IN (:projects) GROUP BY y.supervisor_name, b.project_ref",
+                new MapSqlParameterSource("projects", projects).addValue("from", from).addValue("to", to),
+                rs -> {
+                    hours.put(rs.getString("supervisor_name") + "|" + rs.getString("project_ref"), new Object[] {rs.getInt("with_hours"), rs.getBigDecimal("approved")});
+                });
+        return jdbc.query("SELECT y.supervisor_name, b.project_ref, count(DISTINCT k.id) AS crew, count(DISTINCT k.id) FILTER (WHERE NOT k.agency_flag) AS dh, count(DISTINCT k.id) FILTER (WHERE k.agency_flag) AS rt, "
+                + "count(DISTINCT k.id) FILTER (WHERE EXISTS (SELECT 1 FROM bpa.worker_leave v WHERE v.worker_id = k.id AND v.leave_from <= :nextTo AND v.leave_to >= :nextFrom)) AS on_leave "
+                + "FROM bpa.worker_assignment wa JOIN bpa.workpack w ON w.id = wa.workpack_id" + SCOPE + "JOIN bpa.worker k ON k.id = wa.worker_id JOIN bpa.yard y ON y.work_location = k.work_location "
+                + "WHERE w.status IN ('Released', 'In Progress') AND b.project_ref IN (:projects) GROUP BY y.supervisor_name, b.project_ref ORDER BY y.supervisor_name, b.project_ref",
+                new MapSqlParameterSource("projects", projects).addValue("nextFrom", nextFrom).addValue("nextTo", nextTo), (rs, i) -> {
+                    Object[] h = hours.getOrDefault(rs.getString("supervisor_name") + "|" + rs.getString("project_ref"), new Object[] {0, BigDecimal.ZERO});
+                    return new Crew(rs.getString("supervisor_name"), rs.getString("project_ref"), rs.getInt("crew"), rs.getInt("dh"), rs.getInt("rt"), (Integer) h[0], (BigDecimal) h[1], rs.getInt("on_leave"));
+                });
+    }
+
     /** BPA-118: a crew member of the projects (ASSUMPTION): a Worker assigned to a Released or In Progress Work Pack; on leave when approved leave overlaps the week. */
     record CrewMember(String role, boolean onLeave) {
     }
