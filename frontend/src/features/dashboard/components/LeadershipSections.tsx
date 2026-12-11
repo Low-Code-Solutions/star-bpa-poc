@@ -28,6 +28,7 @@ import { openTasksHeat, tasksHeat } from '../reports/heat';
 import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
 import { DataDrawer, type DrawerData } from './DataDrawer';
+import { OpenTasksCard } from './OpenTasksCard';
 import { TasksPendingTable } from './TasksPendingTable';
 import { useRequiredVsAvailable } from './LeadershipAttention';
 
@@ -539,8 +540,8 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
   const byProject = work.data?.openTasks ? openTasksHeat(work.data.openTasks, selected) : undefined;
   const [drawer, setDrawer] = useState<DrawerData | null>(null);
   // a heat cell opens the tasks behind it (the prototype's drawer): oldest first, the Work Pack and project of each, the wait in hours. No overdue column: a task has no due date (Q9).
-  const open = (title: string, keep: (t: { group: string; task: string; projectRef: string }) => boolean) => {
-    const tasks = (work.data?.taskRows ?? []).filter(keep).sort((a, b) => (b.waitHours ?? -1) - (a.waitHours ?? -1));
+  const showRows = (title: string, rows: NonNullable<typeof work.data>['taskRows'] & object) => {
+    const tasks = [...rows].sort((a, b) => (b.waitHours ?? -1) - (a.waitHours ?? -1));
     setDrawer({
       title,
       rule: 'Open tasks, oldest first. A task has no due date, so no deadline is shown.',
@@ -554,6 +555,8 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
       ]),
     });
   };
+  const open = (title: string, keep: (t: { group: string; task: string; projectRef: string }) => boolean) =>
+    showRows(title, (work.data?.taskRows ?? []).filter(keep));
   return (
     <SectionPanel
       id="h-dp"
@@ -563,6 +566,7 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
       headless={headless}
     >
       <QueryStatus query={work} />
+      {work.data ? <OpenTasksCard tasks={work.data.taskRows ?? []} onOpen={showRows} /> : null}
       {heat ? (
         <HeatTable
           label="Tasks pending by role and status"

@@ -344,6 +344,26 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(await within(section).findByText('300 h')).toBeInTheDocument();
   });
 
+  it('BPA148_theOpenTasksRingShowsTheDepartmentsTheOverdueCountAndOpensTheTasksOfADepartment', async () => {
+    open('leadership', {}, '/tasks-pending');
+    const user = userEvent.setup();
+    const section = await region('Tasks pending');
+
+    expect(
+      await within(section).findByRole('img', { name: 'Open tasks by department: PPC 4, Production 1' }),
+    ).toBeInTheDocument();
+    expect(within(section).getByText('open tasks')).toBeInTheDocument();
+    expect(within(section).getAllByText('2 overdue').length).toBeGreaterThan(0); // the ring: 52.4 h and 60 h wait more than 48 h
+    await user.click(within(section).getByRole('button', { name: /^PPC/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Open tasks · PPC' });
+    expect(within(drawer).getByText('WP-000011')).toBeInTheDocument();
+    expect(within(drawer).queryByText('WP-000001')).not.toBeInTheDocument(); // a Production task
+    await user.keyboard('{Escape}');
+
+    await user.selectOptions(within(section).getByLabelText('View open tasks by'), 'Waiting time');
+    expect(within(section).getByRole('img', { name: /^Open tasks by waiting time: Under 24 h 2/ })).toBeInTheDocument();
+  });
+
   it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {
     open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
 
@@ -356,7 +376,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
         .getAllByRole('cell')
         .map((c) => c.textContent),
     ).toEqual(['Confirm Work Pack time-method-analyst', '3', '', '']);
-    expect(within(section).queryByText(/overdue/i)).not.toBeInTheDocument(); // no task carries a due date
+    expect(within(table).queryByText(/overdue/i)).not.toBeInTheDocument(); // the heat table still has no overdue column: no task carries a due date (the Open tasks ring above uses the 48-hour wait, BPA-148)
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {
