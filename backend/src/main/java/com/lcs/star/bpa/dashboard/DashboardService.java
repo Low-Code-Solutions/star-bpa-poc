@@ -332,6 +332,7 @@ public class DashboardService {
         Optional<LocalDate> locked = repository.lastLockedWeek(r.to());
         Map<String, BigDecimal> earnedByPhase = locked.map(w -> repository.earnedByPhase(projects, w)).orElse(Map.of());
         Map<String, int[]> byStatus = repository.workPacksByPhaseAndStatus(projects);
+        Map<String, List<DashboardRepository.PhaseItem>> items = repository.workPacksByPhase(projects);
         List<DashboardManHoursPhasesInner> phases = new ArrayList<>();
         for (String phase : PHASES) {
             DashboardManHoursPhasesInner p = new DashboardManHoursPhasesInner(DashboardManHoursPhasesInner.PhaseEnum.fromValue(phase), estimated.getOrDefault(phase, BigDecimal.ZERO));
@@ -344,6 +345,7 @@ public class DashboardService {
             }
             int[] c = byStatus.getOrDefault(phase, new int[4]);
             p.setWorkpacks(new com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInnerWorkpacks(c[0], c[1], c[2], c[3]));
+            p.setItems(items.getOrDefault(phase, List.of()).stream().map(i -> new com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInnerItemsInner(i.number(), i.project(), i.status(), i.hours())).toList());
             phases.add(p);
         }
         m.setPhases(phases);

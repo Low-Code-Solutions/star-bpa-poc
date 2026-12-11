@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '@/components/common/Icon';
 import { Link } from 'react-router';
 import { Pager } from '@/components/common/Pager';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
@@ -150,8 +151,13 @@ function PeopleTable({ yard, onClear }: { yard: string | null; onClear: () => vo
     ? list.map((w) => ({
         key: w.badgeNo,
         action: (
-          <Link className="row-action" to={`/manpower/${w.badgeNo}`} aria-label={`View Worker ${w.badgeNo}`}>
-            View
+          <Link
+            className="row-action row-action--icon"
+            title="View"
+            to={`/manpower/${w.badgeNo}`}
+            aria-label={`View Worker ${w.badgeNo}`}
+          >
+            <Icon name="eye" size={18} strokeWidth={1.8} />
           </Link>
         ),
         text: `${w.badgeNo} ${w.name} ${w.position} ${w.employeeType} ${w.department ?? ''} ${w.yardSupervisor ?? ''} ${w.projectRef ?? ''} ${w.workpackPhase ?? ''}`,

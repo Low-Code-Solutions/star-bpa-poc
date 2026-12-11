@@ -238,6 +238,10 @@ class LeadershipAdditiveReadsApiTest {
         assertThat(cutting.path("earnedHours").asDouble()).as("30% of 100 h at the last Locked week").isEqualTo(30.0);
         assertThat(cutting.path("planHours").asDouble()).as("the plan of 70 h shared by the phases' estimates (100 of 150)").isEqualTo(46.7);
         assertThat(cutting.path("workpacks").path("draft").asInt()).isEqualTo(1);
+        assertThat(cutting.path("items").size()).as("the Work Packs of the phase, a Draft too").isEqualTo(2);
+        assertThat(cutting.path("items").get(0).path("workpackNumber").asText()).isEqualTo("WP-910006");
+        assertThat(cutting.path("items").get(0).path("estimatedHours").asDouble()).isEqualTo(100.0);
+        assertThat(cutting.path("items").get(1).path("status").asText()).isEqualTo("Draft");
         assertThat(cutting.path("workpacks").path("inProgress").asInt()).isEqualTo(1);
         JsonNode welding = byKey(m.path("phases"), "phase", "Welding");
         assertThat(welding.path("earnedHours").asDouble()).isEqualTo(5.0);

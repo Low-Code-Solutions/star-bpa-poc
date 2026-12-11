@@ -203,6 +203,20 @@ class DashboardRepository {
         return result;
     }
 
+    record PhaseItem(String number, String project, String status, BigDecimal hours) {
+    }
+
+    /** BPA-148: the Work Packs that have a phase, by phase: number, project, status and the phase's own man-hours (every status). */
+    Map<String, List<PhaseItem>> workPacksByPhase(List<String> projects) {
+        Map<String, List<PhaseItem>> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, w.workpack_number, b.project_ref, w.status, p.manhours FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
+                + "WHERE b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects), rs -> {
+            result.computeIfAbsent(rs.getString("phase"), k -> new java.util.ArrayList<>())
+                    .add(new PhaseItem(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("status"), rs.getBigDecimal("manhours")));
+        });
+        return result;
+    }
+
     /** BPA-148: which of these week endings are Locked. */
     java.util.Set<LocalDate> lockedWeeks(LocalDate from, LocalDate to) {
         return new java.util.HashSet<>(jdbc.queryForList("SELECT week_ending FROM bpa.progress_period WHERE status = 'Locked' AND week_ending BETWEEN :from AND :to",

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { QueryStatus } from '@/components/common/StateView';
+import { DataDrawer, type DrawerData } from './DataDrawer';
 import { useDashboardFilters } from '../DashboardFilters';
 import { useDashboardProjects } from '../hooks/useDashboardReads';
 import {
@@ -226,6 +227,20 @@ export function LeadershipPhases() {
   const { hoursRead, at, d, ready } = useProgress();
   const m = at ?? d;
   const cards = phaseCards(m?.phases ?? []);
+  const [drawer, setDrawer] = useState<DrawerData | null>(null);
+  const open = (c: (typeof cards)[number]) =>
+    setDrawer({
+      title: `${c.phase} · ${NUM.format(c.workpackTotal)} Work Packs`,
+      rule: 'Phase man-hours from workpack_phase (every status, a Draft too); earned from the latest locked week; actual = approved time-sheet hours booked to this phase.',
+      stats: [
+        { label: 'Earned', value: c.earnedPct !== undefined ? `${c.earnedPct}%` : '–' },
+        { label: 'Plan', value: c.planPct !== undefined ? `${c.planPct}%` : '–' },
+        { label: 'Actual h', value: NUM.format(Math.round(c.actual ?? 0)) },
+      ],
+      head: ['Work Pack', 'Project', 'Status', 'Phase estimate'],
+      rows: c.items.map((i) => [i.workpackNumber, i.projectRef, i.status, `${NUM.format(i.estimatedHours)} h`]),
+      links: c.items.map((i) => `/workpacks/${i.workpackNumber}`),
+    });
   return (
     <SectionPanel
       id="h-ph"
@@ -266,7 +281,20 @@ export function LeadershipPhases() {
           </div>
           <div className="ph-grid">
             {cards.map((c) => (
-              <div key={c.phase} className="pw-card ph-card" role="group" aria-label={`${c.phase} man-hours`}>
+              <div
+                key={c.phase}
+                className="pw-card ph-card ph-card--click"
+                role="button"
+                tabIndex={0}
+                aria-label={`${c.phase} man-hours`}
+                onClick={() => open(c)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    open(c);
+                  }
+                }}
+              >
                 <div className="pw-card__head">
                   <strong>{c.phase}</strong>
                   {c.behind !== undefined ? (
@@ -319,6 +347,7 @@ export function LeadershipPhases() {
           </div>
         </>
       ) : null}
+      {drawer ? <DataDrawer kicker="Work Pack phase" data={drawer} onClose={() => setDrawer(null)} /> : null}
     </SectionPanel>
   );
 }

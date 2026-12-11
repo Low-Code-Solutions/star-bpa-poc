@@ -5,7 +5,15 @@ import { Icon } from '@/components/common/Icon';
 const PAGE = 20;
 
 /** `links[i]` is the path that the eye of row i opens (a Work Pack or a project page); a row with none has no eye. */
-export type DrawerData = { title: string; rule: string; head: string[]; rows: string[][]; links?: (string | null)[] };
+export type DrawerData = {
+  title: string;
+  rule: string;
+  head: string[];
+  rows: string[][];
+  links?: (string | null)[];
+  /** figures shown as tiles above the rule (the phase drawer: Earned, Plan, Actual h) */
+  stats?: { label: string; value: string }[];
+};
 
 /**
  * The side panel of the Leadership dashboard, as the prototype draws it (docs/ui-prototype/02-Leadership-dashboard.html; BPA-148, Ahsan, 10 Dec 2026): the kicker and the title with a × at the right, the rule in
@@ -57,6 +65,16 @@ export function DataDrawer({ kicker, data, onClose }: { kicker: string; data: Dr
             ×
           </button>
         </div>
+        {data.stats ? (
+          <div className="data-drawer__stats">
+            {data.stats.map((t) => (
+              <div key={t.label}>
+                <span>{t.label}</span>
+                <strong>{t.value}</strong>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <p className="data-drawer__rule">{data.rule}</p>
         {data.rows.length > 0 ? (
           <>

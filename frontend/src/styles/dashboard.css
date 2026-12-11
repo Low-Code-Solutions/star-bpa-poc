@@ -2698,3 +2698,33 @@ button.donut-row {
 .kpi-grid--six {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
+
+/* BPA-148: a phase card opens its Work Packs; the drawer's figure tiles */
+.ph-card--click {
+  cursor: pointer;
+}
+.ph-card--click:hover,
+.ph-card--click:focus-visible {
+  box-shadow: 0 0 0 2px #289cc1;
+}
+.data-drawer__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+}
+.data-drawer__stats div {
+  background: #f4f6f8;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.data-drawer__stats span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.data-drawer__stats strong {
+  font-size: 20px;
+}

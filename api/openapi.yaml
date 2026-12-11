@@ -5005,6 +5005,22 @@ components:
                     type: integer
                   completed:
                     type: integer
+              items:
+                type: array
+                description: >-
+                  BPA-148 (additive). The Work Packs that have this phase (every status, a Draft too), with the phase's own man-hours, for the drawer a phase card opens. Ordered by Work Pack number.
+                items:
+                  type: object
+                  required: [workpackNumber, projectRef, status, estimatedHours]
+                  properties:
+                    workpackNumber:
+                      type: string
+                    projectRef:
+                      type: string
+                    status:
+                      type: string
+                    estimatedHours:
+                      type: number
         weekly:
           type: array
           description: >-

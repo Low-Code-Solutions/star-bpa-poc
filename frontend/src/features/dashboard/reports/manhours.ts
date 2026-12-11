@@ -58,6 +58,7 @@ export type PhaseIn = {
   earnedHours?: number;
   planHours?: number;
   workpacks?: { draft: number; released: number; inProgress: number; completed: number };
+  items?: { workpackNumber: string; projectRef: string; status: string; estimatedHours: number }[];
 };
 
 export function phaseCards(phases: PhaseIn[]) {
@@ -86,6 +87,7 @@ export function phaseCards(phases: PhaseIn[]) {
       earnedBar: est > 0 ? Math.min(100, ((p.earnedHours ?? 0) / est) * 100) : 0,
       planBar: est > 0 ? Math.min(100, ((p.planHours ?? 0) / est) * 100) : 0,
       workpacks: w,
+      items: p.items ?? [],
       workpackTotal: w.draft + w.released + w.inProgress + w.completed,
     };
   });

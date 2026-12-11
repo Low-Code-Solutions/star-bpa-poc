@@ -148,6 +148,10 @@ const MAN_HOURS = {
       earnedHours: 264,
       planHours: 300,
       workpacks: { draft: 1, released: 2, inProgress: 3, completed: 4 },
+      items: [
+        { workpackNumber: 'WP-000001', projectRef: 'PRJ-139', status: 'Draft', estimatedHours: 1200 },
+        { workpackNumber: 'WP-000002', projectRef: 'PRJ-140', status: 'Released', estimatedHours: 300 },
+      ],
     },
     {
       phase: 'Welding',
@@ -444,10 +448,27 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(section).getByText(/Facility Types · biggest overrun/)).toBeInTheDocument();
 
     const phases = await region('Man-hours by phase');
-    const cutting = within(phases).getByRole('group', { name: 'Cutting man-hours' });
+    const cutting = within(phases).getByRole('button', { name: 'Cutting man-hours' });
     expect(within(cutting).getByText('44%')).toBeInTheDocument(); // 264 of 600 h earned
     expect(within(cutting).getByText('Behind plan 6 pts')).toBeInTheDocument(); // plan 50%
     expect(within(cutting).getByText(/10 Work Packs · Draft 1 · Released 2 · In Progress 3 · Completed 4/)).toBeInTheDocument();
+  });
+
+  // Changed on purpose in the test above: the phase card is a button now (role group before), so it can open its drawer.
+  it('BPA148_aPhaseCardOpensItsWorkPacksInADrawer', async () => {
+    open('leadership', {}, '/man-hours');
+    const user = userEvent.setup();
+    const phases = await region('Man-hours by phase');
+
+    await user.click(await within(phases).findByRole('button', { name: 'Cutting man-hours' }));
+    const drawer = await screen.findByRole('dialog', { name: /Cutting · 10 Work Packs/ });
+
+    expect(within(drawer).getByText('Work Pack phase')).toBeInTheDocument();
+    expect(within(drawer).getByText('WP-000001')).toBeInTheDocument();
+    expect(within(drawer).getByText('1,200 h')).toBeInTheDocument();
+    expect(within(drawer).getByText('Draft')).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {

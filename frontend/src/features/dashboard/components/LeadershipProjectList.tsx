@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '@/components/common/Icon';
 import { Link } from 'react-router';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
 import { ListTable } from '@/components/common/ListTable';
@@ -55,8 +56,13 @@ export function LeadershipProjectList() {
               p.actualHours !== undefined ? `${p.actualHours} h` : '-',
             ],
             action: (
-              <Link className="row-action" to={`/projects/${p.projectRef}`} aria-label={`View ${p.projectRef}`}>
-                View
+              <Link
+                className="row-action row-action--icon"
+                title="View"
+                to={`/projects/${p.projectRef}`}
+                aria-label={`View ${p.projectRef}`}
+              >
+                <Icon name="eye" size={18} strokeWidth={1.8} />
               </Link>
             ),
           }))}
