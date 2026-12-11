@@ -2894,3 +2894,19 @@ textarea {
   align-items: end;
   margin-bottom: 12px;
 }
+
+/* BPA-148: the form screens' Checks are the prototype's card (round green tick / red cross), as the print preview's */
+.checks__list {
+  list-style: none;
+  margin: 0;
+}
+.checks__list .checks__row {
+  font-size: 14px;
+}
+.checks__list .checks__text {
+  display: flex;
+  flex-direction: column;
+}
+.checks__dot--warn {
+  background: #b88a00;
+}

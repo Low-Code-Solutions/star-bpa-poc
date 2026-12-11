@@ -1,3 +1,4 @@
+import { Icon } from '@/components/common/Icon';
 export type CheckItem = { label: string; state: 'pass' | 'fail' | 'warn'; detail: string };
 
 const SPOKEN = { pass: 'Passed: ', fail: 'Not yet: ', warn: 'Warning: ' } as const;
@@ -8,18 +9,28 @@ const SPOKEN = { pass: 'Passed: ', fail: 'Not yet: ', warn: 'Warning: ' } as con
  */
 export function ChecksAside({ checks }: { checks: CheckItem[] }) {
   return (
-    <aside aria-label="Checks" className="create-checks">
-      <h4 className="block__title">Checks</h4>
-      <ul>
+    <aside aria-label="Checks" className="checks">
+      <h2 className="checks__title">
+        <span className="checks__tile" aria-hidden="true">
+          <Icon name="tasks" size={20} strokeWidth={1.8} />
+        </span>
+        Checks
+      </h2>
+      <ul className="checks__card checks__list">
         {checks.map((c) => (
-          <li key={c.label} data-state={c.state} className={`check check--${c.state}`}>
-            <span className="check__dot" aria-hidden="true" />
-            <div>
-              <strong>{c.label}</strong>
-              <div className="check__detail">
+          <li key={c.label} data-state={c.state} className={`check check--${c.state} checks__row`}>
+            <span
+              className={`checks__dot checks__dot--${c.state === 'pass' ? 'ok' : c.state === 'warn' ? 'warn' : 'fail'}`}
+              aria-hidden="true"
+            >
+              {c.state === 'pass' ? '✓' : c.state === 'warn' ? '!' : '✕'}
+            </span>
+            <div className="checks__text">
+              <strong className="checks__label">{c.label}</strong>
+              <span className="checks__detail check__detail">
                 <span className="visually-hidden">{SPOKEN[c.state]}</span>
                 {c.detail}
-              </div>
+              </span>
             </div>
           </li>
         ))}

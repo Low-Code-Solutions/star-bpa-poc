@@ -58,7 +58,11 @@ function stub() {
         case '/api/v1/materials':
           return json(200, [{ materialRef: 'MAT-PIPE-06', description: 'Synthetic pipe' }]);
         case '/api/v1/departments':
-          return json(200, [{ departmentRef: 'Fabrication', name: 'Fabrication' }]);
+          return json(200, [
+            { departmentRef: 'Fabrication', name: 'Fabrication' },
+            { departmentRef: 'Assembly', name: 'Assembly' },
+            { departmentRef: 'Erection', name: 'Erection' },
+          ]);
         case '/api/v1/workpacks':
           return json(201, { processInstanceKey: '77' });
         case '/api/v1/tasks': {
@@ -155,12 +159,16 @@ describe('BPA-148 the Create Work Pack screen', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('BPA148_theWorkPackIdIsSystemGeneratedAndReadOnly', async () => {
+  it('BPA148_thereIsNoWorkPackIdFieldAndOnlyFabricationAndErectionAreOffered', async () => {
     open();
-    const id = await screen.findByLabelText('Work Pack ID');
+    await screen.findByRole('option', { name: /DWG-118/ });
 
-    expect(id).toHaveAttribute('readonly');
-    expect(id).toHaveValue('Generated when saved');
+    expect(screen.queryByLabelText('Work Pack ID')).not.toBeInTheDocument(); // the number is system generated and shown once the Draft exists
+    expect(
+      within(screen.getByLabelText('Department'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'Fabrication Fabrication', 'Erection Erection']);
   });
 
   it('BPA148_onlyAProjectWithActivitiesIsOffered', async () => {

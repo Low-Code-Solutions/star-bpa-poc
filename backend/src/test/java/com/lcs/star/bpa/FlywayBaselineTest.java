@@ -40,7 +40,7 @@ class FlywayBaselineTest {
         assertThat(tables).as("30 in V1 plus 20 in V2 (BPA-48) plus 3 in V10 (BPA-139) plus 3 in V11 and 1 in V12 (BPA-147)").isEqualTo(57);
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.worker", Integer.class)).isEqualTo(12);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.department", Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM bpa.department", Integer.class)).isEqualTo(4); // BPA-148: Erection added for the Create Work Pack screen
     }
 
     /** BPA-48: the Epic 2 reference rows from the data model delta section 8 and the Jira comments; values are synthetic. */

@@ -37,6 +37,8 @@ const PHASES = [
   { label: 'Finishing', value: 'Finishing' },
   { label: 'E&I', value: 'Engineering' },
 ];
+/** The departments the screen offers (the prototype: Fabrication, Erection; ASSUMPTION, Build Lead, 11 Dec 2026). */
+const OFFERED_DEPARTMENTS = ['Fabrication', 'Erection'];
 const valueOf = (label: string) => PHASES.find((p) => p.label === label)?.value ?? label;
 const pause = () => new Promise((resolve) => setTimeout(resolve, appConfig.taskPolling.retryMs));
 
@@ -247,9 +249,6 @@ export function NewWorkPack({ api }: { api: Api }) {
               <Icon name="wp" size={18} /> Work Pack
             </h3>
             <div className="fields-grid">
-              <Field label="Work Pack ID">
-                <input value="Generated when saved" readOnly aria-readonly="true" className="input--system" />
-              </Field>
               <Field label="Project">
                 <select className={err(!projectRef)} value={projectRef} onChange={(e) => setProject(e.target.value)}>
                   <option value="" />
@@ -290,7 +289,11 @@ export function NewWorkPack({ api }: { api: Api }) {
                 <DrawingSelect drawings={drawings} value={drawingRef} onChange={setDrawingRef} />
               </Field>
               <Field label="Department">
-                <DepartmentSelect departments={departments} value={departmentRef} onChange={setDepartmentRef} />
+                <DepartmentSelect
+                  departments={departments.filter((d) => OFFERED_DEPARTMENTS.includes(d.departmentRef))}
+                  value={departmentRef}
+                  onChange={setDepartmentRef}
+                />
               </Field>
               <Field label="Date to complete">
                 <input type="date" value={completionDate} min={today} onChange={(e) => setCompletionDate(e.target.value)} />

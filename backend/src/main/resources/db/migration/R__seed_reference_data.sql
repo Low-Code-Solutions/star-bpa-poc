@@ -18,7 +18,8 @@
 INSERT INTO bpa.department (department_ref, name, created_by, updated_by)
 VALUES ('Fabrication', 'Synthetic Fabrication Department', 'seed', 'seed'),
        ('Painting',    'Synthetic Painting Department',    'seed', 'seed'),
-       ('Assembly',    'Synthetic Assembly Department',    'seed', 'seed')
+       ('Assembly',    'Synthetic Assembly Department',    'seed', 'seed'),
+       ('Erection',    'Synthetic Erection Department',    'seed', 'seed') -- BPA-148: the Create Work Pack screen offers Fabrication and Erection (prototype)
 ON CONFLICT (department_ref) DO UPDATE
     SET name = EXCLUDED.name, updated_at = now(), updated_by = 'seed'
     WHERE bpa.department.name IS DISTINCT FROM EXCLUDED.name;
