@@ -2910,3 +2910,61 @@ textarea {
 .checks__dot--warn {
   background: #b88a00;
 }
+
+/* BPA-148: the page head of a task screen with an icon (Confirm Work Pack) and its read-only blocks */
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 14px 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+}
+.kv-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.kv-grid span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.kv-grid strong {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.block-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+}
+.block-table th,
+.block-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef0f3;
+}
+.block-table th {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.block-table tr:last-child td {
+  border-bottom: 0;
+}
+@media (max-width: 900px) {
+  .kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

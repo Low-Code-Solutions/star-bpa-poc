@@ -119,6 +119,23 @@ class WorkPackListApiTest {
     }
 
     @Test
+    void BPA148_theReleaseContextHasTheRevisionsTheReservationsAndTheCbsOfAWorkPack() throws Exception {
+        HttpResponse<String> response = flow.loggedInAs("time-method-analyst").get("/api/v1/workpacks/WP-000457/release-context");
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        JsonNode context = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        assertThat(context.path("drawingRef").asText()).isEqualTo("DWG-118");
+        Integer revisions = jdbc.queryForObject("SELECT count(*) FROM bpa.drawing_revision WHERE drawing_ref = 'DWG-118'", Integer.class);
+        assertThat(context.path("revisions").size()).isEqualTo(revisions);
+        for (JsonNode r : context.path("revisions")) {
+            assertThat(r.path("countsForRelease").asBoolean()).as(r.path("status").asText()).isEqualTo(List.of("IFC", "As-Built").contains(r.path("status").asText()));
+        }
+        Integer reservations = jdbc.queryForObject("SELECT count(*) FROM bpa.material_reservation WHERE drawing_ref = 'DWG-118'", Integer.class);
+        assertThat(context.path("reservations").size()).isEqualTo(reservations);
+        assertThat(flow.loggedInAs("time-method-analyst").get("/api/v1/workpacks/WP-999999/release-context").statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void BPA72_filterByStatus() {
         HttpResponse<String> response = flow.loggedInAs("ppc-team").get(LIST + "?status=In%20Progress");
 

@@ -632,6 +632,35 @@ paths:
           $ref: '#/components/responses/WorkPackProjectNotAssigned'
         '404':
           $ref: '#/components/responses/WorkPackNotFound'
+  /api/v1/workpacks/{workpackNumber}/release-context:
+    parameters:
+      - $ref: '#/components/parameters/WorkpackNumberPath'
+    get:
+      tags: [workpacks]
+      operationId: getWorkPackReleaseContext
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
+      summary: The read-only D365 context of a Work Pack, for the Confirm Work Pack screen (drawing revisions, reservations, CBS)
+      description: |
+        BPA-148 (Ahsan, 11 Dec 2026; additive, ASSUMPTION). What the Confirm Work Pack screen of docs/ui-prototype/10-Persona-PPC-tma.html shows beside the Draft: the project name, the CBS code of the
+        Work Pack's activity (cbs_activity), the revisions of its drawing, newest first, with whether each counts for release (IFC and As-Built do; the rule of the release check, D1, D10), and the
+        reservations that exist for the drawing (material and Traceability Number). Limited to the user's projects like the detail (403), 404 for an unknown number.
+      x-assumption: true
+      x-assumption-note: a read for the Confirm Work Pack screen; the prototype shows these tables, no FRD names the read
+      responses:
+        '200':
+          description: The context
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkPackReleaseContext'
+        '400':
+          $ref: '#/components/responses/InvalidWorkpackNumber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WorkPackProjectNotAssigned'
+        '404':
+          $ref: '#/components/responses/WorkPackNotFound'
   /api/v1/workpacks/{workpackNumber}/history:
     parameters:
       - $ref: '#/components/parameters/WorkpackNumberPath'
@@ -3469,6 +3498,49 @@ components:
           description: One entry per week in which the Work Pack has a progress row, newest week first
           items:
             $ref: '#/components/schemas/WorkPackWeek'
+    WorkPackReleaseContext:
+      type: object
+      description: BPA-148. The read-only D365 context of a Work Pack (see the operation).
+      required: [workpackNumber, drawingRef, revisions, reservations]
+      properties:
+        workpackNumber:
+          $ref: '#/components/schemas/WorkpackNumber'
+        projectName:
+          type: string
+          description: project_info.name; absent when the project has none
+        cbsCode:
+          type: string
+          description: The CBS code of the Work Pack's activity (cbs_activity.cbs_code_ref); absent when it has none
+        drawingRef:
+          type: string
+        revisions:
+          type: array
+          description: The revisions of the Work Pack's drawing, newest first
+          items:
+            type: object
+            required: [revision, status, registeredAt, countsForRelease]
+            properties:
+              revision:
+                type: string
+              status:
+                type: string
+              registeredAt:
+                type: string
+                format: date
+              countsForRelease:
+                type: boolean
+                description: true for IFC and As-Built
+        reservations:
+          type: array
+          description: The material reservations that exist for the Work Pack's drawing
+          items:
+            type: object
+            required: [materialRef, traceabilityNumber]
+            properties:
+              materialRef:
+                type: string
+              traceabilityNumber:
+                type: string
     WorkPackOverview:
       type: object
       required: [completionDate, phases, materials]
