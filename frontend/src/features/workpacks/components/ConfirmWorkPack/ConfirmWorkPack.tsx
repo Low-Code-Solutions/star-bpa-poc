@@ -134,12 +134,12 @@ export function ConfirmWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPro
             </div>
           </section>
           {correcting ? (
-            <section className="block">
+            <div className="correct-draft">
               <h3 className="block__title">
                 <Icon name="wp" size={18} /> Correct the Draft
               </h3>
               <WorkPackFields api={api} state={state} variant="confirm" />
-            </section>
+            </div>
           ) : (
             <>
               <section className="block">

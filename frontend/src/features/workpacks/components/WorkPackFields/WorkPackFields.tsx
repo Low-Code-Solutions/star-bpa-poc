@@ -89,7 +89,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
     </Field>
   );
   const phasesGroup = (
-    <fieldset className="line-group">
+    <fieldset className={create ? 'line-group line-group--flat' : 'line-group'}>
       <legend>{phasesLegend}</legend>
       {form.phases.map((row, i) => (
         <div key={i} className="line">
@@ -114,7 +114,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
     </fieldset>
   );
   const materialsGroup = (
-    <fieldset className="line-group">
+    <fieldset className={create ? 'line-group line-group--flat' : 'line-group'}>
       <legend>{materialsLegend}</legend>
       {form.materials.map((row, i) => (
         <div key={i} className="line">
