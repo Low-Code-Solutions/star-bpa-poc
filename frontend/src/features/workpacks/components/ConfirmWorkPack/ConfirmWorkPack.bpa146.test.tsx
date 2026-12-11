@@ -145,7 +145,7 @@ describe('BPA-146 Confirm Work Pack matches the prototype', () => {
   it('BPA146_confirmingHandsOffToTheProjectEngineer', async () => {
     const { user, onDone } = await open();
     await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith('WP-000457 confirmed. Next step: Project Engineer.'));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('WorkPack Created Successfully'));
   });
 
   it('BPA146_aBlockedConfirmationHandsOffNothing', async () => {

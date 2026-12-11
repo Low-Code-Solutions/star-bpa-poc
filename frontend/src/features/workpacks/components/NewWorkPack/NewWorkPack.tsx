@@ -22,7 +22,7 @@ import { completeTask, getTask, listTasks } from '@/features/tasks/services/task
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
 import { showDate } from '@/utils/dates';
-import { handOffMessage } from '@/utils/handOff';
+import { createdMessage } from '@/utils/handOff';
 import { fieldMessages } from '../../fieldMessages';
 import { startWorkPack } from '../../services/workpackService';
 import { ChecksAside, type CheckItem } from '../ChecksAside';
@@ -212,9 +212,18 @@ export function NewWorkPack({ api }: { api: Api }) {
         return;
       }
       // After the completion the save step either saves the Work Pack or sends the task back with its messages (BPMN error, G2): watch for a new task on the same instance.
+      let workpackNumber: string | undefined;
       for (let attempt = 0; attempt < appConfig.taskPolling.attempts; attempt++) {
         await pause();
-        const back = (await listTasks(api)).find(
+        const open = await listTasks(api);
+        const next = open.find(
+          (t) => String(t.processInstanceKey) === current.processInstanceKey && t.elementId === USER_TASKS.confirmWorkPack,
+        );
+        if (next) {
+          workpackNumber = (await getTask(api, next.key))?.workpackNumber ?? undefined; // saved: the Confirm Work Pack task carries the new number
+          break;
+        }
+        const back = open.find(
           (t) =>
             String(t.processInstanceKey) === current.processInstanceKey &&
             t.elementId === USER_TASKS.createWorkPack &&
@@ -233,7 +242,7 @@ export function NewWorkPack({ api }: { api: Api }) {
       }
       void queryClient.invalidateQueries({ queryKey: ['workpacks'] });
       void queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      navigate('/workpacks', { state: { notice: handOffMessage('Work Pack created as Draft.', 'time-method-analyst') } });
+      navigate('/workpacks', { state: { notice: createdMessage(workpackNumber) } });
     } finally {
       setBusy(false);
     }

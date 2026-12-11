@@ -11,7 +11,8 @@ import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
 import { showDate, showInstantDate } from '@/utils/dates';
-import { handOffMessage } from '@/utils/handOff';
+import { createdMessage } from '@/utils/handOff';
+import { getTask } from '../../services/taskService';
 import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
 import { screenFor } from '../../taskScreens';
@@ -119,11 +120,20 @@ export function TaskList({
         setOpen(back);
         return;
       }
+      // BPA-148: a created Work Pack is saved once its Confirm Work Pack task exists; that task carries the new number
+      const next =
+        done.elementId === USER_TASKS.createWorkPack
+          ? list.find((t) => t.processInstanceKey === done.processInstanceKey && t.elementId === USER_TASKS.confirmWorkPack)
+          : undefined;
+      if (next) {
+        setNotice(createdMessage((await getTask(api, next.key))?.workpackNumber ?? undefined));
+        return;
+      }
     }
     // ASSUMPTION: no returned task within ~5 s means the save step accepted the data.
     setNotice(
       (message ?? done.elementId === USER_TASKS.createWorkPack)
-        ? handOffMessage('Work Pack created as Draft.', 'time-method-analyst') // BPA-146: the prototype's text (its Work Pack number is not known here: ASSUMPTION)
+        ? createdMessage() // BPA-148: the number is added above when the Confirm Work Pack task has arrived
         : done.elementId === USER_TASKS.bookHours
           ? 'Hours sent to the Timekeeper' // BPA-53 (ASSUMPTION text)
           : done.elementId === USER_TASKS.validateHours ||

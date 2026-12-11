@@ -10,3 +10,8 @@ export function handOffMessage(message: string, nextGroup?: string): string {
   }
   return `${message} Next step: ${PERSONAS[nextGroup]?.name ?? nextGroup}.`;
 }
+
+/** BPA-148 (Ahsan, 11 Dec 2026): the text after a Work Pack is created: its number, then the next step (the Confirm Work Pack task). The number is left out when it is not yet known. */
+export function createdMessage(workpackNumber?: string): string {
+  return `Work Pack created successfully${workpackNumber ? ` (${workpackNumber})` : ''}, Next step: Confirm Work Pack`;
+}

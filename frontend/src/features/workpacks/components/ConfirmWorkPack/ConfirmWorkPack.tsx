@@ -4,7 +4,6 @@ import { Icon } from '@/components/common/Icon';
 import { useActivities, useDepartments, useDrawings, useMaterials } from '@/features/reference-data';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
 import type { Task, TaskScreenProps } from '@/features/tasks/tasks.types';
-import { handOffMessage } from '@/utils/handOff';
 import { showDate } from '@/utils/dates';
 import { useReleaseContext } from '../../hooks/useReleaseContext';
 import { useWorkPackForm } from '../../hooks/useWorkPackForm';
@@ -81,7 +80,7 @@ export function ConfirmWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPro
       icon="tasks"
       subtitle={workpackNumber ? `${workpackNumber}${context?.projectName ? ` · ${context.projectName}` : ''}` : undefined}
       onDone={onDone}
-      doneMessage={() => handOffMessage(`${workpackNumber || 'Work Pack'} confirmed.`, 'project-engineer')}
+      doneMessage={() => 'WorkPack Created Successfully'} // BPA-148 (Ahsan, 11 Dec 2026)
       onLoaded={loaded}
       check={state.check}
       variables={state.variables}
