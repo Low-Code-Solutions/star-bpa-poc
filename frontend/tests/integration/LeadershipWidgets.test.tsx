@@ -141,8 +141,27 @@ const MAN_HOURS = {
   earnedHours: 350,
   actualHours: 380,
   phases: [
-    { phase: 'Cutting', estimatedHours: 600, actualHours: 200 },
-    { phase: 'Welding', estimatedHours: 400, actualHours: 180 },
+    {
+      phase: 'Cutting',
+      estimatedHours: 600,
+      actualHours: 200,
+      earnedHours: 264,
+      planHours: 300,
+      workpacks: { draft: 1, released: 2, inProgress: 3, completed: 4 },
+    },
+    {
+      phase: 'Welding',
+      estimatedHours: 400,
+      actualHours: 180,
+      earnedHours: 86,
+      planHours: 100,
+      workpacks: { draft: 0, released: 0, inProgress: 1, completed: 0 },
+    },
+  ],
+  weekly: [
+    { weekEnding: '2026-11-05', locked: true, earnedHours: 120, actualHours: 100 },
+    { weekEnding: '2026-11-12', locked: true, earnedHours: 230, actualHours: 250 },
+    { weekEnding: '2026-11-19', locked: false, actualHours: 30 },
   ],
 };
 const MANPOWER = {
@@ -407,6 +426,28 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     for (const h of ['Under 24 h', '24–48 h', '48–72 h', 'Over 72 h', 'Total']) {
       expect(within(table).getByRole('columnheader', { name: h })).toBeInTheDocument();
     }
+  });
+
+  it('BPA148_theManHoursPageHasTheFiguresTheWeeklyBarsTheOverrunListAndThePhaseCards', async () => {
+    open('leadership', {}, '/man-hours');
+    const user = userEvent.setup();
+    const section = await region('Man-hours and progress');
+
+    expect(await within(section).findByText('Earned and actual each week')).toBeInTheDocument();
+    expect(
+      within(section).getByRole('img', { name: /W45 earned 120 actual 100, W46 earned 230 actual 250, W47 earned 0 actual 30/ }),
+    ).toBeInTheDocument();
+    expect(within(section).getByText(/Utilization/)).toBeInTheDocument();
+    const overrun = within(section).getByLabelText('Group by');
+    expect(overrun).toHaveValue('Project');
+    await user.selectOptions(overrun, 'Facility Type');
+    expect(within(section).getByText(/Facility Types · biggest overrun/)).toBeInTheDocument();
+
+    const phases = await region('Man-hours by phase');
+    const cutting = within(phases).getByRole('group', { name: 'Cutting man-hours' });
+    expect(within(cutting).getByText('44%')).toBeInTheDocument(); // 264 of 600 h earned
+    expect(within(cutting).getByText('Behind plan 6 pts')).toBeInTheDocument(); // plan 50%
+    expect(within(cutting).getByText(/10 Work Packs · Draft 1 · Released 2 · In Progress 3 · Completed 4/)).toBeInTheDocument();
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {

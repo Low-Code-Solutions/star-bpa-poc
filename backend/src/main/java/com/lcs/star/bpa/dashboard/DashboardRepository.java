@@ -176,6 +176,39 @@ class DashboardRepository {
         return result;
     }
 
+    /** BPA-148 (ASSUMPTION): earned hours by phase at a Locked week = Σ approved percentage / 100 x the Work Pack's man-hours of the phase. */
+    Map<String, BigDecimal> earnedByPhase(List<String> projects, LocalDate weekEnding) {
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, sum(coalesce(wp.approved_pct, 0) / 100 * p.manhours) AS h FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
+                + "JOIN bpa.workpack_progress wp ON wp.workpack_id = w.id JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "
+                + "WHERE pp.week_ending = :week AND w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) GROUP BY p.phase", params(projects).addValue("week", weekEnding), rs -> {
+                    result.put(rs.getString("phase"), rs.getBigDecimal("h"));
+                });
+        return result;
+    }
+
+    /** BPA-148: the Work Packs that have a phase, by phase and status (every status). Value order: draft, released, in progress, completed. */
+    Map<String, int[]> workPacksByPhaseAndStatus(List<String> projects) {
+        Map<String, int[]> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, w.status, count(DISTINCT w.id) AS n FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE + "WHERE b.project_ref IN (:projects) GROUP BY p.phase, w.status", params(projects), rs -> {
+            int[] counts = result.computeIfAbsent(rs.getString("phase"), k -> new int[4]);
+            switch (rs.getString("status")) {
+                case "Draft" -> counts[0] = rs.getInt("n");
+                case "Released" -> counts[1] = rs.getInt("n");
+                case "In Progress" -> counts[2] = rs.getInt("n");
+                case "Completed" -> counts[3] = rs.getInt("n");
+                default -> { }
+            }
+        });
+        return result;
+    }
+
+    /** BPA-148: which of these week endings are Locked. */
+    java.util.Set<LocalDate> lockedWeeks(LocalDate from, LocalDate to) {
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT week_ending FROM bpa.progress_period WHERE status = 'Locked' AND week_ending BETWEEN :from AND :to",
+                new MapSqlParameterSource("from", from).addValue("to", to), LocalDate.class));
+    }
+
     /** Average of (approved - previous) percentage points of the In Progress Work Packs that have a row in the week; null when none. */
     BigDecimal gainedPoints(List<String> projects, LocalDate weekEnding) {
         return jdbc.queryForObject("SELECT avg(wp.approved_pct - wp.previous_pct) FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "

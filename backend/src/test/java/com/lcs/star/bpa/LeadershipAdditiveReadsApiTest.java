@@ -200,6 +200,52 @@ class LeadershipAdditiveReadsApiTest {
     }
 
     @Test
+    void BPA148_manHoursCarryTheWeeklySeriesAndTheEarnedPlanAndWorkPacksOfEachPhase() {
+        f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
+        f.phase("WP-910006", "Cutting", 100);
+        f.workpack("WP-910007", "A-2202", "Completed", "Assigned");
+        f.phase("WP-910007", "Welding", 50);
+        f.workpack("WP-910008", "A-2201", "Draft", null);
+        f.phase("WP-910008", "Cutting", 999);
+        f.period("2026-11-05", "Locked");
+        f.period("2026-11-12", "Locked");
+        f.period("2026-11-19", "CutOff");
+        f.activityProgress("A-2201", "2026-11-05", 30, 30.0);
+        f.activityProgress("A-2201", "2026-11-12", 60, 60.0);
+        f.activityProgress("A-2202", "2026-11-12", 10, 15.0);
+        f.progress("WP-910006", "2026-11-12", 30.0, 10);
+        f.progress("WP-910007", "2026-11-12", 10.0, 0);
+        f.planWeek("A-2201", "2026-11-05", 40);
+        f.planWeek("A-2201", "2026-11-12", 30);
+        f.line("WP-910006", "E1021", "2026-11-10", "Cutting", 8, "Approved", null); // week ending 12 Nov
+        f.line("WP-910006", "E1021", "2026-11-14", "Cutting", 6, "Approved", null); // week ending 19 Nov, not locked
+
+        JsonNode m = ok(BASE + "man-hours" + RANGE);
+
+        JsonNode weekly = m.path("weekly");
+        assertThat(weekly.size()).as("the nine weeks ending with the week of the range end").isEqualTo(9);
+        assertThat(weekly.get(8).path("weekEnding").asText()).isEqualTo("2026-11-19");
+        JsonNode locked = byKey(weekly, "weekEnding", "2026-11-12");
+        assertThat(locked.path("locked").asBoolean()).isTrue();
+        assertThat(locked.path("earnedHours").asDouble()).as("75 h cumulative at 12 Nov minus 30 h at 5 Nov").isEqualTo(45.0);
+        assertThat(locked.path("actualHours").asDouble()).isEqualTo(8.0);
+        JsonNode open = byKey(weekly, "weekEnding", "2026-11-19");
+        assertThat(open.path("locked").asBoolean()).isFalse();
+        assertThat(open.has("earnedHours")).as("an open week has no earned hours yet").isFalse();
+        assertThat(open.path("actualHours").asDouble()).isEqualTo(6.0);
+
+        JsonNode cutting = byKey(m.path("phases"), "phase", "Cutting");
+        assertThat(cutting.path("earnedHours").asDouble()).as("30% of 100 h at the last Locked week").isEqualTo(30.0);
+        assertThat(cutting.path("planHours").asDouble()).as("the plan of 70 h shared by the phases' estimates (100 of 150)").isEqualTo(46.7);
+        assertThat(cutting.path("workpacks").path("draft").asInt()).isEqualTo(1);
+        assertThat(cutting.path("workpacks").path("inProgress").asInt()).isEqualTo(1);
+        JsonNode welding = byKey(m.path("phases"), "phase", "Welding");
+        assertThat(welding.path("earnedHours").asDouble()).isEqualTo(5.0);
+        assertThat(welding.path("planHours").asDouble()).isEqualTo(23.3);
+        assertThat(welding.path("workpacks").path("completed").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void BPA118_readinessGroupsAddUpToTheDraftWorkPacks() {
         String unreserved = jdbc.queryForObject("SELECT material_ref FROM bpa.material WHERE material_ref NOT IN (SELECT material_ref FROM bpa.material_reservation WHERE drawing_ref = 'DWG-118') "
                 + "ORDER BY material_ref LIMIT 1", String.class);

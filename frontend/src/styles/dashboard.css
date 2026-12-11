@@ -2434,3 +2434,185 @@ button.donut-row {
     grid-template-columns: 1fr;
   }
 }
+
+/* BPA-148: Leadership Man-hours as the prototype */
+.mh-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 15px;
+  color: var(--text);
+}
+.mh-strip i,
+.mh-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.mh-strip strong {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.mh-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.mh-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) minmax(360px, 6fr);
+  gap: 16px;
+}
+.mh-weekly__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 200px;
+}
+.mh-weekly__col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.mh-weekly__pair {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+.mh-weekly__bar {
+  width: 45%;
+  border-radius: 3px 3px 0 0;
+  min-height: 1px;
+}
+.mh-weekly__bar--earned {
+  background: #2e9a5e;
+}
+.mh-weekly__bar--actual {
+  background: #289cc1;
+}
+.mh-weekly__col--open .mh-weekly__bar {
+  background: transparent;
+  border: 1px dashed #289cc1;
+}
+.mh-overrun__picks {
+  display: inline-flex;
+  gap: 10px;
+}
+.mh-overrun__list {
+  max-height: 20rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mh-overrun__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mh-overrun__row:disabled {
+  cursor: default;
+}
+.mh-overrun__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh-overrun__track {
+  position: relative;
+  height: 12px;
+}
+.mh-overrun__est {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  height: 2px;
+  background: #d0d5dd;
+}
+.mh-overrun__link {
+  position: absolute;
+  top: 5px;
+  height: 2px;
+}
+.mh-overrun__dot {
+  position: absolute;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+}
+.mh-overrun__val {
+  text-align: right;
+  font-weight: 600;
+}
+.mh-overrun__val--bad {
+  color: #b42318;
+}
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.ph-card {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.ph-card__figs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ph-card__figs span {
+  display: flex;
+  flex-direction: column;
+}
+.ph-card__figs strong {
+  font-size: 22px;
+  color: var(--text-strong);
+}
+.ph-card__figs strong.ph-card__bad {
+  color: #b42318;
+}
+.ph-card__est,
+.ph-card__wps {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.ph-card__status {
+  display: flex;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #e4e7ec;
+}
+@media (max-width: 1000px) {
+  .mh-grid {
+    grid-template-columns: 1fr;
+  }
+}

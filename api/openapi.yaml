@@ -4983,6 +4983,46 @@ components:
                 type: number
               actualHours:
                 type: number
+              earnedHours:
+                type: number
+                description: >-
+                  BPA-148 (additive; ASSUMPTION, it replaces no decision: the 2 Dec 2026 decision said there is no source of earned hours per phase). Σ over the Work Packs of the approved percentage of the last Locked week
+                  / 100 x the Work Pack's man-hours of this phase. Absent when no week is Locked.
+              planHours:
+                type: number
+                description: >-
+                  BPA-148 (additive; ASSUMPTION). The plan hours of the read (planHours) shared among the phases by their estimated hours; the plan is kept per activity, not per phase. Absent when planHours is.
+              workpacks:
+                type: object
+                description: BPA-148 (additive). The Work Packs that have this phase, by status (every status, a Draft too).
+                required: [draft, released, inProgress, completed]
+                properties:
+                  draft:
+                    type: integer
+                  released:
+                    type: integer
+                  inProgress:
+                    type: integer
+                  completed:
+                    type: integer
+        weekly:
+          type: array
+          description: >-
+            BPA-148 (additive). The nine weeks (Friday to Thursday) ending with the week of the range end: the approved hours of the week and, for a Locked week, the man-hours earned in it (the stored earned hours at that
+            week minus those at the week before). An open week has no earnedHours.
+          items:
+            type: object
+            required: [weekEnding, locked, actualHours]
+            properties:
+              weekEnding:
+                type: string
+                format: date
+              locked:
+                type: boolean
+              earnedHours:
+                type: number
+              actualHours:
+                type: number
     DashboardManpower:
       type: object
       required: [from, to, workers, directHire, rental]

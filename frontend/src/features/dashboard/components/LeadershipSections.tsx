@@ -38,14 +38,14 @@ import { useRequiredVsAvailable } from './LeadershipAttention';
  */
 const NONE = '';
 const num = new Intl.NumberFormat('en-US');
-const hours = (n: number) => `${num.format(Math.round(n))} h`;
+export const hours = (n: number) => `${num.format(Math.round(n))} h`;
 const COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e', '#d64545', '#4e79c7', '#98a2b3'];
 
 /**
  * The figures of the progress block, shared by Summary and Progress to date. Estimate, plan, earned and actual are all read AT the last Locked week (`man-hours` from the start to that week), the
  * way the project page states them, so they are comparable; `d` is the read of the selected dates (it feeds the utilization only). With no Locked week nothing is stated.
  */
-function useProgress() {
+export function useProgress() {
   const hoursRead = useDashboardManHours(NONE);
   const workRead = useDashboardWork(NONE);
   const d = hoursRead.data;
@@ -589,7 +589,7 @@ export function LeadershipTasksPending({ headless = false }: { headless?: boolea
 const MANPOWER_VIEWS = ['Position', 'Employee Type', 'Yard Supervisor', 'Department'] as const;
 
 /** The Production Resource Utilization shown by Progress to date and Manpower: the selected dates when they hold approved hours, else the last Locked week. */
-function useUtilizationPct(): number | undefined {
+export function useUtilizationPct(): number | undefined {
   const { d, lastWeekEnding } = useProgress();
   const manpower = useDashboardManpower(NONE);
   const lastWeek = useUtilizationAt(lastWeekEnding);

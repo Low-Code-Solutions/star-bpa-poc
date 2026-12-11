@@ -329,14 +329,46 @@ public class DashboardService {
         repository.lastLockedWeek(r.to()).map(w -> repository.earned(projects, w)).ifPresent(m::setEarnedHours);
         Map<String, BigDecimal> estimated = repository.estimatedByPhase(projects);
         Map<String, BigDecimal> actual = repository.actualByPhase(projects, r.from(), r.to());
+        Optional<LocalDate> locked = repository.lastLockedWeek(r.to());
+        Map<String, BigDecimal> earnedByPhase = locked.map(w -> repository.earnedByPhase(projects, w)).orElse(Map.of());
+        Map<String, int[]> byStatus = repository.workPacksByPhaseAndStatus(projects);
         List<DashboardManHoursPhasesInner> phases = new ArrayList<>();
         for (String phase : PHASES) {
             DashboardManHoursPhasesInner p = new DashboardManHoursPhasesInner(DashboardManHoursPhasesInner.PhaseEnum.fromValue(phase), estimated.getOrDefault(phase, BigDecimal.ZERO));
             p.setActualHours(actual.getOrDefault(phase, BigDecimal.ZERO));
+            if (locked.isPresent()) {
+                p.setEarnedHours(earnedByPhase.getOrDefault(phase, BigDecimal.ZERO).setScale(1, RoundingMode.HALF_UP));
+            }
+            if (m.getPlanHours() != null && estimate.hours().signum() > 0) { // BPA-148 (ASSUMPTION): the plan is per activity, so each phase takes its share by estimate
+                p.setPlanHours(m.getPlanHours().multiply(estimated.getOrDefault(phase, BigDecimal.ZERO)).divide(estimate.hours(), 1, RoundingMode.HALF_UP));
+            }
+            int[] c = byStatus.getOrDefault(phase, new int[4]);
+            p.setWorkpacks(new com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInnerWorkpacks(c[0], c[1], c[2], c[3]));
             phases.add(p);
         }
         m.setPhases(phases);
+        m.setWeekly(weekly(projects, r.to()));
         return m;
+    }
+
+    /** BPA-148: the nine weeks (Friday to Thursday) ending with the week of the range end; earned in a Locked week = the stored earned hours at it minus those at the week before. */
+    private List<com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner> weekly(List<String> projects, LocalDate to) {
+        LocalDate end = to.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.THURSDAY));
+        LocalDate first = end.minusWeeks(8);
+        java.util.Set<LocalDate> locked = repository.lockedWeeks(first, end);
+        List<com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner> out = new ArrayList<>();
+        for (LocalDate week = first; !week.isAfter(end); week = week.plusWeeks(1)) {
+            var row = new com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner(week, locked.contains(week), repository.actual(projects, week.minusDays(6), week));
+            if (locked.contains(week)) {
+                BigDecimal now = repository.earned(projects, week);
+                BigDecimal before = repository.earned(projects, week.minusWeeks(1));
+                if (now != null) {
+                    row.setEarnedHours(now.subtract(before == null ? BigDecimal.ZERO : before));
+                }
+            }
+            out.add(row);
+        }
+        return out;
     }
 
     // --- work-pack-hours -----------------------------------------------------------------------------------------------------------
