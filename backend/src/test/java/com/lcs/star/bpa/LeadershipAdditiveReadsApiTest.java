@@ -325,6 +325,28 @@ class LeadershipAdditiveReadsApiTest {
     }
 
     @Test
+    void BPA148_aTimeSheetRowNamesItsProjectAndAReturnedOneWhoReturnedItAndWhy() {
+        f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
+        f.phase("WP-910006", "Cutting", 100);
+        f.line("WP-910006", "E1201", "2026-11-12", "Cutting", 8, "Returned", null);
+        f.line("WP-910006", "E1202", "2026-11-13", "Cutting", 8, "Approved", null);
+        jdbc.update("INSERT INTO bpa.hours_decision (hours_submission_id, step, decision, reason, task_key, decided_by, decided_at, created_by, updated_by) "
+                + "SELECT hs.id, 'Timekeeper', 'Returned', 'Hours above daily limit', 987001, 'timekeeper', now(), 'test', 'test' FROM bpa.hours_submission hs JOIN bpa.workpack w ON w.id = hs.workpack_id "
+                + "WHERE w.workpack_number = 'WP-910006' AND hs.round_no = 2");
+
+        JsonNode rows = ok(BASE + "time-sheets" + RANGE).path("rows");
+
+        JsonNode returned = byKey(rows, "workDate", "2026-11-12");
+        assertThat(returned.path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(returned.path("returnedBy").asText()).isEqualTo("Timekeeper");
+        assertThat(returned.path("returnReason").asText()).isEqualTo("Hours above daily limit");
+        JsonNode approved = byKey(rows, "workDate", "2026-11-13");
+        assertThat(approved.path("projectRef").asText()).isEqualTo("PRJ-139");
+        assertThat(approved.has("returnedBy")).isFalse();
+        assertThat(approved.has("returnReason")).isFalse();
+    }
+
+    @Test
     void BPA118_signalsCountRetractionsReopenedWeeksAndRowsNotRead() {
         f.workpack("WP-910006", "A-2201", "In Progress", "Assigned");
         f.period("2026-11-12", "Locked");

@@ -2616,3 +2616,85 @@ button.donut-row {
     grid-template-columns: 1fr;
   }
 }
+
+/* BPA-148: Leadership Time sheets as the prototype */
+.ts-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ts-tools__unit {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+}
+.ts-tools__unit .seg-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ts-tools__unit .seg-btn--on {
+  border-color: #289cc1;
+  background: #e6f4f9;
+}
+.ts-heat {
+  max-height: 24rem;
+  overflow: auto;
+}
+.ts-heat table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-size: 13px;
+}
+.ts-heat thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-weight: 500;
+  font-size: 12px;
+  text-align: center;
+  vertical-align: bottom;
+  padding: 4px;
+}
+.ts-heat thead th:first-child,
+.ts-heat tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.ts-heat thead th i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.ts-heat thead th small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ts-heat__cell {
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ts-heat__empty {
+  display: block;
+  text-align: center;
+  color: var(--text-muted);
+}
+.kpi-grid--six {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
-import { LeadershipTimeSheetHeat } from '@/features/dashboard/components/LeadershipTimeSheetHeat';
+import { LeadershipTimeSheets } from '@/features/dashboard/components/LeadershipTimeSheets';
 import { isLeadership } from '@/features/navigation/navigation';
 import { TimeSheetsSection } from '@/features/dashboard/components/TimeSheetsSection';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
@@ -66,8 +66,11 @@ export function TimesheetsPage({ api }: { api: Api }) {
         }
         icon="clock"
       />
-      {leadership ? <LeadershipTimeSheetHeat /> : null}
-      <TimeSheetsSection bookHours={supervisor ? { tasks, onOpen: setOpen } : undefined} />
+      {leadership ? (
+        <LeadershipTimeSheets />
+      ) : (
+        <TimeSheetsSection bookHours={supervisor ? { tasks, onOpen: setOpen } : undefined} />
+      )}
     </>
   );
 }

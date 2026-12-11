@@ -33,6 +33,11 @@ public class DashboardTimeSheetService {
                 }
                 DashboardTimeSheetsRowsInner row = new DashboardTimeSheetsRowsInner(s.id(), s.workpackNumber(), s.workDate(), s.hours(), DashboardTimeSheetsRowsInner.StatusEnum.fromValue(status),
                         DashboardTimeSheetsRowsInner.PhaseEnum.fromValue(s.phase()));
+                row.setProjectRef(s.projectRef());
+                if ("Returned".equals(status) && s.returnedBy() != null) {
+                    row.setReturnedBy(DashboardTimeSheetsRowsInner.ReturnedByEnum.fromValue(s.returnedBy()));
+                    row.setReturnReason(s.returnReason());
+                }
                 if (s.yardSupervisor() != null) {
                     row.setYardSupervisor(s.yardSupervisor());
                 }

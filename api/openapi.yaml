@@ -5145,6 +5145,16 @@ components:
               waitingHours:
                 type: number
                 description: BPA-118 (ASSUMPTION). Server now minus the entry into the stage (the submission, or the previous step's decision), for a row With Timekeeper, With Production Supervisor or With PPC Team. Absent otherwise.
+              projectRef:
+                type: string
+                description: BPA-148 (additive). The project of the line's Work Pack
+              returnedBy:
+                type: string
+                enum: [Timekeeper, ProductionSupervisor, Ppc]
+                description: BPA-148 (additive; ASSUMPTION). On a Returned row, the step of the latest Returned decision on its submission. Absent otherwise.
+              returnReason:
+                type: string
+                description: BPA-148 (additive; ASSUMPTION). The reason of that decision. Absent otherwise.
               returnedTimes:
                 type: integer
                 description: BPA-118 (ASSUMPTION). On a Returned row, the number of Returned submissions of its Work Pack. Absent otherwise.
