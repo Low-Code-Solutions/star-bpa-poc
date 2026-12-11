@@ -202,11 +202,14 @@ export function TaskList({
       };
     }),
     ...[...files.entries]
-      .sort((a, b) => b.workpackNumber.localeCompare(a.workpackNumber))
+      .sort((a, b) => b.plannedStartDate.localeCompare(a.plannedStartDate) || b.workpackNumber.localeCompare(a.workpackNumber)) // BPA-148 (Ahsan, 12 Dec 2026): the latest planned start first (a Work Pack scheduled just now), not by number: the 76 demo Work Packs have higher numbers and buried a live one on the last page
       .map((f) => ({
         key: `file-${f.workpackNumber}`,
         cells: [
-          'Submit Worker assignment',
+          <span key="n">
+            Submit Worker assignment
+            <small className="list-table__hint">{`Upload the Worker assignment file for ${f.workpackNumber}; planned start ${showDate(f.plannedStartDate)}`}</small>
+          </span>,
           f.workpackNumber,
           showDate(f.plannedStartDate),
           f.overdue ? (

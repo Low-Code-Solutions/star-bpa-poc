@@ -231,15 +231,39 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
           .map((c) => c.textContent),
       ),
     ).toEqual([
-      // changed 8 Dec 2026 (newest first): the later Work Pack number comes first
-      ['Submit Worker assignment', 'WP-000003', '25-Nov-2026', 'Waiting for file'],
-      ['Submit Worker assignment', 'WP-000002', '10-Nov-2026', 'Overdue'], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
+      // changed 12 Dec 2026: the latest planned start first
+      [
+        'Submit Worker assignmentUpload the Worker assignment file for WP-000003; planned start 25-Nov-2026',
+        'WP-000003',
+        '25-Nov-2026',
+        'Waiting for file',
+      ], // BPA-148: the cell also says what to do
+      [
+        'Submit Worker assignmentUpload the Worker assignment file for WP-000002; planned start 10-Nov-2026',
+        'WP-000002',
+        '10-Nov-2026',
+        'Overdue',
+      ], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
     ]);
     expect(within(rows[1]).getByText('Overdue')).toHaveClass('list-table__warn');
     const action = within(rows[1]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
     expect(action).toHaveAttribute('title', 'Submit Worker assignment');
     expect(action).toHaveClass('row-action--icon');
     expect(action.querySelector('svg')).not.toBeNull();
+  });
+
+  it('BPA148_theBellTellsTheProductionTeamWhatIsPending', async () => {
+    open('production-team', '/tasks');
+    const user = userEvent.setup();
+    await within(await screen.findByRole('table', { name: 'My tasks' })).findByText('WP-000002');
+    await user.click(await screen.findByRole('button', { name: 'Notifications' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Notifications' }));
+    expect(
+      await dialog.findByText(
+        'To do: Submit Worker assignment · WP-000003. Upload the Worker assignment file; planned start 25-Nov-2026',
+      ),
+    ).toBeInTheDocument();
+    expect(dialog.getByText(/To do: Submit Worker assignment · WP-000002.*overdue since 10-Nov-2026/)).toBeInTheDocument();
   });
 
   it('BPA146_theOneTablePagesTenRowsAtATime', async () => {

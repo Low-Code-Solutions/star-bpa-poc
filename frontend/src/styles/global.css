@@ -3033,3 +3033,11 @@ input[readonly]:focus-visible {
   color: #b42318;
   font-weight: 700;
 }
+
+/* BPA-148: the one-line "what to do" under a task name in My tasks. */
+.list-table__hint {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--steel-ink);
+}
