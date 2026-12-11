@@ -51,7 +51,7 @@ export function ApproveHours({ api, taskKey, onDone, title }: TaskScreenProps & 
     >
       <label className="field field--number">
         Workpack number
-        <input value={workpackNumber} readOnly />
+        <input value={workpackNumber} readOnly tabIndex={-1} aria-readonly="true" />
       </label>
       {submission.data && <p>{`Round ${submission.data.roundNo}, sent by ${submission.data.submittedBy}`}</p>}
       <SubmissionLines lines={submission.data?.lines ?? []} />

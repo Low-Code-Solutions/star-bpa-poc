@@ -125,7 +125,7 @@ export function BookHours({ api, taskKey, onDone, onClose }: TaskScreenProps) {
       {decisionNotice !== '' && <p className="notice">{decisionNotice}</p>}
       <label className="field field--number">
         Workpack number
-        <input value={workpackNumber} readOnly />
+        <input value={workpackNumber} readOnly tabIndex={-1} aria-readonly="true" />
       </label>
       {isError ? <ErrorState onRetry={refetch} /> : null}
       {isPending ? <LoadingState /> : null}

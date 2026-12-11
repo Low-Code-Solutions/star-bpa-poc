@@ -107,7 +107,7 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
             <h3 className="block__title">Work Pack</h3>
             <label className="field field--number">
               Workpack number
-              <input value={workpackNumber} readOnly />
+              <input value={workpackNumber} readOnly tabIndex={-1} aria-readonly="true" />
             </label>
             <dl>
               <dt>Activity</dt>

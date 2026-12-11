@@ -2968,3 +2968,18 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* BPA-148 (Ahsan, 11 Dec 2026): a read-only number (the system-generated Work Pack number) is a plain value, not an input: no caret, no focus ring, no pointer. */
+input[readonly] {
+  cursor: default;
+  caret-color: transparent;
+  user-select: text;
+  background: var(--plate);
+  border-style: dashed;
+}
+
+input[readonly]:focus,
+input[readonly]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
