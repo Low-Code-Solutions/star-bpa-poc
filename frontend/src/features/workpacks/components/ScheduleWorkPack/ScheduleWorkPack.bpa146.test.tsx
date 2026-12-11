@@ -60,7 +60,7 @@ async function open(returned: string[] = []) {
   const onClose = vi.fn();
   const user = userEvent.setup();
   render(<ScheduleWorkPack api={apiClient()} taskKey={TASK} onDone={onDone} onClose={onClose} />);
-  await screen.findByDisplayValue('WP-000457');
+  await screen.findAllByText('WP-000457');
   await screen.findByText('03-Nov-2026'); // the Look-Ahead dates have loaded
   return { user, onDone, onClose, bodies };
 }
@@ -88,10 +88,11 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
 
   it('BPA146_theBlocksHaveThePrototypeTitles', async () => {
     await open();
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Work Pack',
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim())).toEqual([
       'Look-Ahead plan · read only',
       'Schedule',
+      'Work Pack',
+      'Project and activity · read only from D365 F&O',
     ]);
   });
 
@@ -102,7 +103,7 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
       within(aside)
         .getAllByRole('listitem')
         .map((li) => li.querySelector('strong')?.textContent),
-    ).toEqual(['Work Pack released', 'Dates valid', 'Date to complete']);
+    ).toEqual(['Work Pack released', 'Lead time', 'Dates valid', 'Date to complete']); // BPA-148: Lead time added as the prototype;
     expect(state('Work Pack released')).toBe('pass');
     expect(state('Dates valid')).toBe('fail');
     expect(state('Date to complete')).toBe('fail');

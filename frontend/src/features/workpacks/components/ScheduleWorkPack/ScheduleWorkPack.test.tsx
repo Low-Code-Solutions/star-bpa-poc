@@ -73,7 +73,7 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   render(<ScheduleWorkPack api={apiClient()} taskKey={TASK} onDone={onDone} />);
   // The task has loaded once its Workpack number is shown (prefilled from the task).
-  await screen.findByDisplayValue('WP-000457');
+  await screen.findAllByText('WP-000457');
   return { ...backend, user, onDone };
 }
 
