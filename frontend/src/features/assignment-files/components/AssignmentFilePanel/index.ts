@@ -1,1 +1,1 @@
-export { AssignmentFilePanel } from './AssignmentFilePanel';
+export { AssignmentFilePanel, assignmentChecks, handOffOf } from './AssignmentFilePanel';

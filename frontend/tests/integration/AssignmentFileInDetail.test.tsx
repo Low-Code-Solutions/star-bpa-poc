@@ -80,6 +80,8 @@ function open(
         const row = rows.find((r) => r.workpackNumber === m[1]);
         return row ? json(200, detailOf(row)) : json(404, {});
       }
+      if (/\/release-context$/.test(p))
+        return json(200, { workpackNumber: 'WP-000002', drawingRef: 'DWG-121', revisions: [], reservations: [] });
       if (/\/history$/.test(p)) return json(200, { items: [], total: 0 });
       if (/\/open-tasks$/.test(p)) return json(200, []);
       if (p === '/api/v1/assignment-files' && input.method === 'POST') return json(201, uploaded);
@@ -274,12 +276,30 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(screen.getByText('1–10 of 12')).toBeInTheDocument();
   });
 
-  it('BPA146_anEntryOpensTheWorkPackOnTheAssignmentFileTab', async () => {
+  it('BPA148_anEntryOpensTheSubmitWorkerAssignmentPage', async () => {
+    // changed 13 Dec 2026 (Ahsan): the entry opens its own page, as the prototype draws it (it opened the Assignment file tab of the Work Pack before)
     const { user } = open('production-team', '/tasks');
     await user.click(await screen.findByRole('button', { name: 'Submit Worker assignment WP-000002' }));
-    await waitFor(() => expect(window.location.pathname).toBe('/workpacks/WP-000002'));
-    expect(await screen.findByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Assignment file', { selector: 'input' })).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/tasks/assignment/WP-000002'));
+    expect(await screen.findByRole('heading', { name: 'Submit Worker assignment' })).toBeInTheDocument();
+    expect(screen.getByText('Drop the Excel assignment file here')).toBeInTheDocument();
+    expect(screen.getByText('No file yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit valid rows' })).toBeDisabled();
+  });
+
+  it('BPA148_submitValidRowsUploadsTheChosenFileAndShowsTheResult', async () => {
+    const { user } = open('production-team', '/tasks/assignment/WP-000002');
+    const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await user.upload(await screen.findByLabelText('Assignment file', { selector: 'input' }), file);
+    await user.click(await screen.findByRole('button', { name: 'Submit valid rows' }));
+    expect(await screen.findByText('2 rows valid')).toBeInTheDocument();
+  });
+
+  it('BPA148_onlyTheProductionTeamOpensTheSubmitPage', async () => {
+    open('supervisor', '/tasks/assignment/WP-000002');
+    expect(await screen.findByText(/don't have access/i)).toBeInTheDocument();
   });
 
   it('BPA146_noTasksAndNoWorkPackWaitingForAFileSaysSoInOneLine', async () => {

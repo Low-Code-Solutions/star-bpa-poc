@@ -226,7 +226,7 @@ export function TaskList({
             className="row-action row-action--icon"
             aria-label={`Submit Worker assignment ${f.workpackNumber}`}
             title="Submit Worker assignment"
-            onClick={() => navigate(`/workpacks/${f.workpackNumber}`, { state: { tab: 'Assignment file' } })}
+            onClick={() => navigate(`/tasks/assignment/${f.workpackNumber}`)}
           >
             <Icon name="upload" size={18} strokeWidth={1.8} />
           </button>

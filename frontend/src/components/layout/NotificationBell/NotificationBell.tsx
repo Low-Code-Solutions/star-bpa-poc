@@ -136,11 +136,7 @@ function Bell({ api }: { api: Api }) {
               <ul className="bell__list">
                 {pending.map((f) => (
                   <li key={`file-${f.workpackNumber}`}>
-                    <button
-                      type="button"
-                      className="bell__item"
-                      onClick={() => go(`/workpacks/${f.workpackNumber}`, { tab: 'Assignment file' })}
-                    >
+                    <button type="button" className="bell__item" onClick={() => go(`/tasks/assignment/${f.workpackNumber}`)}>
                       <span className="bell__text">{`To do: Submit Worker assignment · ${f.workpackNumber}. Upload the Worker assignment file; ${f.overdue ? 'overdue since' : 'planned start'} ${showDate(f.plannedStartDate)}`}</span>
                     </button>
                   </li>
