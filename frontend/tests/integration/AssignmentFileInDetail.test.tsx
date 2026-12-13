@@ -254,6 +254,11 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(action.querySelector('svg')).not.toBeNull();
   });
 
+  it('BPA148_theMyTasksMenuItemCountsTheWorkPacksWaitingForAFile', async () => {
+    open('production-team', '/workpacks');
+    expect(await screen.findByLabelText('2 open')).toBeInTheDocument();
+  });
+
   it('BPA148_theBellTellsTheProductionTeamWhatIsPending', async () => {
     open('production-team', '/tasks');
     const user = userEvent.setup();
