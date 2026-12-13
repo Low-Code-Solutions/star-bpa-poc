@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/common/Icon';
+import type { CheckItem } from '@/features/workpacks/components/ChecksAside';
 import { useWorkPack } from '@/features/workpacks/hooks/useWorkPack';
 import type { Api } from '@/services/apiClient';
 import type { DigitalTimesheetLine, TimesheetLines } from '@/types/api';
@@ -48,11 +49,23 @@ export function DayHoursView({
   workpackNumber,
   board,
   onBlockers,
+  date: controlledDate,
+  lineDetails,
+  actions,
+  onChecks,
 }: {
   api: Api;
   workpackNumber: string;
   board: TimesheetLines[];
   onBlockers: (messages: string[]) => void;
+  /** BPA-148 (Ahsan, 14 Dec 2026): when the screen owns the work date (its "Line details" block), the day view has no date select and no "Save hours" button of its own. */
+  date?: string;
+  /** the remark and the reported completion % of "Line details", sent with every line this save adds or changes */
+  lineDetails?: { remarks: string; completion: string };
+  /** the screen's "Save draft" and "Delete Draft lines" buttons call these */
+  actions?: MutableRefObject<{ save: () => Promise<void>; deleteDrafts: () => Promise<void> } | null>;
+  /** the Checks of the day (Daily limit, Phase budget, Work date, Hour format), for the screen's aside */
+  onChecks?: (checks: CheckItem[]) => void;
 }) {
   const queryClient = useQueryClient();
   const workPack = useWorkPack(api, workpackNumber);
@@ -61,7 +74,8 @@ export function DayHoursView({
 
   const days = board.length > 0 ? daysFrom(board[0].openWeekStart, board[0].today) : [];
   const [chosen, setChosen] = useState('');
-  const date = chosen !== '' && days.includes(chosen) ? chosen : (board[0]?.today ?? '');
+  const controlled = controlledDate !== undefined;
+  const date = controlled ? controlledDate : chosen !== '' && days.includes(chosen) ? chosen : (board[0]?.today ?? '');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [rowMessages, setRowMessages] = useState<Record<string, string>>({});
   const [working, setWorking] = useState(false);
@@ -164,14 +178,21 @@ export function DayHoursView({
   };
 
   async function run(action: SaveAction): Promise<SaveResult> {
+    const extra = {
+      ...(lineDetails && lineDetails.remarks.trim() !== '' ? { remarks: lineDetails.remarks } : {}),
+      ...(lineDetails && lineDetails.completion.trim() !== '' ? { reportedCompletionPct: Number(lineDetails.completion) } : {}),
+    };
     if (action.kind === 'add') {
       return addLine(api, action.timesheetId, {
         workDate: action.date,
         phase: action.phase as Parameters<typeof addLine>[2]['phase'],
         hours: action.hours,
+        ...extra,
       });
     }
-    return action.kind === 'change' ? changeLine(api, action.lineId, { hours: action.hours }) : deleteLine(api, action.lineId);
+    return action.kind === 'change'
+      ? changeLine(api, action.lineId, { hours: action.hours, ...extra })
+      : deleteLine(api, action.lineId);
   }
 
   async function save() {
@@ -225,6 +246,72 @@ export function DayHoursView({
     setWorking(false);
   }
 
+  /** "Delete Draft lines": the Draft lines of the work date, all Workers; a booked line of another status stays (the backend refuses it anyway). */
+  async function deleteDrafts() {
+    setWorking(true);
+    const messages: Record<string, string> = {};
+    for (const t of sheets) {
+      for (const ph of t.phases) {
+        const line = lineOf(t, ph, date);
+        if (line && line.status === 'Draft') {
+          const result = await deleteLine(api, line.id);
+          if (!result.ok) {
+            messages[t.timesheetId] = result.detail ?? `The line could not be deleted (${result.status})`;
+          }
+        }
+      }
+    }
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k.split('|')[0] !== date)));
+    setRowMessages((m) => ({ ...m, ...messages }));
+    await Promise.all(board.map((t) => queryClient.invalidateQueries({ queryKey: ['timesheet-lines', t.timesheetId] })));
+    setWorking(false);
+  }
+  if (actions) {
+    actions.current = { save, deleteDrafts };
+  }
+  useEffect(
+    () => () => {
+      if (actions) {
+        actions.current = null;
+      }
+    },
+    [actions],
+  );
+
+  const firstBad = sheets.flatMap((t) => t.phases.map((ph) => boxMessage(textOf(t, ph, date)))).find((m) => m !== null);
+  const overNames = sheets.filter((t) => isOver(totalOf(t, date))).map(nameOf);
+  const today = board[0]?.today ?? '';
+  const weekStart = board[0]?.openWeekStart ?? '';
+  const dateOk = date !== '' && date <= today && date >= weekStart;
+  const checks: CheckItem[] = [
+    {
+      label: 'Daily limit',
+      state: overNames.length === 0 ? 'pass' : 'fail',
+      detail:
+        overNames.length === 0 ? `No Worker over ${DAILY_HOURS_LIMIT} h` : `${overNames.join(', ')} over ${DAILY_HOURS_LIMIT} h`,
+    },
+    {
+      label: 'Phase budget',
+      state: left === null ? 'pass' : left >= 0 ? 'pass' : 'fail',
+      detail:
+        left === null || !firstPhase
+          ? 'Read from the Work Pack'
+          : left >= 0
+            ? `${showHours(left)} left in ${firstPhase}`
+            : `Over the budget of ${firstPhase} by ${showHours(-left)}`,
+    },
+    {
+      label: 'Work date',
+      state: dateOk ? 'pass' : 'fail',
+      detail: dateOk ? `${showDate(date)} · open week, not in the future` : 'Pick a day of the open week, not in the future',
+    },
+    { label: 'Hour format', state: firstBad ? 'fail' : 'pass', detail: firstBad ?? 'Above 0, at most 2 decimals' },
+  ];
+  const checksKey = JSON.stringify(checks);
+  useEffect(() => {
+    onChecks?.(JSON.parse(checksKey) as CheckItem[]);
+  }, [checksKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section aria-label="Hours by Worker and phase" className="day-hours">
       <h2 className="day-hours__title">
@@ -235,25 +322,29 @@ export function DayHoursView({
       </h2>
       <p className="day-hours__note">Enter hours per phase, or use + and − in steps of 0.5 h.</p>
       <div className="day-hours__bar">
-        <label className="day-hours__date">
-          Work date
-          <select value={date} onChange={(e) => setChosen(e.target.value)}>
-            {days.map((d) => (
-              <option key={d} value={d}>
-                {showDate(d)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {controlled ? null : (
+          <label className="day-hours__date">
+            Work date
+            <select value={date} onChange={(e) => setChosen(e.target.value)}>
+              {days.map((d) => (
+                <option key={d} value={d}>
+                  {showDate(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button type="button" className="day-hours__pill" onClick={fill}>
           Fill 8 h for everyone
         </button>
         <button type="button" className="day-hours__pill" onClick={clear}>
           Clear all
         </button>
-        <button type="button" className="day-hours__save" disabled={working} onClick={() => void save()}>
-          Save hours
-        </button>
+        {controlled ? null : (
+          <button type="button" className="day-hours__save" disabled={working} onClick={() => void save()}>
+            Save hours
+          </button>
+        )}
       </div>
       <div className="day-hours__tiles">
         <div role="group" aria-label="Total hours" className="day-hours__stat">

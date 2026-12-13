@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
-import { Field } from '@/components/common/Field';
+import { Icon } from '@/components/common/Icon';
 import type { Api } from '@/services/apiClient';
 import type { TimesheetFileResult } from '@/types/api';
 import { saveBlob } from '@/utils/download';
@@ -24,11 +24,20 @@ function refusal(status: number, detail?: string): string {
  * be downloaded as CSV. The only field check is the contract's 400 text, "File is required"; every other text comes from the backend. Who may upload is the
  * backend's rule (403, C-E2-5); the section is part of the screen the Supervisor already opens.
  */
-export function TimesheetFileUpload({ api, onSaved }: { api: Api; onSaved: () => void }) {
+export function TimesheetFileUpload({
+  api,
+  onSaved,
+  onResult,
+}: {
+  api: Api;
+  onSaved: () => void;
+  onResult?: (result: TimesheetFileResult | null) => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<TimesheetFileResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
 
   async function upload() {
     if (!file) {
@@ -41,6 +50,7 @@ export function TimesheetFileUpload({ api, onSaved }: { api: Api; onSaved: () =>
       const uploaded = await uploadTimesheetFile(api, file);
       if (uploaded.ok) {
         setResult(uploaded.result);
+        onResult?.(uploaded.result);
         if (uploaded.result.rows.some((row) => row.outcome === 'Saved')) {
           onSaved();
         }
@@ -80,18 +90,26 @@ export function TimesheetFileUpload({ api, onSaved }: { api: Api; onSaved: () =>
   }
 
   return (
-    <section aria-label="Time sheet upload" className="assignment-file">
-      <h3>Upload time sheet</h3>
-      <div className="assignment-file__actions">
-        <Button onClick={() => void downloadTemplate()}>Download template</Button>
-      </div>
-      <Field label="Time sheet file">
-        <input type="file" accept=".xlsx,.csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      </Field>
-      <div className="assignment-file__actions">
+    <section aria-label="Time sheet upload" className="block">
+      <h3 className="block__title">
+        <Icon name="upload" size={18} /> Upload instead
+      </h3>
+      <div className="dropzone">
+        <p className="dropzone__text">{file ? file.name : 'Excel or CSV with Badge No., phase and hours'}</p>
+        <input
+          ref={picker}
+          type="file"
+          accept=".xlsx,.csv"
+          aria-label="Time sheet file"
+          className="visually-hidden"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+        <Button onClick={() => picker.current?.click()}>Choose file</Button>
         <Button className="button--primary" disabled={busy} onClick={() => void upload()}>
           Upload time sheet
         </Button>
+        <small className="dropzone__link">Same checks as manual entry · .xlsx or .csv · max 5 MB</small>
+        <Button onClick={() => void downloadTemplate()}>Download template</Button>
       </div>
       {problem && (
         <p role="alert" className="notice notice--error">

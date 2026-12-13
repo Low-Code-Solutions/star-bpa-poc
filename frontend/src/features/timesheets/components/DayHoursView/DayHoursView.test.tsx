@@ -224,7 +224,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.type(box('M. Ali', 'Cutting'), '8');
     await user.type(box('K. Perera', 'Cutting'), '8');
 
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     const perera = await row('K. Perera');
     expect(await within(perera).findByRole('alert')).toHaveTextContent('Worker E1100 is on leave on 18-Nov-2026');
@@ -247,7 +247,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.type(box('M. Ali', 'Cutting'), '8');
     await user.type(box('K. Perera', 'Cutting'), '8');
 
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await within(await row('K. Perera')).findByRole('alert')).toHaveTextContent('is on leave');
     expect(screen.getByRole('region', { name: 'Hours by Worker and phase' })).toBeInTheDocument();
@@ -285,7 +285,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.type(box('M. Ali', 'Cutting'), '8');
     await user.type(box('T. Silva', 'Welding'), '8');
 
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     const silva = await row('T. Silva');
     expect(await within(silva).findByRole('alert')).toHaveTextContent('Worker E1099 would exceed 16 hours on 18-Nov-2026');
@@ -304,7 +304,7 @@ describe('BookHours day view (BPA-135)', () => {
     await user.clear(box('T. Silva', 'Welding')); // cleared: DELETE
     await user.type(box('K. Perera', 'Welding'), '2.5'); // new: POST
 
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(of('POST')).toHaveLength(1));
     expect(of('PUT').map((c) => c.body)).toEqual([{ hours: 4 }]);
@@ -315,14 +315,14 @@ describe('BookHours day view (BPA-135)', () => {
   it('BPA135_anUnchangedBoxMakesNoCallAndDecreasesGoBeforeIncreases', async () => {
     const { user, of } = await renderScreen({ lines: { E1021: [line(LINE_ALI, 'Cutting', 8)] } });
     await row('M. Ali');
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(of('PUT')).toHaveLength(0); // nothing changed, nothing saved
     expect(of('POST')).toHaveLength(0);
 
     await user.clear(box('M. Ali', 'Cutting'));
     await user.type(box('M. Ali', 'Cutting'), '4'); // a decrease
     await user.type(box('T. Silva', 'Cutting'), '12'); // an increase
-    await user.click(screen.getByRole('button', { name: 'Save hours' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() => expect(of('POST')).toHaveLength(1));
     const order = of('PUT')
@@ -362,7 +362,7 @@ describe('BookHours day view (BPA-135)', () => {
   it('BPA135_theWorkDateIsOneDayOfTheOpenWeekUpToToday', async () => {
     const { user } = await renderScreen({ lines: { E1021: [line(LINE_ALI, 'Cutting', 8, 'Draft', '2026-11-17')] } });
     await row('M. Ali');
-    const select = screen.getByRole('combobox', { name: 'Work date' });
+    const select = screen.getByRole('combobox', { name: 'Work date (open week)' });
 
     expect(
       within(select)
@@ -399,5 +399,56 @@ describe('BookHours day view (BPA-135)', () => {
 
     expect(screen.getByRole('table', { name: 'Hours by Worker, phase and day' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /E1021 Cutting 17-Nov-2026/ })).toBeInTheDocument();
+  });
+
+  // BPA-148 (Ahsan, 14 Dec 2026): Book daily hours drawn as the prototype: Line details, the Checks on the side, "Save draft", "Delete Draft lines".
+  it('BPA148_lineDetailsAreABlockWithARemarkCounter', async () => {
+    const { user } = await renderScreen();
+    await row('M. Ali');
+    const block = within(screen.getByRole('region', { name: 'Line details' }));
+    expect(block.getByLabelText(/^Work date/)).toBeInTheDocument();
+    expect(block.getByText('0 / 250')).toBeInTheDocument();
+    await user.type(block.getByLabelText(/^Remark \(optional/), 'Crane delay');
+    expect(block.getByText('11 / 250')).toBeInTheDocument();
+    expect(block.getByText('For information. PPC approves the %')).toBeInTheDocument();
+  });
+
+  it('BPA148_theChecksAreDailyLimitPhaseBudgetWorkDateHourFormatAndRemark', async () => {
+    await renderScreen();
+    await row('M. Ali');
+    const aside = screen.getByRole('complementary', { name: 'Checks' });
+    expect(
+      within(aside)
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('strong')?.textContent),
+    ).toEqual(['Daily limit', 'Phase budget', 'Work date', 'Hour format', 'Remark']);
+  });
+
+  it('BPA148_saveDraftSendsTheRemarkAndTheCompletionWithTheLine', async () => {
+    const { user, of } = await renderScreen();
+    await row('M. Ali');
+    await user.type(screen.getByLabelText(/^Remark \(optional/), 'Crane delay');
+    await user.type(screen.getByLabelText(/^Reported completion/), '40');
+    await user.type(box('K. Perera', 'Welding'), '2.5');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(of('POST')).toHaveLength(1));
+    expect(of('POST')[0].body).toEqual({
+      workDate: '2026-11-18',
+      phase: 'Welding',
+      hours: 2.5,
+      remarks: 'Crane delay',
+      reportedCompletionPct: 40,
+    });
+  });
+
+  it('BPA148_deleteDraftLinesAsksAndThenDeletesTheDraftLinesOfTheDay', async () => {
+    const { user, of } = await renderScreen({
+      lines: { E1021: [line(LINE_ALI, 'Cutting', 8)], E1099: [line(LINE_SILVA, 'Welding', 6, 'Submitted')] },
+    });
+    await row('M. Ali');
+    await user.click(screen.getByRole('button', { name: 'Delete Draft lines' }));
+    expect(screen.getByRole('group', { name: 'Confirm delete Draft lines' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    await waitFor(() => expect(of('DELETE').map((c) => c.path)).toEqual([`/api/v1/digital-timesheet-lines/${LINE_ALI}`]));
   });
 });
