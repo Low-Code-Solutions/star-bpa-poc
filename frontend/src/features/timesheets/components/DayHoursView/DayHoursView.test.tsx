@@ -198,7 +198,7 @@ describe('BookHours day view (BPA-135)', () => {
       expect(box(name, 'Welding')).toHaveValue('');
     }
     expect(tile('Total hours').getByText('24 h')).toBeInTheDocument();
-    expect(tile('Workers with hours').getByText('3')).toBeInTheDocument();
+    expect(tile('Workers with hours').getByText(/^3 of \d+$/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(box('T. Silva', 'Cutting')).toHaveValue('');
     expect(tile('Total hours').getByText('0 h')).toBeInTheDocument();

@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { Icon, type IconName } from '@/components/common/Icon';
 import type { Api } from '@/services/apiClient';
 import { useTrailTail } from '@/features/navigation/TrailContext';
+import { useTaskHeaderSetter } from '../../TaskHeaderContext';
 import { useCompleteTask } from '../../hooks/useCompleteTask';
 import { useTask } from '../../hooks/useTask';
 import type { Task } from '../../tasks.types';
@@ -61,6 +62,14 @@ export function TaskScreenShell({
   onCancel,
   children,
 }: Props) {
+  const setHeader = useTaskHeaderSetter();
+  const inPage = setHeader !== null && icon !== undefined; // the My tasks page draws the head (icon tile, title, line) above, and the sheet is flat
+  useEffect(() => {
+    if (inPage) {
+      setHeader({ title, subtitle, icon });
+      return () => setHeader(null);
+    }
+  }, [inPage, setHeader, title, subtitle, icon]);
   useTrailTail(title); // BPA-126: the open task's title is the last item of the breadcrumb
   const { data: task } = useTask(api, taskKey);
   const complete = useCompleteTask(api);
@@ -96,8 +105,8 @@ export function TaskScreenShell({
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={title} className="task-sheet">
-      {icon ? (
+    <form onSubmit={submit} noValidate aria-label={title} className={inPage ? 'task-sheet task-sheet--page' : 'task-sheet'}>
+      {inPage ? null : icon ? (
         <div className="task-head">
           <span className="page-header__tile" aria-hidden="true">
             <Icon name={icon} size={26} strokeWidth={1.8} stroke="var(--primary)" />

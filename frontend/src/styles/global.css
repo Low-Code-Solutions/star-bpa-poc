@@ -3100,3 +3100,87 @@ input[readonly]:focus-visible {
   color: #b42318;
   border-color: #fecdca;
 }
+
+/* BPA-148 (Ahsan, 14 Dec 2026): Book daily hours' crew table as the prototype: a header row (Worker, one column for each phase, Day total) and one line for each Worker at every width. */
+.day-hours__rows {
+  --phase-col: 128px;
+  overflow-x: auto;
+}
+
+.crew-head,
+.crew-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) repeat(var(--phases, 1), var(--phase-col)) 96px;
+  gap: 12px;
+  align-items: center;
+  min-width: max-content;
+}
+
+.crew-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--surface-muted);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.crew-head__phase {
+  text-align: center;
+}
+
+.crew-head__total {
+  text-align: right;
+}
+
+.crew-row__phase {
+  align-items: center;
+}
+
+.crew-row__status,
+.crew-row__message,
+.crew-row__alert {
+  grid-column: 1 / -1;
+}
+
+.day-hours__stat small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .crew-row {
+    grid-template-columns: minmax(190px, 1fr) repeat(var(--phases, 1), var(--phase-col)) 96px;
+  }
+
+  .crew-row__who,
+  .crew-row__total {
+    grid-column: auto;
+  }
+
+  .crew-row__phase-label {
+    display: none;
+  }
+}
+
+/* BPA-148: a task screen under the My tasks page head is flat, like the prototype's task pages (blocks straight on the page). */
+.task-sheet--page {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Line details: three fields side by side with their labels on one line, as the prototype. */
+.kv-grid--fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.kv-grid--fields .field {
+  min-width: 0;
+}
+
+.kv-grid--fields .field input,
+.kv-grid--fields .field select {
+  width: 100%;
+  box-sizing: border-box;
+}

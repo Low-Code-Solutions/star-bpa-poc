@@ -109,7 +109,9 @@ export function TimesheetFileUpload({
           Upload time sheet
         </Button>
         <small className="dropzone__link">Same checks as manual entry · .xlsx or .csv · max 5 MB</small>
-        <Button onClick={() => void downloadTemplate()}>Download template</Button>
+        <button type="button" className="dropzone__link" onClick={() => void downloadTemplate()}>
+          Download template
+        </button>
       </div>
       {problem && (
         <p role="alert" className="notice notice--error">

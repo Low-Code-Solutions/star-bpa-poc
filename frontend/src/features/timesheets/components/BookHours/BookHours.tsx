@@ -223,7 +223,7 @@ export function BookHours({ api, taskKey, onDone, onClose }: TaskScreenProps) {
               <h3 className="block__title">
                 <Icon name="calendar" size={18} /> Line details
               </h3>
-              <div className="kv-grid">
+              <div className="kv-grid kv-grid--fields">
                 <Field label="Work date (open week)">
                   <select value={workDate} onChange={(e) => setDate(e.target.value)}>
                     {days.map((d) => (

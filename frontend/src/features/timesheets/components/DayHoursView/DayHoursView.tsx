@@ -81,6 +81,8 @@ export function DayHoursView({
   const [working, setWorking] = useState(false);
 
   const sheets = board.filter((t) => t.submissionStatus !== 'Cancelled');
+  /** One column for each phase any Worker has, in the order they first appear (the prototype's column header, "E&I"). */
+  const columns = [...new Set(sheets.flatMap((t) => t.phases))];
   const nameOf = (t: TimesheetLines) => people.get(t.employeeRef)?.workerName ?? t.employeeRef;
 
   /** What a box holds: the typed text if there is one, else the hours of its booked line. */
@@ -320,7 +322,9 @@ export function DayHoursView({
         </span>
         Hours by Worker and phase
       </h2>
-      <p className="day-hours__note">Enter hours per phase, or use + and − in steps of 0.5 h.</p>
+      <p className="day-hours__note">
+        Enter hours per phase, or use + and − in steps of 0.5 h. Or upload the team's hours as Excel or CSV below.
+      </p>
       <div className="day-hours__bar">
         {controlled ? null : (
           <label className="day-hours__date">
@@ -350,10 +354,12 @@ export function DayHoursView({
         <div role="group" aria-label="Total hours" className="day-hours__stat">
           <span>Total hours</span>
           <strong>{showHours(dayTotal)}</strong>
+          <small>Across all phases</small>
         </div>
         <div role="group" aria-label="Workers with hours" className="day-hours__stat">
           <span>Workers with hours</span>
-          <strong>{withHours}</strong>
+          <strong>{`${withHours} of ${sheets.length}`}</strong>
+          <small>Crew on this Work Pack</small>
         </div>
         <div role="group" aria-label="Phase budget left" className="day-hours__stat">
           <span>Phase budget left</span>
@@ -361,7 +367,16 @@ export function DayHoursView({
           {left !== null && firstPhase ? <small>{`in ${firstPhase}`}</small> : null}
         </div>
       </div>
-      <div className="day-hours__rows">
+      <div className="day-hours__rows" style={{ ['--phases' as string]: Math.max(columns.length, 1) }}>
+        <div className="crew-head" aria-hidden="true">
+          <span>Worker</span>
+          {columns.map((ph) => (
+            <span key={ph} className="crew-head__phase">
+              {ph === 'Engineering' ? 'E&I' : ph}
+            </span>
+          ))}
+          <span className="crew-head__total">Day total</span>
+        </div>
         {board.map((t) => {
           const name = nameOf(t);
           const person = people.get(t.employeeRef);
@@ -382,7 +397,10 @@ export function DayHoursView({
                   <small>{[t.employeeRef, person?.designation ?? person?.role].filter(Boolean).join(' · ')}</small>
                 </span>
               </div>
-              {t.phases.map((ph) => {
+              {columns.map((ph) => {
+                if (!t.phases.includes(ph)) {
+                  return <div key={ph} className="crew-row__phase" />;
+                }
                 const lock = lockedOf(t, ph, date);
                 const text = textOf(t, ph, date);
                 const bad = boxMessage(text) !== null;
