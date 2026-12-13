@@ -34,4 +34,12 @@ public class PersonaSyncConfig {
     DemoProjectAssignment demoProjectAssignment(JdbcTemplate jdbc) {
         return new DemoProjectAssignment(jdbc);
     }
+
+    /**
+     * BPA-148: moves the dates of the demo seed on to today (whole weeks, see {@link DemoDateShift}), so BPA_CLOCK_TODAY need not be set. Business date from the injected clock; the persona sync does not depend on it.
+     */
+    @Bean
+    DemoDateShift demoDateShift(JdbcTemplate jdbc, org.springframework.transaction.PlatformTransactionManager transactions, java.time.Clock clock, java.time.ZoneId businessZone) {
+        return new DemoDateShift(jdbc, new org.springframework.transaction.support.TransactionTemplate(transactions), clock, businessZone);
+    }
 }
