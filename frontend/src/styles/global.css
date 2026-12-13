@@ -3072,3 +3072,13 @@ input[readonly]:focus-visible {
   color: var(--steel-ink);
   cursor: pointer;
 }
+
+/* BPA-148 (Ahsan, 14 Dec 2026): the Row validation table: an invalid row on a soft red tint, its result in red. */
+.row--invalid td {
+  background: #fef3f2;
+}
+
+.row__result--invalid {
+  color: #b42318;
+  font-weight: 600;
+}

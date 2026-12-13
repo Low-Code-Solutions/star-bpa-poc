@@ -302,6 +302,32 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(await screen.findByText('2 rows valid')).toBeInTheDocument();
   });
 
+  it('BPA148_rowValidationShowsValidAndInvalidRowsWithTheirMessage', async () => {
+    const { user } = open(
+      'production-team',
+      '/tasks/assignment/WP-000002',
+      result([{ outcome: 'Assigned' }, { outcome: 'Same Worker twice for this Work Pack' }]),
+    );
+    const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await user.upload(await screen.findByLabelText('Assignment file', { selector: 'input' }), file);
+    await user.click(await screen.findByRole('button', { name: 'Submit valid rows' }));
+    const section = within(await screen.findByRole('region', { name: 'Row validation' }));
+    expect(section.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Row',
+      'Badge No.',
+      'Name',
+      'Result',
+      'Message',
+    ]);
+    const rows = section.getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByText('Valid')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Invalid')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Same Worker twice for this Work Pack')).toBeInTheDocument();
+    expect(rows[1]).toHaveClass('row--invalid');
+  });
+
   it('BPA148_onlyTheProductionTeamOpensTheSubmitPage', async () => {
     open('supervisor', '/tasks/assignment/WP-000002');
     expect(await screen.findByText(/don't have access/i)).toBeInTheDocument();

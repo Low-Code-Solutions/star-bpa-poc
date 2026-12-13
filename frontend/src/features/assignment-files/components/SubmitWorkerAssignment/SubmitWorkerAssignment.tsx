@@ -263,41 +263,56 @@ export function SubmitWorkerAssignment({
                 {problem}
               </p>
             ) : null}
-            {result ? (
-              <div className="assignment-file__result">
-                {result.outcome ? (
-                  <p className="notice">{result.outcome}</p>
-                ) : (
-                  <table className="block-table" aria-label={`Result of ${result.fileName}`}>
-                    <thead>
-                      <tr>
-                        <th>Row</th>
-                        <th>Workpack number</th>
-                        <th>Badge No</th>
-                        <th>Worker name</th>
-                        <th>Outcome</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.rows.map((row, i) => (
-                        <tr key={`${row.rowNumber ?? 'x'}-${i}`}>
-                          <td>{row.rowNumber ?? ''}</td>
-                          <td>{row.workpackNumber ?? ''}</td>
-                          <td>{row.badgeNo ?? ''}</td>
-                          <td>{row.workerName ?? ''}</td>
-                          <td>{row.wpOutcome ? `${row.outcome ?? ''} (${row.wpOutcome})` : (row.outcome ?? '')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-                <div className="task-sheet__actions">
-                  <Button onClick={() => void refresh()}>Refresh result</Button>
-                  <Button onClick={() => void downloadResult()}>Download result (CSV)</Button>
-                </div>
-              </div>
-            ) : null}
           </section>
+          {result ? (
+            <section className="block" aria-label="Row validation">
+              <h3 className="block__title">
+                <Icon name="wp" size={18} /> Row validation
+              </h3>
+              {result.outcome ? (
+                <p className="notice">{result.outcome}</p>
+              ) : (
+                <table className="block-table" aria-label={`Result of ${result.fileName}`}>
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Badge No.</th>
+                      <th>Name</th>
+                      <th>Result</th>
+                      <th>Message</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.rows.map((row, i) => {
+                      const valid = row.outcome === 'Assigned';
+                      const pending = row.outcome === 'Pending';
+                      return (
+                        <tr key={`${row.rowNumber ?? 'x'}-${i}`} className={valid || pending ? undefined : 'row--invalid'}>
+                          <td>{row.rowNumber ?? ''}</td>
+                          <td>{row.badgeNo ?? ''}</td>
+                          <td>{row.workerName || '—'}</td>
+                          <td className={valid || pending ? undefined : 'row__result--invalid'}>
+                            {valid ? 'Valid' : pending ? 'Pending' : 'Invalid'}
+                          </td>
+                          <td>
+                            {valid || pending
+                              ? ''
+                              : row.wpOutcome
+                                ? `${row.outcome ?? ''} (${row.wpOutcome})`
+                                : (row.outcome ?? '')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              <div className="task-sheet__actions">
+                <Button onClick={() => void refresh()}>Refresh result</Button>
+                <Button onClick={() => void downloadResult()}>Download result (CSV)</Button>
+              </div>
+            </section>
+          ) : null}
           <div className="task-sheet__actions">
             <Button className="button--primary" disabled={busy || !file || result !== null} onClick={() => void submit()}>
               Submit valid rows
