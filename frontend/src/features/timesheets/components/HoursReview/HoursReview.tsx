@@ -38,6 +38,109 @@ export function useHoursReview(api: Api, workpackNumber: string, submission: Hou
   return { detail, lines, waiting, subtitle };
 }
 
+/** The read-only blocks every hours and progress screen shows (BPA-148): Work Pack, Project and activity, Drawing revisions, Materials and reservations. */
+export function WorkPackBlocks({ api, workpackNumber }: { api: Api; workpackNumber: string }) {
+  const workPack = useWorkPack(api, workpackNumber);
+  const detail = workPack.data && 'detail' in workPack.data ? workPack.data.detail : null;
+  const context = useReleaseContext(api, workpackNumber).data ?? null;
+  const activities = useActivities(api);
+  const summary = detail?.summary;
+  const activity = activities.find((x) => x.activityRef === summary?.activityRef);
+  const reservedOf = (materialRef: string) => context?.reservations.find((r) => r.materialRef === materialRef);
+  return (
+    <>
+      <section aria-label="Work Pack details" className="block">
+        <h3 className="block__title">
+          <Icon name="wp" size={18} /> Work Pack
+        </h3>
+        <div className="kv-grid">
+          {fact('Work Pack', workpackNumber)}
+          {fact('Status', summary?.status ?? '')}
+          {fact('Stage', summary ? stageOf(summary, !!detail?.overview.print) : '')}
+          {fact('Estimate', summary?.estimatedHours !== undefined ? `${summary.estimatedHours} h` : '')}
+          {fact('Department', summary?.departmentRef ?? '')}
+          {fact('Date to complete', shown(detail?.overview.completionDate))}
+        </div>
+      </section>
+      <section className="block">
+        <h3 className="block__title">
+          <Icon name="folder" size={18} /> Project and activity · read only from D365 F&amp;O
+        </h3>
+        <div className="kv-grid">
+          {fact('Project', `${summary?.projectRef ?? ''}${context?.projectName ? ` ${context.projectName}` : ''}`.trim())}
+          {fact('Job Code', activity?.jobCodeRef ?? '')}
+          {fact('WBS', activity?.wbsRef ?? '')}
+          {fact('Activity', activity ? `${activity.activityRef} ${activity.activityName}` : (summary?.activityRef ?? ''))}
+          {fact('FAC CRPO', activity?.facCrpo ?? '')}
+          {fact('FAC Type · Name', [activity?.facType, activity?.facName].filter(Boolean).join(' · '))}
+          {fact('Discipline', activity?.discipline ?? summary?.discipline ?? '')}
+          {fact('CBS', context?.cbsCode ?? '')}
+          {fact(
+            'Baseline',
+            activity?.baselineStart && activity.baselineEnd
+              ? `${showDate(activity.baselineStart)} – ${showDate(activity.baselineEnd)}`
+              : '',
+          )}
+          {fact('Budgeted units', activity?.budgetedUnits !== undefined ? String(activity.budgetedUnits) : '')}
+        </div>
+      </section>
+      <section className="block">
+        <h3 className="block__title">
+          <Icon name="folder" size={18} /> Drawing revisions · read only from D365 Document Control
+        </h3>
+        <table className="block-table" aria-label="Drawing revisions">
+          <thead>
+            <tr>
+              <th scope="col">Revision</th>
+              <th scope="col">Status</th>
+              <th scope="col">Registered</th>
+              <th scope="col">Counts for release</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(context?.revisions ?? []).map((r, i) => (
+              <tr key={r.revision}>
+                <td>{`${context?.drawingRef} Rev ${r.revision}${i === 0 ? ' (latest)' : ''}`}</td>
+                <td>{r.status}</td>
+                <td>{showDate(r.registeredAt)}</td>
+                <td>{r.countsForRelease ? 'Yes · approved' : 'No'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="block">
+        <h3 className="block__title">
+          <Icon name="cube" size={18} /> Materials and reservations · read only from D365 F&amp;O
+        </h3>
+        <table className="block-table" aria-label="Materials">
+          <thead>
+            <tr>
+              <th scope="col">Material</th>
+              <th scope="col">Phase</th>
+              <th scope="col">Reserved for drawing</th>
+              <th scope="col">Traceability No.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(detail?.overview.materials ?? []).map((m, i) => {
+              const reservation = reservedOf(m.materialRef);
+              return (
+                <tr key={`${m.materialRef}-${i}`}>
+                  <td>{m.materialRef}</td>
+                  <td>{phaseName(m.phase)}</td>
+                  <td>{context ? (reservation ? 'Yes' : 'No') : '–'}</td>
+                  <td>{reservation?.traceabilityNumber ?? '–'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}
+
 export function HoursReview({
   api,
   workpackNumber,
@@ -59,8 +162,6 @@ export function HoursReview({
   children?: ReactNode;
 }) {
   const { detail, lines, waiting } = review;
-  const context = useReleaseContext(api, workpackNumber).data ?? null;
-  const activities = useActivities(api);
   const people = new Map((detail?.workers ?? []).map((w) => [w.badgeNo, w]));
   const total = lines.reduce((sum, l) => sum + l.hours, 0);
   const perDay = new Map<string, number>();
@@ -80,9 +181,6 @@ export function HoursReview({
     },
     { label: 'Waiting time', state: 'pass', detail: `${waiting} h` },
   ];
-  const summary = detail?.summary;
-  const activity = activities.find((x) => x.activityRef === summary?.activityRef);
-  const reservedOf = (materialRef: string) => context?.reservations.find((r) => r.materialRef === materialRef);
 
   return (
     <div className="create-grid">
@@ -123,94 +221,7 @@ export function HoursReview({
           </table>
         </section>
         {amend}
-        <section aria-label="Work Pack details" className="block">
-          <h3 className="block__title">
-            <Icon name="wp" size={18} /> Work Pack
-          </h3>
-          <div className="kv-grid">
-            {fact('Work Pack', workpackNumber)}
-            {fact('Status', summary?.status ?? '')}
-            {fact('Stage', summary ? stageOf(summary, !!detail?.overview.print) : '')}
-            {fact('Estimate', summary?.estimatedHours !== undefined ? `${summary.estimatedHours} h` : '')}
-            {fact('Department', summary?.departmentRef ?? '')}
-            {fact('Date to complete', shown(detail?.overview.completionDate))}
-          </div>
-        </section>
-        <section className="block">
-          <h3 className="block__title">
-            <Icon name="folder" size={18} /> Project and activity · read only from D365 F&amp;O
-          </h3>
-          <div className="kv-grid">
-            {fact('Project', `${summary?.projectRef ?? ''}${context?.projectName ? ` ${context.projectName}` : ''}`.trim())}
-            {fact('Job Code', activity?.jobCodeRef ?? '')}
-            {fact('WBS', activity?.wbsRef ?? '')}
-            {fact('Activity', activity ? `${activity.activityRef} ${activity.activityName}` : (summary?.activityRef ?? ''))}
-            {fact('FAC CRPO', activity?.facCrpo ?? '')}
-            {fact('FAC Type · Name', [activity?.facType, activity?.facName].filter(Boolean).join(' · '))}
-            {fact('Discipline', activity?.discipline ?? summary?.discipline ?? '')}
-            {fact('CBS', context?.cbsCode ?? '')}
-            {fact(
-              'Baseline',
-              activity?.baselineStart && activity.baselineEnd
-                ? `${showDate(activity.baselineStart)} – ${showDate(activity.baselineEnd)}`
-                : '',
-            )}
-            {fact('Budgeted units', activity?.budgetedUnits !== undefined ? String(activity.budgetedUnits) : '')}
-          </div>
-        </section>
-        <section className="block">
-          <h3 className="block__title">
-            <Icon name="folder" size={18} /> Drawing revisions · read only from D365 Document Control
-          </h3>
-          <table className="block-table" aria-label="Drawing revisions">
-            <thead>
-              <tr>
-                <th scope="col">Revision</th>
-                <th scope="col">Status</th>
-                <th scope="col">Registered</th>
-                <th scope="col">Counts for release</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(context?.revisions ?? []).map((r, i) => (
-                <tr key={r.revision}>
-                  <td>{`${context?.drawingRef} Rev ${r.revision}${i === 0 ? ' (latest)' : ''}`}</td>
-                  <td>{r.status}</td>
-                  <td>{showDate(r.registeredAt)}</td>
-                  <td>{r.countsForRelease ? 'Yes · approved' : 'No'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <section className="block">
-          <h3 className="block__title">
-            <Icon name="cube" size={18} /> Materials and reservations · read only from D365 F&amp;O
-          </h3>
-          <table className="block-table" aria-label="Materials">
-            <thead>
-              <tr>
-                <th scope="col">Material</th>
-                <th scope="col">Phase</th>
-                <th scope="col">Reserved for drawing</th>
-                <th scope="col">Traceability No.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(detail?.overview.materials ?? []).map((m, i) => {
-                const reservation = reservedOf(m.materialRef);
-                return (
-                  <tr key={`${m.materialRef}-${i}`}>
-                    <td>{m.materialRef}</td>
-                    <td>{phaseName(m.phase)}</td>
-                    <td>{context ? (reservation ? 'Yes' : 'No') : '–'}</td>
-                    <td>{reservation?.traceabilityNumber ?? '–'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
+        <WorkPackBlocks api={api} workpackNumber={workpackNumber} />
         {children}
       </div>
       <ChecksAside checks={checks} />

@@ -1,1 +1,1 @@
-export { HoursReview, useHoursReview } from './HoursReview';
+export { HoursReview, WorkPackBlocks, useHoursReview } from './HoursReview';
