@@ -17,7 +17,14 @@ import { HoursReview, useHoursReview } from '../HoursReview';
  * BPA-148 (Ahsan, 14 Dec 2026): drawn as the prototype's approver screen (the body of Validate hours without the Amend column and the "Next round" check), a Reason box and the buttons
  * Approve, Return, Reject, Cancel in place of the radio buttons. "Return" sends the hours back to the Supervisor, as "Return to Supervisor" did.
  */
-export function ApproveHours({ api, taskKey, onDone, onClose, title }: TaskScreenProps & { title: string }) {
+export function ApproveHours({
+  api,
+  taskKey,
+  onDone,
+  onClose,
+  title,
+  finalApproval = false,
+}: TaskScreenProps & { title: string; finalApproval?: boolean }) {
   const [workpackNumber, setWorkpackNumber] = useState('');
   const [submissionId, setSubmissionId] = useState('');
   // the button pressed (read at the submit that follows the click, so a ref, not state)
@@ -70,7 +77,7 @@ export function ApproveHours({ api, taskKey, onDone, onClose, title }: TaskScree
         </>
       }
     >
-      <HoursReview api={api} workpackNumber={workpackNumber} review={review}>
+      <HoursReview api={api} workpackNumber={workpackNumber} review={review} deciderCheck={finalApproval}>
         <Field label="Reason (required to return or reject)">
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
         </Field>

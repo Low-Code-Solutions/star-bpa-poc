@@ -146,6 +146,7 @@ export function HoursReview({
   workpackNumber,
   review,
   nextRound = false,
+  deciderCheck = false,
   onAmend,
   amend,
   children,
@@ -155,6 +156,8 @@ export function HoursReview({
   review: ReturnType<typeof useHoursReview>;
   /** the Timekeeper's "Next round" check */
   nextRound?: boolean;
+  /** the PPC Team's "Decider not an earlier decider" check (the backend refuses a user who decided these hours at an earlier step) */
+  deciderCheck?: boolean;
   /** with it each line has an Amend button (the Timekeeper after "Amend hours") */
   onAmend?: (line: HoursSubmissionLine) => void;
   /** the Timekeeper's amend panel, after the Hours block */
@@ -172,6 +175,9 @@ export function HoursReview({
   const checks: CheckItem[] = [
     ...(nextRound
       ? [{ label: 'Next round', state: 'pass', detail: 'Lines booked after sending wait for the next round' } as CheckItem]
+      : []),
+    ...(deciderCheck
+      ? [{ label: 'Decider not an earlier decider', state: 'pass', detail: 'Checked when you decide' } as CheckItem]
       : []),
     { label: 'Within phase budget', state: 'pass', detail: 'Checked at booking' },
     {
