@@ -715,11 +715,11 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     await region('Summary');
 
     await user.click(await screen.findByRole('button', { name: 'In Progress' }));
-    expect(screen.getByRole('button', { name: 'Projects: 2 of 3' })).toBeInTheDocument(); // PRJ-139 and PRJ-142 are In Progress
+    expect(screen.getByRole('button', { name: 'Projects: 2 of 3 ▾' })).toBeInTheDocument(); // PRJ-139 and PRJ-142 are In Progress
     await user.click(screen.getByRole('button', { name: 'All stages' }));
     expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /^Dates:/ }));
+    await user.click(screen.getByRole('button', { name: 'Dates' }));
     expect(
       within(screen.getByRole('group', { name: 'Quick date ranges' }))
         .getAllByRole('button')
@@ -753,7 +753,7 @@ describe('BPA-118 Leadership dashboard widgets', () => {
       'Planned (1)', // a stage the read holds that is not one of the five is offered too
     ]);
     await user.selectOptions(list, 'Planned');
-    expect(screen.getByRole('button', { name: 'Projects: 1 of 3' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Projects: 1 of 3 ▾' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'All stages' }));
     expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
   });

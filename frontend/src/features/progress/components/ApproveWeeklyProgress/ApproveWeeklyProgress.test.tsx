@@ -131,7 +131,9 @@ describe('ApproveWeeklyProgress', () => {
     expect(within(rowOf('WP-000457')).getByText('40%')).toBeInTheDocument(); // this week
     expect(within(rowOf('WP-000457')).getByText('30%')).toBeInTheDocument(); // last week
     expect(
-      within(await screen.findByText('A-2201 Fabricate spools').then((cell) => cell.closest('tr') as HTMLElement)).getByText('600 h'),
+      within(await screen.findByText('A-2201 Fabricate spools').then((cell) => cell.closest('tr') as HTMLElement)).getByText(
+        '600 h',
+      ),
     ).toBeInTheDocument();
   });
 

@@ -1,7 +1,12 @@
 import { type ReactNode } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
+import { dataAsOf } from '@/components/common/ListHeaderTools';
 import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
+import { LeadershipHeaderTools, LeadershipToolbar } from '@/features/dashboard/components/LeadershipControls';
+import { isoWeek } from '@/features/dashboard/reports/progress';
+import { openWeek } from '@/features/dashboard/sections';
+import { useBusinessDate } from '@/features/reference-data';
 import {
   ManHoursSection,
   ManpowerSection,
@@ -44,6 +49,7 @@ function DashboardBody({ api }: { api: Api }) {
   const { me } = useAuth();
   const projects = useMyProjects(api);
   const filters = useDashboardFilters();
+  const today = useBusinessDate(api);
   if (!me) {
     return null;
   }
@@ -71,7 +77,20 @@ function DashboardBody({ api }: { api: Api }) {
   };
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={subtitle} icon="dash" actions={<DashboardControls />} />
+      {leadership ? (
+        <>
+          <PageHeader
+            title="Dashboard"
+            subtitle={`${filters.projects.length === filters.allProjects.length ? 'All' : `${filters.projects.length} of`} ${filters.allProjects.length} projects`}
+            icon="dash"
+            meta={`Data as of ${dataAsOf()}${today ? ` · Week ${isoWeek(openWeek(today).to)} open` : ''}`}
+            actions={<LeadershipHeaderTools />}
+          />
+          <LeadershipToolbar />
+        </>
+      ) : (
+        <PageHeader title="Dashboard" subtitle={subtitle} icon="dash" actions={<DashboardControls />} />
+      )}
       {none ? (
         <NoProjectSelected onSelectAll={() => filters.setProjects(null)} />
       ) : (
