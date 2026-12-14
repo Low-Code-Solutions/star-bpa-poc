@@ -3331,11 +3331,12 @@ input[readonly]:focus-visible {
 }
 .dash-toolbar .seg-tabs--stage {
   margin-left: auto;
+  max-width: 100%;
 }
-.seg-tabs__select {
-  appearance: none;
-  padding-right: 28px;
-  background: transparent
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475467' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 6px center;
+/* the global select rule makes a select 100% wide: in the stage segment the list keeps its own width, or it grows out of the box and the page scrolls sideways */
+.seg-tabs--stage .seg-tabs__select {
+  width: auto;
+  min-width: 9.5rem;
+  max-width: 12rem;
+  flex: 0 0 auto;
 }
