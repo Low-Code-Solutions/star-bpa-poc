@@ -96,18 +96,17 @@ describe('ValidateHours', () => {
   it('BPA53_screenShowsTheSentLines', async () => {
     await renderScreen();
 
-    const table = screen.getByRole('table', { name: 'Hours sent' });
+    const table = screen.getByRole('table', { name: 'Hours sent table' });
     expect(within(table).getByText('E1021')).toBeInTheDocument();
     expect(within(table).getByText('E1099')).toBeInTheDocument();
-    expect(within(table).getByText('7')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('WP-000457')).toBeInTheDocument();
+    expect(within(table).getByText('7 h')).toBeInTheDocument();
+    expect(screen.getAllByText(/WP-000457/).length).toBeGreaterThan(0);
   });
 
   it('BPA53_validatingCompletesTheTask', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Validate' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Validate' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const completion = calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`);
@@ -117,29 +116,27 @@ describe('ValidateHours', () => {
   it('BPA53_returnNeedsAReasonBeforeTheCallIsMade', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Return to Supervisor' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Return to Supervisor' }));
 
     expect(await screen.findByText('Reason is required')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('BPA53_noDecisionIsBlocked', async () => {
-    const { user, calls } = await renderScreen();
+  // the radio buttons are gone (BPA-148): each button is a decision, so "Decision is required" cannot arise on the screen; the Amend buttons show with "Amend hours"
+  it('BPA148_amendButtonsShowOnlyAfterAmendHours', async () => {
+    const { user } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
-
-    expect(await screen.findByText('Decision is required')).toBeInTheDocument();
-    expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Amend hours' }));
+    expect(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' })).toBeInTheDocument();
   });
 
   it('BPA53_returningSendsTheReason', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Return to Supervisor' }));
-    await user.type(screen.getByLabelText('Reason for returning'), 'E1099 16 Nov should be Welding');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to return or reject)'), 'E1099 16 Nov should be Welding');
+    await user.click(screen.getByRole('button', { name: 'Return to Supervisor' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const completion = calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`);
@@ -149,6 +146,7 @@ describe('ValidateHours', () => {
   it('BPA53_amendingALineSendsTheHoursAndReason', async () => {
     const { user, calls } = await renderScreen();
 
+    await user.click(screen.getByRole('button', { name: 'Amend hours' }));
     await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.clear(within(panel).getByLabelText('Hours'));
@@ -164,6 +162,7 @@ describe('ValidateHours', () => {
   it('BPA53_amendingWithoutAReasonIsBlockedOnTheScreen', async () => {
     const { user, calls } = await renderScreen();
 
+    await user.click(screen.getByRole('button', { name: 'Amend hours' }));
     await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.click(within(panel).getByRole('button', { name: 'Save amendment' }));
@@ -175,6 +174,7 @@ describe('ValidateHours', () => {
   it('BPA53_theServersAmendmentRefusalIsShown', async () => {
     const { user } = await renderScreen({ amendStatus: 400, amendDetail: 'Phase Cutting budget of 300 h would be exceeded' });
 
+    await user.click(screen.getByRole('button', { name: 'Amend hours' }));
     await user.click(screen.getByRole('button', { name: 'Amend E1099 16-Nov-2026 Cutting' }));
     const panel = screen.getByRole('region', { name: 'Amend hours' });
     await user.clear(within(panel).getByLabelText('Hours'));
@@ -188,8 +188,7 @@ describe('ValidateHours', () => {
   it('BPA53_theServersCompletionRefusalIsShown', async () => {
     const { user, onDone } = await renderScreen({ completeStatus: 403, completeDetail: 'Not allowed' });
 
-    await user.click(screen.getByRole('radio', { name: 'Validate' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Validate' }));
 
     expect(await screen.findByText('Not allowed')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
