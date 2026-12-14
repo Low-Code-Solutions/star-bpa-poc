@@ -39,3 +39,5 @@ export const USER_TASKS = {
  * own copy; it is display-only, the backend checks the limit on every save and at send (ADR 0006) and its refusal is shown next to the row.
  */
 export const DAILY_HOURS_LIMIT = 16;
+/** The day the month's hours lock (app.month-lock-day, FRD-5-3 5.3.3.3); mirrored for the Time sheets page's line (BPA-148, ASSUMPTION). */
+export const MONTH_LOCK_DAY = 1;

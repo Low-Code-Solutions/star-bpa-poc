@@ -14,7 +14,7 @@ export function PageHeader({
   meta,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   icon: IconName;
   actions?: ReactNode;
   /** the line under the sub-title ("Data as of 11-Dec-2026 17:22 · Week 47 open"), with a clock */

@@ -3184,3 +3184,8 @@ input[readonly]:focus-visible {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* BPA-148: the persona's own step in the Time sheets subtitle and rows, and the project name link of a Work Pack */
+.step-hl {
+  color: var(--primary);
+}
