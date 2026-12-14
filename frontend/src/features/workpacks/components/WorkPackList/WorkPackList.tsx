@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router';
 import { FilterChips, type FilterChip } from '@/components/common/FilterChips';
 import { Icon } from '@/components/common/Icon';
 import { ListTable } from '@/components/common/ListTable';
 import { PAGE_SIZE, Pager } from '@/components/common/Pager';
-import { ProjectPicker } from '@/components/common/ProjectPicker';
+import { ProjectPicker, type ProjectInfo } from '@/components/common/ProjectPicker';
+import { getDashboardProjects } from '@/features/dashboard/services/dashboardService';
 import { SectionFilter, type Selection } from '@/components/common/SectionFilter';
 import { EmptyState, QueryState } from '@/components/common/StateView';
 import { StatusPill } from '@/components/common/StatusPill';
@@ -75,6 +77,19 @@ export function WorkPackList({
   const [page, setPage] = useState(0);
   const read = useWorkPackList(api, {});
   const mine = useMyProjects(api);
+  // BPA-148: the picker shows the project name (from the Work Pack rows) and, for Leadership only (the one group that may read it), the stage and health of the Project list
+  const leadership = groups.includes('leadership');
+  const projectRows = useQuery({
+    queryKey: ['dashboard', 'projects'],
+    queryFn: () => getDashboardProjects(api),
+    enabled: leadership,
+  });
+  const info = useMemo(() => {
+    const m: Record<string, ProjectInfo> = {};
+    for (const r of read.data ?? []) if (r.projectName) m[r.projectRef] = { name: r.projectName };
+    for (const p of projectRows.data?.rows ?? []) m[p.projectRef] = { name: p.name, stage: p.stage, health: p.health };
+    return m;
+  }, [read.data, projectRows.data]);
 
   const all = visibleWorkPacks(read.data ?? [], groups).filter((r) => inRange(r, range));
   const options = [...new Set([...(mine.data ?? []).map((p) => p.projectRef), ...all.map((r) => r.projectRef)])].sort();
@@ -117,6 +132,7 @@ export function WorkPackList({
       <div className="list-picker">
         <ProjectPicker
           options={options}
+          info={info}
           selected={selectedProjects}
           onChange={(next) => {
             setPicked(next.length === options.length ? null : next);

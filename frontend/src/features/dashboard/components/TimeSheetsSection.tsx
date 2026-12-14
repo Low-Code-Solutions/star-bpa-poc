@@ -87,6 +87,12 @@ export function TimeSheetsSection({
     [workPacks.data],
   );
 
+  const pickerInfo = useMemo(
+    () =>
+      Object.fromEntries((workPacks.data ?? []).filter((w) => w.projectName).map((w) => [w.projectRef, { name: w.projectName }])),
+    [workPacks.data],
+  );
+
   const countOf = (key: 'yardSupervisor' | 'status' | 'phase', value: string) => rows.filter((r) => r[key] === value).length;
   // the read's id is the full line id (a UUID, the unique key): the cell shows "TS-" and its first 8 characters; any other id is shown as it is (BPA-142)
   const shortId = (id: string) => (UUID.test(id) ? `TS-${id.slice(0, 8).toUpperCase()}` : id);
@@ -204,6 +210,7 @@ export function TimeSheetsSection({
           <div className="list-picker">
             <ProjectPicker
               options={allProjects}
+              info={pickerInfo}
               selected={projects}
               onChange={(next) => setProjects(next.length === allProjects.length ? null : next)}
             />
