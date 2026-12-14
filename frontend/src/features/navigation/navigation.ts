@@ -87,7 +87,7 @@ export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
   return isLeadership(groups)
     ? [DASHBOARD, TASKS_PENDING, ...modules]
-    : [DASHBOARD, MY_TASKS, TASKS_PENDING, MESSAGES, ...modules];
+    : [DASHBOARD, MY_TASKS, TASKS_PENDING, ...modules, MESSAGES];
 }
 
 /** Whether a persona may use chat (the Messages page): every one but a leadership-only user (ADR 0005; the backend's 403 is the real check). */
