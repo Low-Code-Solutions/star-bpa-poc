@@ -9,6 +9,7 @@ import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { SchedulePage } from '@/pages/SchedulePage';
+import { TimesheetDetailPage } from '@/pages/TimesheetDetailPage';
 import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { WorkerDetailPage } from '@/pages/WorkerDetailPage';
@@ -56,6 +57,7 @@ export function AppRoutes({ api }: { api: Api }) {
           <Route path="workpacks/:workpackNumber" element={<WorkPackDetailPage api={api} />} />
           <Route element={<ModuleRoute module="sheets" />}>
             <Route path="timesheets" element={<TimesheetsPage api={api} />} />
+            <Route path="timesheets/:id" element={<TimesheetDetailPage api={api} />} />
           </Route>
           <Route element={<ModuleRoute module="mp" />}>
             <Route path="manpower" element={<ManpowerPage />} />

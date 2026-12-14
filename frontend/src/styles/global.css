@@ -3189,3 +3189,10 @@ input[readonly]:focus-visible {
 .step-hl {
   color: var(--primary);
 }
+
+.checks__empty {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--muted, #475467);
+  list-style: none;
+}

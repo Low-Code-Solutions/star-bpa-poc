@@ -19,7 +19,6 @@ import { useDashboardTimeSheets } from '../hooks/useDashboardReads';
 import { isoWeek } from '../reports/progress';
 import { personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
-import { TimeSheetViewDialog, type TimeSheetRow } from './TimeSheetViewDialog';
 
 // the contract's statuses (BPA-142): Draft is a real status of a line, Rejected is not listed by the read
 const STATUSES = ['Draft', 'With Timekeeper', 'With Production Supervisor', 'With PPC Team', 'Returned', 'Approved'];
@@ -87,7 +86,6 @@ export function TimeSheetsSection({
     () => new Map((workPacks.data ?? []).map((w) => [w.workpackNumber, w.projectName])),
     [workPacks.data],
   );
-  const [viewing, setViewing] = useState<TimeSheetRow | null>(null);
 
   const countOf = (key: 'yardSupervisor' | 'status' | 'phase', value: string) => rows.filter((r) => r[key] === value).length;
   // the read's id is the full line id (a UUID, the unique key): the cell shows "TS-" and its first 8 characters; any other id is shown as it is (BPA-142)
@@ -163,15 +161,15 @@ export function TimeSheetsSection({
     // BPA-146: the Supervisor's way into Book hours is an icon on the rows of a Work Pack that has an open Book hours task
     action: (
       <span className="row-actions">
-        <button
-          type="button"
+        <Link
           className="row-action row-action--icon"
+          to={`/timesheets/${encodeURIComponent(r.id)}`}
+          state={{ row: r }}
           aria-label={`View time sheet ${shortId(r.id)}`}
           title="View"
-          onClick={() => setViewing(r)}
         >
           <Icon name="eye" size={18} strokeWidth={1.8} />
-        </button>
+        </Link>
         {bookHours?.tasks.some((t) => t.workpackNumber === r.workpackNumber) ? (
           <button
             type="button"
@@ -247,7 +245,6 @@ export function TimeSheetsSection({
             empty={NOTHING_MATCHES}
           />
           <Pager page={at} total={newest.length} onChange={setPage} />
-          {viewing ? <TimeSheetViewDialog row={viewing} shortId={shortId(viewing.id)} onClose={() => setViewing(null)} /> : null}
         </>
       ) : null}
     </SectionPanel>
