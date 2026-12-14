@@ -109,7 +109,6 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<ApproveWeeklyProgress api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19-Nov-2026');
   await screen.findAllByText(/^WP-0004(57|61)$/);
   return { ...backend, user, onDone };
 }
@@ -127,21 +126,19 @@ describe('ApproveWeeklyProgress', () => {
     await renderScreen();
 
     const row = await screen.findByText('CBS-139-PIP-01').then((cell) => cell.closest('tr') as HTMLElement);
-    expect(within(row).getByText('Man-hour alert')).toBeInTheDocument();
-    expect(within(row).getByText('Cost alert')).toBeInTheDocument();
+    expect(within(row).getByText('Man-hours 20% over forecast · cost 20% over budget')).toBeInTheDocument();
     expect(within(row).getByText('Rework on spools')).toBeInTheDocument();
-    expect(within(rowOf('WP-000457')).getByText('40.00')).toBeInTheDocument(); // approved %
-    expect(within(rowOf('WP-000457')).getByText('30.00')).toBeInTheDocument(); // last week's %
+    expect(within(rowOf('WP-000457')).getByText('40%')).toBeInTheDocument(); // this week
+    expect(within(rowOf('WP-000457')).getByText('30%')).toBeInTheDocument(); // last week
     expect(
-      within(await screen.findByText('A-2201').then((cell) => cell.closest('tr') as HTMLElement)).getByText('600.00'),
+      within(await screen.findByText('A-2201 Fabricate spools').then((cell) => cell.closest('tr') as HTMLElement)).getByText('600 h'),
     ).toBeInTheDocument();
   });
 
   it('BPA66_changesNeedAReason', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Request changes' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Send back' }));
 
     expect(await screen.findByText('Reason is required')).toBeInTheDocument();
     expect(completeCall(calls)).toBeUndefined();
@@ -151,8 +148,7 @@ describe('ApproveWeeklyProgress', () => {
   it('approvingSendsExactlyTheWriteList', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Approve week' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve and lock' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(completeCall(calls)?.body).toEqual({ variables: { weekDecision: 'Approved' } });
@@ -161,10 +157,9 @@ describe('ApproveWeeklyProgress', () => {
   it('aSendBackToCostReviewSendsTargetAndReason', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Request changes' }));
     await user.selectOptions(screen.getByLabelText('Send back to'), 'CostReview');
-    await user.type(screen.getByLabelText('Reason'), 'Explain the spool rework cost');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to send back)'), 'Explain the spool rework cost');
+    await user.click(screen.getByRole('button', { name: 'Send back' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(completeCall(calls)?.body).toEqual({
@@ -174,6 +169,24 @@ describe('ApproveWeeklyProgress', () => {
         weekDecisionReason: 'Explain the spool rework cost',
       },
     });
+  });
+
+  it('BPA148_theChecksAndTheThreeButtonsAreDrawn', async () => {
+    await renderScreen();
+
+    const checks = screen.getByRole('complementary', { name: 'Checks' });
+    for (const text of [
+      'All completion % approved',
+      'No open retraction',
+      'Approver is not the user who approved the %',
+      '1 CBS alert',
+    ]) {
+      expect(within(checks).getByText(text)).toBeInTheDocument();
+    }
+    for (const name of ['Approve and lock', 'Send back', 'Cancel']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByLabelText('Send back to')).toHaveValue('Progress');
   });
 
   it('theUnsentLinesOfAWorkPackAt100AreListed', async () => {
@@ -193,8 +206,7 @@ describe('ApproveWeeklyProgress', () => {
       completeDetail: 'You cannot approve a week whose progress you approved',
     });
 
-    await user.click(screen.getByRole('radio', { name: 'Approve week' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve and lock' }));
 
     expect(await screen.findByText('You cannot approve a week whose progress you approved')).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();

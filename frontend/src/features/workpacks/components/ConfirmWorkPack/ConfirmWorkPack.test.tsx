@@ -88,6 +88,8 @@ async function renderScreen(extra: Record<string, unknown> = {}, businessDate?: 
   const onDone = vi.fn();
   const user = userEvent.setup();
   render(<ConfirmWorkPack api={apiClient()} taskKey={TASK} onDone={onDone} />);
+  // BPA-148: the Draft is read only until "Correct Draft"; the corrections of BPA-8 and BPA-23 are made in the form it opens.
+  await user.click(await screen.findByRole('button', { name: 'Correct Draft' }));
   // Prefilled from the task: the saved lines are there once the task and the lists have loaded.
   await screen.findByDisplayValue('250');
   await screen.findByRole('option', { name: /MAT-PLATE-12/ });
@@ -184,9 +186,8 @@ describe('ConfirmWorkPack', () => {
   it('shows the Workpack number read-only and the latest return reason (D51)', async () => {
     await renderScreen({ confirmMessage: 'Materials are not reserved for this Workpack' });
 
-    const number = screen.getByLabelText('Workpack number');
-    expect(number).toHaveValue('WP-000457');
-    expect(number).toHaveAttribute('readonly');
+    expect(screen.getAllByText('WP-000457').length).toBeGreaterThan(0); // BPA-148: read only, in the Work Pack block
+    expect(screen.queryByLabelText('Workpack number')).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: 'Return reason' })).getByText('Materials are not reserved for this Workpack'),
     ).toBeInTheDocument();

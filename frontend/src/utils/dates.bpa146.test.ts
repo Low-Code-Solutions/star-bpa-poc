@@ -38,3 +38,12 @@ describe('BPA-146 dates and hand-off text', () => {
     ); // an unknown group is shown as it is
   });
 });
+
+// BPA-148: the text after a Work Pack is created.
+describe('BPA148_createdMessage', () => {
+  it('BPA148_namesTheWorkPackAndTheNextStep', async () => {
+    const { createdMessage } = await import('./handOff');
+    expect(createdMessage('WP-001248')).toBe('Work Pack created successfully (WP-001248), Next step: Confirm Work Pack');
+    expect(createdMessage()).toBe('Work Pack created successfully, Next step: Confirm Work Pack');
+  });
+});

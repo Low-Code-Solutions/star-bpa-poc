@@ -5,6 +5,8 @@ import com.lcs.star.bpa.api.generated.model.DashboardWorkOpenTasksInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkReadiness;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignals;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsCbsInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsFmsRowsNotReadListInner;
+import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsRetractionsInner;
 import com.lcs.star.bpa.api.generated.model.DashboardWorkSignalsReopenedWeeksInner;
 import com.lcs.star.bpa.persistence.ReleaseInputsRepository;
 import org.slf4j.Logger;
@@ -64,7 +66,7 @@ public class DashboardService {
      * own process_instance_key. A task of an instance with no saved Work Pack has no project and is counted for nobody. If Camunda cannot be asked the cards are left out and the
      * rest of the read is still answered (nothing is faked).
      */
-    private List<DashboardRoleCard> camundaCards(List<String> projects, List<DashboardRepository.TaskRow> rows) {
+    private List<DashboardRoleCard> camundaCards(List<String> projects, List<DashboardRepository.TaskRow> rows, Set<String> withTask) {
         List<DashboardRoleCard> cards = new ArrayList<>();
         if (projects.isEmpty()) {
             return cards;
@@ -81,6 +83,7 @@ public class DashboardService {
                 card(cards, def[1], def[2], DashboardRoleCard.UnitEnum.WORK_PACKS, new DashboardRepository.Wait(tasks.size(), oldest));
                 for (CamundaTaskClient.UserTask t : tasks) {
                     String[] wp = mineByKey.get(Long.parseLong(t.processInstanceKey()));
+                    withTask.add(wp[0]);
                     rows.add(new DashboardRepository.TaskRow(wp[1], def[1], def[2], wp[0], t.creationDate() == null ? null : t.creationDate().toInstant()));
                 }
             }
@@ -111,14 +114,20 @@ public class DashboardService {
         card(inProgress, "project-manager", "Approve the week's progress", DashboardRoleCard.UnitEnum.WEEKS, weeks);
 
         List<DashboardRepository.TaskRow> camundaRows = new ArrayList<>();
+        Set<String> withTask = new java.util.HashSet<>();
+        List<DashboardRoleCard> draft = camundaCards(projects, camundaRows, withTask);
+        DraftReadiness readiness = readiness(projects, withTask);
+        draftCards(draft, readiness);
         List<DashboardStatusColumn> statuses = List.of(
-                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), camundaCards(projects, camundaRows)),
+                column(DashboardStatusColumn.StatusEnum.DRAFT, counts.getOrDefault("Draft", 0), draft),
                 column(DashboardStatusColumn.StatusEnum.RELEASED, counts.getOrDefault("Released", 0), released),
                 column(DashboardStatusColumn.StatusEnum.IN_PROGRESS, counts.getOrDefault("In Progress", 0), inProgress));
 
         DashboardWork work = new DashboardWork(r.from(), r.to(), statuses, tasksPending(r, groups, counts, sheets, awaiting, unscheduled, weeks));
         work.setProgress(progress(r));
-        work.setReadiness(readiness(projects));
+        DashboardWorkReadiness held = new DashboardWorkReadiness(readiness.drafts(), readiness.ready(), readiness.materials(), readiness.drawing(), 0);
+        held.setHoursHeld(new com.lcs.star.bpa.api.generated.model.DashboardWorkReadinessHoursHeld(readiness.readyHours(), readiness.materialsHours(), readiness.drawingHours(), java.math.BigDecimal.ZERO));
+        work.setReadiness(held);
         work.setSignals(signals(r));
         work.setOpenTasks(openTasks(r));
         work.setTaskRows(taskRows(r, camundaRows));
@@ -129,21 +138,63 @@ public class DashboardService {
      * BPA-118 (ASSUMPTION): the Draft Work Packs by what holds their release, using the release check's own two queries (ReleaseInputsRepository), one Work Pack at a time: a POC has a few dozen Drafts.
      * Materials first, then the drawing, as the check reads them; waitingRevision has no source (Q4) and is 0.
      */
-    private DashboardWorkReadiness readiness(List<String> projects) {
+    /** What the Draft Work Packs wait for; `readyNoTask` and `blockedNoTask` count the Drafts that have no open Camunda task (a seeded Draft has no process), for the Draft cards. */
+    private record DraftReadiness(int drafts, int ready, int materials, int drawing, int readyNoTask, int blockedNoTask,
+                                  java.math.BigDecimal readyHours, java.math.BigDecimal materialsHours, java.math.BigDecimal drawingHours) {
+    }
+
+    private DraftReadiness readiness(List<String> projects, Set<String> withTask) {
+        java.math.BigDecimal readyHours = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal materialsHours = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal drawingHours = java.math.BigDecimal.ZERO;
         int ready = 0;
         int materials = 0;
         int drawing = 0;
-        List<java.util.UUID> drafts = projects.isEmpty() ? List.of() : repository.draftWorkPacks(projects);
-        for (java.util.UUID id : drafts) {
-            if (!releaseInputs.materialsReserved(id)) {
+        int readyNoTask = 0;
+        int blockedNoTask = 0;
+        List<DashboardRepository.DraftWorkPack> drafts = projects.isEmpty() ? List.of() : repository.draftWorkPacks(projects);
+        for (DashboardRepository.DraftWorkPack d : drafts) {
+            boolean noTask = !withTask.contains(d.number());
+            if (!releaseInputs.materialsReserved(d.id())) {
                 materials++;
-            } else if (!releaseInputs.drawingApproved(id)) {
+                materialsHours = materialsHours.add(d.hours());
+                blockedNoTask += noTask ? 1 : 0;
+            } else if (!releaseInputs.drawingApproved(d.id())) {
                 drawing++;
+                drawingHours = drawingHours.add(d.hours());
+                blockedNoTask += noTask ? 1 : 0;
             } else {
                 ready++;
+                readyHours = readyHours.add(d.hours());
+                readyNoTask += noTask ? 1 : 0;
             }
         }
-        return new DashboardWorkReadiness(drafts.size(), ready, materials, drawing, 0);
+        return new DraftReadiness(drafts.size(), ready, materials, drawing, readyNoTask, blockedNoTask, readyHours, materialsHours, drawingHours);
+    }
+
+    /**
+     * BPA-148 (ASSUMPTION, Ahsan's choice of 10 Dec 2026): a Draft Work Pack with no open Camunda task (a seeded one has no process) is shown at the role that would hold it: ready to release at the Project Engineer
+     * (Sign off release), still waiting for materials or the drawing at the Time & Method Analyst (Confirm Work Pack). A Work Pack that has a real task stays in the Camunda card and is not counted twice.
+     */
+    private void draftCards(List<DashboardRoleCard> cards, DraftReadiness r) {
+        addToCard(cards, "project-engineer", "Sign off release", r.readyNoTask());
+        addToCard(cards, "time-method-analyst", "Confirm Work Pack", r.blockedNoTask());
+    }
+
+    private void addToCard(List<DashboardRoleCard> cards, String group, String task, int extra) {
+        if (extra == 0) {
+            return;
+        }
+        for (int k = 0; k < cards.size(); k++) {
+            DashboardRoleCard old = cards.get(k);
+            if (group.equals(old.getGroup())) {
+                DashboardRoleCard merged = new DashboardRoleCard(group, old.getTask(), old.getCount() + extra, old.getUnit());
+                merged.setOldestWaitHours(old.getOldestWaitHours());
+                cards.set(k, merged);
+                return;
+            }
+        }
+        cards.add(new DashboardRoleCard(group, task, extra, DashboardRoleCard.UnitEnum.WORK_PACKS));
     }
 
     private DashboardWorkSignals signals(DashboardRange.Resolved r) {
@@ -160,7 +211,11 @@ public class DashboardService {
         for (DashboardRepository.CbsLine c : repository.cbsLines(projects, week)) {
             cbs.add(new DashboardWorkSignalsCbsInner(c.code(), c.budget(), c.actual(), c.earned()));
         }
-        return new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+        DashboardWorkSignals signals = new DashboardWorkSignals(repository.retractionsWaiting(projects), repository.fmsRowsNotRead(projects), reopened, cbs);
+        signals.setRetractions(repository.retractions(projects).stream().map(t -> new DashboardWorkSignalsRetractionsInner(t.workpackNumber(), t.projectRef())
+                .previousPct(t.previousPct()).reportedPct(t.reportedPct())).toList());
+        signals.setFmsRowsNotReadList(repository.fmsRowsNotReadList(projects).stream().map(t -> new DashboardWorkSignalsFmsRowsNotReadListInner(t.workpackNumber(), t.projectRef(), t.outcome())).toList());
+        return signals;
     }
 
     /** BPA-118 review fix: one row for each open task, the database ones and the two Camunda cards, oldest first; the wait is hours from the same start the cards use. */
@@ -274,14 +329,48 @@ public class DashboardService {
         repository.lastLockedWeek(r.to()).map(w -> repository.earned(projects, w)).ifPresent(m::setEarnedHours);
         Map<String, BigDecimal> estimated = repository.estimatedByPhase(projects);
         Map<String, BigDecimal> actual = repository.actualByPhase(projects, r.from(), r.to());
+        Optional<LocalDate> locked = repository.lastLockedWeek(r.to());
+        Map<String, BigDecimal> earnedByPhase = locked.map(w -> repository.earnedByPhase(projects, w)).orElse(Map.of());
+        Map<String, int[]> byStatus = repository.workPacksByPhaseAndStatus(projects);
+        Map<String, List<DashboardRepository.PhaseItem>> items = repository.workPacksByPhase(projects);
         List<DashboardManHoursPhasesInner> phases = new ArrayList<>();
         for (String phase : PHASES) {
             DashboardManHoursPhasesInner p = new DashboardManHoursPhasesInner(DashboardManHoursPhasesInner.PhaseEnum.fromValue(phase), estimated.getOrDefault(phase, BigDecimal.ZERO));
             p.setActualHours(actual.getOrDefault(phase, BigDecimal.ZERO));
+            if (locked.isPresent()) {
+                p.setEarnedHours(earnedByPhase.getOrDefault(phase, BigDecimal.ZERO).setScale(1, RoundingMode.HALF_UP));
+            }
+            if (m.getPlanHours() != null && estimate.hours().signum() > 0) { // BPA-148 (ASSUMPTION): the plan is per activity, so each phase takes its share by estimate
+                p.setPlanHours(m.getPlanHours().multiply(estimated.getOrDefault(phase, BigDecimal.ZERO)).divide(estimate.hours(), 1, RoundingMode.HALF_UP));
+            }
+            int[] c = byStatus.getOrDefault(phase, new int[4]);
+            p.setWorkpacks(new com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInnerWorkpacks(c[0], c[1], c[2], c[3]));
+            p.setItems(items.getOrDefault(phase, List.of()).stream().map(i -> new com.lcs.star.bpa.api.generated.model.DashboardManHoursPhasesInnerItemsInner(i.number(), i.project(), i.status(), i.hours())).toList());
             phases.add(p);
         }
         m.setPhases(phases);
+        m.setWeekly(weekly(projects, r.to()));
         return m;
+    }
+
+    /** BPA-148: the nine weeks (Friday to Thursday) ending with the week of the range end; earned in a Locked week = the stored earned hours at it minus those at the week before. */
+    private List<com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner> weekly(List<String> projects, LocalDate to) {
+        LocalDate end = to.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.THURSDAY));
+        LocalDate first = end.minusWeeks(8);
+        java.util.Set<LocalDate> locked = repository.lockedWeeks(first, end);
+        List<com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner> out = new ArrayList<>();
+        for (LocalDate week = first; !week.isAfter(end); week = week.plusWeeks(1)) {
+            var row = new com.lcs.star.bpa.api.generated.model.DashboardManHoursWeeklyInner(week, locked.contains(week), repository.actual(projects, week.minusDays(6), week));
+            if (locked.contains(week)) {
+                BigDecimal now = repository.earned(projects, week);
+                BigDecimal before = repository.earned(projects, week.minusWeeks(1));
+                if (now != null) {
+                    row.setEarnedHours(now.subtract(before == null ? BigDecimal.ZERO : before));
+                }
+            }
+            out.add(row);
+        }
+        return out;
     }
 
     // --- work-pack-hours -----------------------------------------------------------------------------------------------------------

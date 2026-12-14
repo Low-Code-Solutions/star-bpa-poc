@@ -11,6 +11,7 @@ export const ICON_PATHS = {
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   folder: 'M3 6h6l2 2h10v11H3z',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
   lock: 'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z',
   warn: 'M12 3l10 18H2zM12 10v4M12 17v.5',
   empty: 'M3 7h7l2 2h9v11H3zM9 14h6',
@@ -21,6 +22,7 @@ export const ICON_PATHS = {
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',
   print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
   calendar: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
   chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z',
 } as const;

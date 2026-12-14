@@ -249,7 +249,7 @@ describe('BookHours', () => {
     render(<BookHours api={apiClient()} taskKey={TASK} onDone={onDone} onClose={onClose} />);
     await screen.findByRole('button', { name: /E1021 Cutting 17-Nov-2026/ });
 
-    await user.click(screen.getByRole('button', { name: 'Back to my tasks' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();

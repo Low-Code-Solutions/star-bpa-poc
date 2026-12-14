@@ -93,7 +93,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
   });
 
   it.each([
-    ['time-method-analyst', ['Create Work Pack']],
+    ['time-method-analyst', ['Create Work Pack', 'Print Work Packs']],
     ['production-planner', ['Schedule']],
     ['project-engineer', []],
     ['ppc-team', []],
@@ -103,7 +103,7 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
     open(group as string);
     await screen.findByRole('table', { name: 'Work Packs' });
     const main = within(screen.getByRole('main'));
-    // 'Print Work Packs' is in the list below to prove it is never there (BPA-146: the print is in the Work Pack detail)
+    // BPA-148: 'Print Work Packs' is the Time & Method Analyst's pill again (it was removed in BPA-146 CP6, Ahsan brought it back on 11 Dec 2026)
     const found = ['Create Work Pack', 'Print Work Packs', 'Schedule', 'Worker assignments'].filter(
       (label) => main.queryByRole('link', { name: label }) || main.queryByRole('button', { name: label }),
     );
@@ -120,18 +120,12 @@ describe('BPA-146 the Work Packs list matches the prototype', () => {
     expect(screen.getByRole('link', { name: 'Schedule' })).toHaveAttribute('href', '/workpacks/schedule');
   });
 
-  it('BPA146_theCreatePillIsTheStartControl', async () => {
-    const { user } = open('time-method-analyst');
+  // Changed on purpose (BPA-148, Ahsan, 11 Dec 2026): the Create Work Pack pill opens the creation screen (/workpacks/new) instead of a project picker beside the list; the request starts when the screen saves.
+  it('BPA148_theCreatePillOpensTheCreationScreen', async () => {
+    open('time-method-analyst');
     await screen.findByRole('table', { name: 'Work Packs' });
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Create Work Pack' }));
-    await user.selectOptions(screen.getByLabelText('Project'), 'PRJ-140');
-    await user.click(screen.getByRole('button', { name: 'Start Work Pack request' }));
-
-    await waitFor(() => expect(posts.some((p) => p.path === '/api/v1/workpacks')).toBe(true));
-    expect(posts.find((p) => p.path === '/api/v1/workpacks')?.body).toEqual({ projectRef: 'PRJ-140' });
-    await waitFor(() => expect(window.location.pathname).toBe('/tasks'));
+    expect(screen.getByRole('link', { name: 'Create Work Pack' })).toHaveAttribute('href', '/workpacks/new');
   });
 
   it('BPA146_theSearchBoxIsLabelledAndHasThePrototypePlaceholder', async () => {

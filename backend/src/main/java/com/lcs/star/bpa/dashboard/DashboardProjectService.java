@@ -75,6 +75,7 @@ public class DashboardProjectService {
                 var i = identities.get(p);
                 DashboardProjectRow row = new DashboardProjectRow(p, i.name(), i.stage(), i.health(), live.contains(p));
                 row.setFacilityType(i.facilityType());
+                row.setYardConstruction(i.yardConstruction());
                 row.setCrpoNo(i.crpoNo());
                 var s = byStatus.getOrDefault(p, java.util.Map.of());
                 row.setWorkpackStatus(new DashboardProjectRowAllOfWorkpackStatus(s.getOrDefault("Draft", 0), s.getOrDefault("Released", 0), s.getOrDefault("In Progress", 0), s.getOrDefault("Completed", 0)));
@@ -100,6 +101,7 @@ public class DashboardProjectService {
         boolean live = repository.liveProjects(one).contains(projectRef);
         DashboardProject page = new DashboardProject(projectRef, i.name(), i.stage(), i.health(), live);
         page.setFacilityType(i.facilityType());
+        page.setYardConstruction(i.yardConstruction());
         page.setCrpoNo(i.crpoNo());
         // the generated model starts every list empty and would send "[]"; the contract says absent while the project is not live (checkpoint 7 fills them for a live one)
         page.setFacilities(null);

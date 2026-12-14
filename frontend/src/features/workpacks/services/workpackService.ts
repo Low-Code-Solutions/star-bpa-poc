@@ -122,3 +122,12 @@ export async function listWorkPackOpenTasks(api: Api, workpackNumber: string): P
     return null;
   }
 }
+
+/**
+ * GET /api/v1/workpacks/{workpackNumber}/release-context (BPA-148): the read-only D365 context of a Work Pack for the Confirm Work Pack screen (drawing revisions, reservations, CBS, project name).
+ * A failed call gives null; the screen then leaves those tables out and the Draft stays editable and confirmable.
+ */
+export async function getReleaseContext(api: Api, workpackNumber: string) {
+  const { data } = await api.GET('/api/v1/workpacks/{workpackNumber}/release-context', { params: { path: { workpackNumber } } });
+  return data ?? null;
+}

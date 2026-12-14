@@ -632,6 +632,35 @@ paths:
           $ref: '#/components/responses/WorkPackProjectNotAssigned'
         '404':
           $ref: '#/components/responses/WorkPackNotFound'
+  /api/v1/workpacks/{workpackNumber}/release-context:
+    parameters:
+      - $ref: '#/components/parameters/WorkpackNumberPath'
+    get:
+      tags: [workpacks]
+      operationId: getWorkPackReleaseContext
+      x-groups: [time-method-analyst, project-engineer, production-planner, production-team, ppc-team, supervisor, workpack-owner, timekeeper, production-supervisor, cost-controller, project-manager]
+      summary: The read-only D365 context of a Work Pack, for the Confirm Work Pack screen (drawing revisions, reservations, CBS)
+      description: |
+        BPA-148 (Ahsan, 11 Dec 2026; additive, ASSUMPTION). What the Confirm Work Pack screen of docs/ui-prototype/10-Persona-PPC-tma.html shows beside the Draft: the project name, the CBS code of the
+        Work Pack's activity (cbs_activity), the revisions of its drawing, newest first, with whether each counts for release (IFC and As-Built do; the rule of the release check, D1, D10), and the
+        reservations that exist for the drawing (material and Traceability Number). Limited to the user's projects like the detail (403), 404 for an unknown number.
+      x-assumption: true
+      x-assumption-note: a read for the Confirm Work Pack screen; the prototype shows these tables, no FRD names the read
+      responses:
+        '200':
+          description: The context
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkPackReleaseContext'
+        '400':
+          $ref: '#/components/responses/InvalidWorkpackNumber'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/WorkPackProjectNotAssigned'
+        '404':
+          $ref: '#/components/responses/WorkPackNotFound'
   /api/v1/workpacks/{workpackNumber}/history:
     parameters:
       - $ref: '#/components/parameters/WorkpackNumberPath'
@@ -3440,6 +3469,15 @@ components:
           nullable: true
           description: The Earned man-hours of the Work Pack's activity (not of the Work Pack) in that Locked week (activity_progress.earned_manhours, BPA-62); null before a week is locked
           example: 480.00
+        projectName:
+          type: string
+          description: BPA-148 (additive). The project's name (project_info.name); absent when the project has none
+        discipline:
+          type: string
+          description: BPA-148 (additive). The Work Pack's activity discipline
+        estimatedHours:
+          type: number
+          description: BPA-148 (additive). The sum of the Work Pack's phase man-hours; absent when it has no phase
     WorkPackDetail:
       type: object
       description: The Work Pack detail (BPA-73), read only. A field with no value is left out of the JSON, as everywhere in this API.
@@ -3460,6 +3498,49 @@ components:
           description: One entry per week in which the Work Pack has a progress row, newest week first
           items:
             $ref: '#/components/schemas/WorkPackWeek'
+    WorkPackReleaseContext:
+      type: object
+      description: BPA-148. The read-only D365 context of a Work Pack (see the operation).
+      required: [workpackNumber, drawingRef, revisions, reservations]
+      properties:
+        workpackNumber:
+          $ref: '#/components/schemas/WorkpackNumber'
+        projectName:
+          type: string
+          description: project_info.name; absent when the project has none
+        cbsCode:
+          type: string
+          description: The CBS code of the Work Pack's activity (cbs_activity.cbs_code_ref); absent when it has none
+        drawingRef:
+          type: string
+        revisions:
+          type: array
+          description: The revisions of the Work Pack's drawing, newest first
+          items:
+            type: object
+            required: [revision, status, registeredAt, countsForRelease]
+            properties:
+              revision:
+                type: string
+              status:
+                type: string
+              registeredAt:
+                type: string
+                format: date
+              countsForRelease:
+                type: boolean
+                description: true for IFC and As-Built
+        reservations:
+          type: array
+          description: The material reservations that exist for the Work Pack's drawing
+          items:
+            type: object
+            required: [materialRef, traceabilityNumber]
+            properties:
+              materialRef:
+                type: string
+              traceabilityNumber:
+                type: string
     WorkPackOverview:
       type: object
       required: [completionDate, phases, materials]
@@ -4788,6 +4869,20 @@ components:
               type: integer
             waitingRevision:
               type: integer
+            hoursHeld:
+              type: object
+              description: >-
+                BPA-148 (additive; ASSUMPTION): the estimated man-hours (sum of the phase man-hours) of the Draft Work Packs in each group, so the portal can show "hours held". waitingRevision is 0, as its count.
+              required: [ready, waitingMaterials, waitingDrawing, waitingRevision]
+              properties:
+                ready:
+                  type: number
+                waitingMaterials:
+                  type: number
+                waitingDrawing:
+                  type: number
+                waitingRevision:
+                  type: number
         signals:
           type: object
           description: >-
@@ -4801,6 +4896,36 @@ components:
             fmsRowsNotRead:
               type: integer
               description: Rows of FMS completion reports whose outcome is not Read
+            retractions:
+              type: array
+              description: >-
+                BPA-148 (ASSUMPTION): the retraction requests with no decision yet, one row each, for Work Packs of the selected projects, by Work Pack number. previousPct is the Work Pack's
+                approved percentage of the week before (workpack_progress.previous_pct), reportedPct the percentage reported for the open week.
+              items:
+                type: object
+                required: [workpackNumber, projectRef]
+                properties:
+                  workpackNumber:
+                    type: string
+                  projectRef:
+                    type: string
+                  previousPct:
+                    type: number
+                  reportedPct:
+                    type: number
+            fmsRowsNotReadList:
+              type: array
+              description: 'BPA-148: the rows counted by fmsRowsNotRead, one row each: the Work Pack, its project and the outcome.'
+              items:
+                type: object
+                required: [workpackNumber, projectRef, outcome]
+                properties:
+                  workpackNumber:
+                    type: string
+                  projectRef:
+                    type: string
+                  outcome:
+                    type: string
             reopenedWeeks:
               type: array
               items:
@@ -4939,6 +5064,62 @@ components:
                 type: number
               actualHours:
                 type: number
+              earnedHours:
+                type: number
+                description: >-
+                  BPA-148 (additive; ASSUMPTION, it replaces no decision: the 2 Dec 2026 decision said there is no source of earned hours per phase). Σ over the Work Packs of the approved percentage of the last Locked week
+                  / 100 x the Work Pack's man-hours of this phase. Absent when no week is Locked.
+              planHours:
+                type: number
+                description: >-
+                  BPA-148 (additive; ASSUMPTION). The plan hours of the read (planHours) shared among the phases by their estimated hours; the plan is kept per activity, not per phase. Absent when planHours is.
+              workpacks:
+                type: object
+                description: BPA-148 (additive). The Work Packs that have this phase, by status (every status, a Draft too).
+                required: [draft, released, inProgress, completed]
+                properties:
+                  draft:
+                    type: integer
+                  released:
+                    type: integer
+                  inProgress:
+                    type: integer
+                  completed:
+                    type: integer
+              items:
+                type: array
+                description: >-
+                  BPA-148 (additive). The Work Packs that have this phase (every status, a Draft too), with the phase's own man-hours, for the drawer a phase card opens. Ordered by Work Pack number.
+                items:
+                  type: object
+                  required: [workpackNumber, projectRef, status, estimatedHours]
+                  properties:
+                    workpackNumber:
+                      type: string
+                    projectRef:
+                      type: string
+                    status:
+                      type: string
+                    estimatedHours:
+                      type: number
+        weekly:
+          type: array
+          description: >-
+            BPA-148 (additive). The nine weeks (Friday to Thursday) ending with the week of the range end: the approved hours of the week and, for a Locked week, the man-hours earned in it (the stored earned hours at that
+            week minus those at the week before). An open week has no earnedHours.
+          items:
+            type: object
+            required: [weekEnding, locked, actualHours]
+            properties:
+              weekEnding:
+                type: string
+                format: date
+              locked:
+                type: boolean
+              earnedHours:
+                type: number
+              actualHours:
+                type: number
     DashboardManpower:
       type: object
       required: [from, to, workers, directHire, rental]
@@ -4969,6 +5150,31 @@ components:
               directHire:
                 type: integer
               rental:
+                type: integer
+        crews:
+          type: array
+          description: >-
+            BPA-148 (additive; ASSUMPTION). One row per yard supervisor and project: the Workers assigned (worker_assignment) to the selected projects' Work Packs whose yard (worker.work_location) is the supervisor's. withHours and
+            approvedHours are of the selected dates (a non-Rejected line, and Approved hours); onLeaveNextWeek is the crew on approved leave in next week. A Worker with no yard supervisor row is listed under no row.
+          items:
+            type: object
+            required: [yardSupervisor, projectRef, crew, directHire, rental, withHours, approvedHours, onLeaveNextWeek]
+            properties:
+              yardSupervisor:
+                type: string
+              projectRef:
+                type: string
+              crew:
+                type: integer
+              directHire:
+                type: integer
+              rental:
+                type: integer
+              withHours:
+                type: integer
+              approvedHours:
+                type: number
+              onLeaveNextWeek:
                 type: integer
         nextWeek:
           type: object
@@ -5036,6 +5242,16 @@ components:
               waitingHours:
                 type: number
                 description: BPA-118 (ASSUMPTION). Server now minus the entry into the stage (the submission, or the previous step's decision), for a row With Timekeeper, With Production Supervisor or With PPC Team. Absent otherwise.
+              projectRef:
+                type: string
+                description: BPA-148 (additive). The project of the line's Work Pack
+              returnedBy:
+                type: string
+                enum: [Timekeeper, ProductionSupervisor, Ppc]
+                description: BPA-148 (additive; ASSUMPTION). On a Returned row, the step of the latest Returned decision on its submission. Absent otherwise.
+              returnReason:
+                type: string
+                description: BPA-148 (additive; ASSUMPTION). The reason of that decision. Absent otherwise.
               returnedTimes:
                 type: integer
                 description: BPA-118 (ASSUMPTION). On a Returned row, the number of Returned submissions of its Work Pack. Absent otherwise.
@@ -5109,6 +5325,12 @@ components:
         yardSupervisor:
           type: string
           description: BPA-118 (ASSUMPTION). The supervisor of the yard of worker.work_location (yard table); absent when the yard has no supervisor row
+        projectRef:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). The project of the Work Pack where the Worker has the most hours in the range
+        workpackPhase:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). That Work Pack and phase, for example WP-800010 · Welding
     DashboardWorkers:
       type: object
       required: [from, to, rows]
@@ -5203,6 +5425,9 @@ components:
           description: project_info.health, stored text, never computed here
         facilityType:
           type: string
+        yardConstruction:
+          type: string
+          description: BPA-148 (additive; ASSUMPTION). project_info.yard_construction, stored text; absent when the project has none.
         crpoNo:
           type: string
         live:

@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
+import { useAssignmentFileEntries } from '@/features/assignment-files';
 import { StreamProvider } from '@/features/live';
 import { useBell } from '@/features/live/hooks/useBell';
 import { DashboardFiltersProvider } from '@/features/dashboard/DashboardFilters';
@@ -25,7 +26,9 @@ export function MainLayout({ api }: { api: Api }) {
   const [drawer, setDrawer] = useState(false);
   const persona = me ? personaOf(me) : null;
   const groups = me?.groups ?? [];
-  const taskCount = useTasks(api, !isLeadership(groups)).data?.length ?? 0; // the badge of the My tasks item (BPA-126); the same query as the task list; none for leadership (BPA-122: 403)
+  // BPA-148 (Ahsan, 14 Dec 2026): the Work Packs that wait for an assignment file are rows of My tasks (Production Team), so they count in the badge too, as in the page's "open" figure
+  const waitingForFile = useAssignmentFileEntries(api, groups).entries.length;
+  const taskCount = (useTasks(api, !isLeadership(groups)).data?.length ?? 0) + waitingForFile; // the badge of the My tasks item (BPA-126); the same query as the task list; none for leadership (BPA-122: 403)
 
   const unreadMessages = useBell(api, canUseChat(groups)).data?.messages ?? 0; // the badge of the Messages item (BPA-147): the unread chat of the bell, the same query
 

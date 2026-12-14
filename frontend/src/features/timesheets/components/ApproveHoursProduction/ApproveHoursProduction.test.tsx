@@ -91,18 +91,30 @@ describe('ApproveHoursProduction', () => {
   it('BPA56_screenShowsTheValidatedLinesReadOnly', async () => {
     await renderScreen();
 
-    const table = screen.getByRole('table', { name: 'Hours sent' });
+    const table = screen.getByRole('table', { name: 'Hours sent table' });
     expect(within(table).getByText('E1099')).toBeInTheDocument();
-    expect(within(table).getByText('7')).toBeInTheDocument();
+    expect(within(table).getByText('7 h')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Amend/ })).not.toBeInTheDocument();
-    expect(screen.getByDisplayValue('WP-000457')).toBeInTheDocument();
+    expect(screen.getAllByText(/WP-000457/).length).toBeGreaterThan(0);
+  });
+
+  it('BPA148_screenHasTheFourButtonsAndTheThreeChecks', async () => {
+    await renderScreen();
+
+    for (const name of ['Approve', 'Return', 'Reject', 'Cancel']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    const checks = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(checks).getByText('Within phase budget')).toBeInTheDocument();
+    expect(within(checks).getByText('Daily limit')).toBeInTheDocument();
+    expect(within(checks).getByText('Waiting time')).toBeInTheDocument();
+    expect(within(checks).queryByText('Next round')).not.toBeInTheDocument();
   });
 
   it('BPA56_approvingCompletesTheTask', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Approve' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(completion(calls)).toEqual({ variables: { hoursDecision: 'Approved' } });
@@ -111,9 +123,8 @@ describe('ApproveHoursProduction', () => {
   it('BPA56_returningSendsTheReason', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Return to Supervisor' }));
-    await user.type(screen.getByLabelText('Reason'), 'E1099 was on Welding');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to return or reject)'), 'E1099 was on Welding');
+    await user.click(screen.getByRole('button', { name: 'Return' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(completion(calls)).toEqual({ variables: { hoursDecision: 'Returned', hoursReason: 'E1099 was on Welding' } });
@@ -122,9 +133,8 @@ describe('ApproveHoursProduction', () => {
   it('BPA56_rejectingSendsTheReason', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Reject' }));
-    await user.type(screen.getByLabelText('Reason'), 'Hours not worked on this Work Pack');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Reason (required to return or reject)'), 'Hours not worked on this Work Pack');
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(completion(calls)).toEqual({
@@ -132,32 +142,21 @@ describe('ApproveHoursProduction', () => {
     });
   });
 
-  it.each(['Return to Supervisor', 'Reject'])('BPA56_returnOrRejectNeedsAReason (%s)', async (choice) => {
+  it.each(['Return', 'Reject'])('BPA56_returnOrRejectNeedsAReason (%s)', async (choice) => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: choice }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: choice }));
 
     expect(await screen.findByText('Reason is required')).toBeInTheDocument();
     expect(completion(calls)).toBeUndefined();
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('BPA56_noDecisionIsBlocked', async () => {
-    const { user, calls } = await renderScreen();
-
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
-
-    expect(await screen.findByText('Decision is required')).toBeInTheDocument();
-    expect(completion(calls)).toBeUndefined();
-  });
-
   it('BPA56_theServersRefusalIsShown', async () => {
     const detail = 'Segregation of duties: production-supervisor sent these hours and cannot decide on them';
     const { user, onDone } = await renderScreen({ completeStatus: 403, completeDetail: detail });
 
-    await user.click(screen.getByRole('radio', { name: 'Approve' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();

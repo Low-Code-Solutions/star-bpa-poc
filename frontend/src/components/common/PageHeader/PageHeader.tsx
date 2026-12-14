@@ -11,11 +11,14 @@ export function PageHeader({
   subtitle,
   icon,
   actions,
+  meta,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   icon: IconName;
   actions?: ReactNode;
+  /** the line under the sub-title ("Data as of 11-Dec-2026 17:22 · Week 47 open"), with a clock */
+  meta?: ReactNode;
 }) {
   return (
     <div className="page-header__wrap">
@@ -27,6 +30,12 @@ export function PageHeader({
         <div className="page-header__title">
           <h1>{title}</h1>
           {subtitle ? <div className="page-header__sub">{subtitle}</div> : null}
+          {meta ? (
+            <div className="page-header__meta">
+              <Icon name="clock" size={14} />
+              {meta}
+            </div>
+          ) : null}
         </div>
         {actions ? <div className="page-header__actions">{actions}</div> : null}
       </div>

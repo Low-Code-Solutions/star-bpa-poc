@@ -33,20 +33,20 @@ const DETAIL = {
   progress: [],
 };
 
-const COMMON = ['Dashboard', 'My tasks', 'Tasks pending', 'Messages']; // BPA-148: Tasks pending after My tasks
+const COMMON = ['Dashboard', 'My tasks', 'Tasks pending']; // BPA-148: Tasks pending after My tasks; Messages is last (Ahsan, 14 Dec 2026)
 /** The expected sidebar of each persona, in order. */
 const MENU_OF: Record<string, string[]> = {
-  'time-method-analyst': [...COMMON, 'Work Packs', 'Man-hours', 'Projects'],
-  'workpack-owner': [...COMMON, 'Work Packs', 'Man-hours', 'Projects'],
-  'project-engineer': [...COMMON, 'Work Packs', 'Projects'],
-  'production-planner': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-  'project-manager': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects'],
-  'production-team': [...COMMON, 'Work Packs', 'Time sheets', 'Manpower', 'Projects'],
-  supervisor: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-  timekeeper: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-  'production-supervisor': [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-  'ppc-team': [...COMMON, 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-  'cost-controller': [...COMMON, 'Man-hours', 'Projects'],
+  'time-method-analyst': [...COMMON, 'Work Packs', 'Man-hours', 'Projects', 'Messages'],
+  'workpack-owner': [...COMMON, 'Work Packs', 'Man-hours', 'Projects', 'Messages'],
+  'project-engineer': [...COMMON, 'Work Packs', 'Projects', 'Messages'],
+  'production-planner': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'project-manager': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'production-team': [...COMMON, 'Work Packs', 'Time sheets', 'Manpower', 'Projects', 'Messages'],
+  supervisor: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  timekeeper: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'production-supervisor': [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'ppc-team': [...COMMON, 'Work Packs', 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'cost-controller': [...COMMON, 'Man-hours', 'Projects', 'Messages'],
 };
 
 /** U-D86: the Dashboard sections of each persona. BPA-148 (Ahsan, 10 Dec 2026): sections 6 (Tasks pending, now the Tasks pending page) and 7 to 9 are not on the Dashboard (they are the Man-hours and Manpower pages). */

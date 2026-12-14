@@ -13,6 +13,7 @@ public final class WorkPackListMapper {
         return new WorkPackListRow(r.workpackNumber(), r.activityRef(), r.drawingRef(), r.departmentRef(), r.projectRef(), WorkPackListRow.StatusEnum.fromValue(r.status()))
                 .assignmentState(r.assignmentState() == null ? null : WorkPackListRow.AssignmentStateEnum.fromValue(r.assignmentState()))
                 .plannedStartDate(r.plannedStartDate()).plannedEndDate(r.plannedEndDate()).approvedPct(r.approvedPct())
-                .approvedWeekEnding(r.approvedWeekEnding()).earnedManhours(r.earnedManhours());
+                .approvedWeekEnding(r.approvedWeekEnding()).earnedManhours(r.earnedManhours())
+                .projectName(r.projectName()).discipline(r.discipline()).estimatedHours(r.estimatedHours());
     }
 }

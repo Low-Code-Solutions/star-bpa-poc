@@ -111,6 +111,8 @@ class PortalAccessMatrixTest {
                 read("dashboard time-sheets", d + "time-sheets?" + RANGE, PT, SUP, TK, PS, PPC),
                 read("dashboard manpower", d + "manpower?" + RANGE, PP, PM, PT, SUP, TK, PS, PPC),
                 read("dashboard workers", d + "workers?" + RANGE, PP, PM, PT, SUP, TK, PS, PPC),
+                // BPA-148: the Worker detail page (Manpower), the same group rule as the list
+                read("dashboard worker detail", d + "workers/E10000", PP, PM, PT, SUP, TK, PS, PPC),
                 read("dashboard projects (leadership only)", d + "projects"),
                 // reads every persona makes (Summary, Needs attention, Projects, Work Packs list and detail, tasks, notifications)
                 read("workpacks list", "/api/v1/workpacks", TMA, WO, PE, PP, PM, PT, SUP, TK, PS, PPC, CC),

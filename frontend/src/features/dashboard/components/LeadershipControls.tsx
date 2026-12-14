@@ -40,20 +40,48 @@ export function QuickPicks() {
   );
 }
 
-/** The stage segment of the prototype: "All stages" or "In Progress" (the projects whose stage is In Progress). Picking one sets the project selection. */
+/** The stages other than In Progress that a project can have (the demo data and the prototype); a stage the read holds that is not listed is offered too. */
+const OTHER_STAGES = ['Quotation', 'Confirmed', 'Budgeted', 'Final Billing', 'Closed'];
+
+/**
+ * The stage segment of the prototype: "All stages", "In Progress" and an "Other stage…" list (Quotation, Confirmed, Budgeted, Final Billing, Closed). Picking one sets the project selection to the
+ * projects of that stage (BPA-148, Ahsan, 10 Dec 2026: the list had no options).
+ */
 export function StageSegment() {
   const { projects, setProjects } = useDashboardFilters();
   const read = useDashboardProjects();
-  const inProgress = (read.data?.rows ?? []).filter((p) => p.stage === 'In Progress').map((p) => p.projectRef);
-  const only = projects.length > 0 && projects.length === inProgress.length && projects.every((p) => inProgress.includes(p));
+  const rows = read.data?.rows ?? [];
+  const refsOf = (stage: string) => rows.filter((p) => p.stage === stage).map((p) => p.projectRef);
+  const isOnly = (refs: string[]) =>
+    projects.length > 0 && projects.length === refs.length && projects.every((p) => refs.includes(p));
+  const inProgress = refsOf('In Progress');
+  const only = isOnly(inProgress);
+  const others = [
+    ...OTHER_STAGES,
+    ...new Set(rows.map((p) => p.stage).filter((st) => st !== 'In Progress' && !OTHER_STAGES.includes(st))),
+  ];
+  const otherPicked = others.find((st) => isOnly(refsOf(st)) && refsOf(st).length > 0) ?? '';
   return (
-    <div className="seg-tabs" role="group" aria-label="Stage">
-      <button type="button" className="seg-tabs__tab" aria-pressed={!only} onClick={() => setProjects(null)}>
+    <div className="seg-tabs seg-tabs--stage" role="group" aria-label="Stage">
+      <button type="button" className="seg-tabs__tab" aria-pressed={!only && !otherPicked} onClick={() => setProjects(null)}>
         All stages
       </button>
       <button type="button" className="seg-tabs__tab" aria-pressed={only} onClick={() => setProjects(inProgress)}>
         In Progress
       </button>
+      <select
+        className="seg-tabs__select"
+        aria-label="Other stage"
+        value={otherPicked}
+        onChange={(e) => (e.target.value ? setProjects(refsOf(e.target.value)) : setProjects(null))}
+      >
+        <option value="">Other stage…</option>
+        {others.map((st) => (
+          <option key={st} value={st} disabled={refsOf(st).length === 0}>
+            {`${st} (${refsOf(st).length})`}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -116,7 +144,11 @@ export function LeadershipExport() {
 export function LeadershipFilters() {
   const [open, setOpen] = useState(false);
   const { attrs } = useDashboardFilters();
-  const chips = [...attrs.facilityType.map((v) => `Facility Type: ${v}`), ...attrs.health.map((v) => `Project health: ${v}`)];
+  const chips = [
+    ...attrs.facilityType.map((v) => `Facility Type: ${v}`),
+    ...attrs.health.map((v) => `Project health: ${v}`),
+    ...attrs.yardConstruction.map((v) => `Yard Construction: ${v}`),
+  ];
   return (
     <>
       <button type="button" className="dash-pill" onClick={() => setOpen(true)}>

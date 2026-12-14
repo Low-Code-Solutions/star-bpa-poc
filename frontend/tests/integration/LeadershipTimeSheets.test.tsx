@@ -17,21 +17,33 @@ const SHEETS = {
       id: '1',
       workpackNumber: 'WP-000001',
       yardSupervisor: 'Yard A',
+      projectRef: 'PRJ-139',
       workDate: '2026-11-16',
       hours: 8,
       status: 'Returned',
+      returnedBy: 'ProductionSupervisor',
+      returnReason: 'Wrong phase booked',
       phase: 'Cutting',
     },
     {
       id: '2',
       workpackNumber: 'WP-000001',
       yardSupervisor: 'Yard A',
+      projectRef: 'PRJ-139',
       workDate: '2026-11-16',
       hours: 8,
       status: 'Approved',
       phase: 'Cutting',
     },
-    { id: '3', workpackNumber: 'WP-000002', workDate: '2026-11-17', hours: 8, status: 'With Timekeeper', phase: 'Welding' },
+    {
+      id: '3',
+      workpackNumber: 'WP-000002',
+      projectRef: 'PRJ-140',
+      workDate: '2026-11-17',
+      hours: 8,
+      status: 'With Timekeeper',
+      phase: 'Welding',
+    },
   ],
 };
 const PACKS = {
@@ -90,7 +102,6 @@ function open() {
 const countsOf = (table: HTMLElement, label: string) =>
   within(within(table).getByText(label).closest('tr') as HTMLElement)
     .getAllByRole('cell')
-    .slice(1)
     .map((c) => c.textContent);
 
 describe('BPA-118 Leadership Production Time Sheet heatmap', () => {
@@ -111,40 +122,37 @@ describe('BPA-118 Leadership Production Time Sheet heatmap', () => {
     expect(paths).not.toContain('/api/v1/tasks');
   });
 
+  // Changed on purpose (BPA-148, Leadership Time sheets as the prototype): Rows and Unit are selects and a toggle, not tabs; an empty cell shows a dash.
   it('BPA118_theHeatmapCountsTimeSheetsByStatusForEachYardSupervisor', async () => {
     open();
     const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('tab', { name: 'Yard Supervisor' }));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Rows' }), 'Yard Supervisor');
+    await user.click(screen.getByRole('button', { name: 'Time sheets' }));
     const table = await screen.findByRole('table', { name: 'Production Time Sheet heatmap' });
 
-    expect(countsOf(table, 'Yard A')).toEqual(['', '', '', '', '1', '1']); // Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved
-    expect(countsOf(table, 'No supervisor')).toEqual(['', '1', '', '', '', '']);
+    expect(countsOf(table, 'Yard A')).toEqual(['—', '—', '—', '—', '1', '1']); // Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved
+    expect(countsOf(table, 'No supervisor')).toEqual(['—', '1', '—', '—', '—', '—']);
   });
 
   it('BPA118_theHeatmapRegroupsByProjectAndByFacilityType', async () => {
     open();
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Time sheets' }));
     const table = await screen.findByRole('table', { name: 'Production Time Sheet heatmap' });
 
-    expect(countsOf(table, 'PRJ-139')).toEqual(['', '', '', '', '1', '1']);
-    expect(countsOf(table, 'PRJ-140')).toEqual(['', '1', '', '', '', '']);
-    await user.click(screen.getByRole('tab', { name: 'Facility Type' }));
-    expect(countsOf(await screen.findByRole('table', { name: 'Production Time Sheet heatmap' }), 'Module')).toEqual([
-      '',
-      '',
-      '',
-      '',
-      '1',
-      '1',
-    ]);
-    expect(countsOf(screen.getByRole('table', { name: 'Production Time Sheet heatmap' }), 'Not set')).toEqual([
-      '',
-      '1',
-      '',
-      '',
-      '',
-      '',
-    ]); // PRJ-140 has no Facility Type
+    expect(countsOf(table, 'PRJ-139')).toEqual(['—', '—', '—', '—', '1', '1']);
+    expect(countsOf(table, 'PRJ-140')).toEqual(['—', '1', '—', '—', '—', '—']);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Rows' }), 'Facility Type');
+    const byType = screen.getByRole('table', { name: 'Production Time Sheet heatmap' });
+    expect(countsOf(byType, 'Module')).toEqual(['—', '—', '—', '—', '1', '1']);
+    expect(countsOf(byType, 'Not set')).toEqual(['—', '1', '—', '—', '—', '—']); // PRJ-140 has no Facility Type
+  });
+
+  it('BPA148_theTimeSheetsTableNamesWhoReturnedASheetAndWhy', async () => {
+    open();
+    const table = await screen.findByRole('table', { name: 'Time sheets' });
+
+    expect(within(table).getByText('Production Supervisor · Wrong phase booked')).toBeInTheDocument();
+    expect(within(table).getAllByText('W47')).toHaveLength(3);
   });
 });

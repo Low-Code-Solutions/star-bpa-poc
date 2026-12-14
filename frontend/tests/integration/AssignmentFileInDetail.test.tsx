@@ -80,6 +80,8 @@ function open(
         const row = rows.find((r) => r.workpackNumber === m[1]);
         return row ? json(200, detailOf(row)) : json(404, {});
       }
+      if (/\/release-context$/.test(p))
+        return json(200, { workpackNumber: 'WP-000002', drawingRef: 'DWG-121', revisions: [], reservations: [] });
       if (/\/history$/.test(p)) return json(200, { items: [], total: 0 });
       if (/\/open-tasks$/.test(p)) return json(200, []);
       if (p === '/api/v1/assignment-files' && input.method === 'POST') return json(201, uploaded);
@@ -231,15 +233,44 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
           .map((c) => c.textContent),
       ),
     ).toEqual([
-      // changed 8 Dec 2026 (newest first): the later Work Pack number comes first
-      ['Submit Worker assignment', 'WP-000003', '25-Nov-2026', 'Waiting for file'],
-      ['Submit Worker assignment', 'WP-000002', '10-Nov-2026', 'Overdue'], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
+      // changed 12 Dec 2026: the latest planned start first
+      [
+        'Submit Worker assignmentUpload the Worker assignment file for WP-000003; planned start 25-Nov-2026',
+        'WP-000003',
+        '25-Nov-2026',
+        'Waiting for file',
+      ], // BPA-148: the cell also says what to do
+      [
+        'Submit Worker assignmentUpload the Worker assignment file for WP-000002; planned start 10-Nov-2026',
+        'WP-000002',
+        '10-Nov-2026',
+        'Overdue',
+      ], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
     ]);
     expect(within(rows[1]).getByText('Overdue')).toHaveClass('list-table__warn');
     const action = within(rows[1]).getByRole('button', { name: 'Submit Worker assignment WP-000002' });
     expect(action).toHaveAttribute('title', 'Submit Worker assignment');
     expect(action).toHaveClass('row-action--icon');
     expect(action.querySelector('svg')).not.toBeNull();
+  });
+
+  it('BPA148_theMyTasksMenuItemCountsTheWorkPacksWaitingForAFile', async () => {
+    open('production-team', '/workpacks');
+    expect(await screen.findByLabelText('2 open')).toBeInTheDocument();
+  });
+
+  it('BPA148_theBellTellsTheProductionTeamWhatIsPending', async () => {
+    open('production-team', '/tasks');
+    const user = userEvent.setup();
+    await within(await screen.findByRole('table', { name: 'My tasks' })).findByText('WP-000002');
+    await user.click(await screen.findByRole('button', { name: 'Notifications' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Notifications' }));
+    expect(
+      await dialog.findByText(
+        'To do: Submit Worker assignment · WP-000003. Upload the Worker assignment file; planned start 25-Nov-2026',
+      ),
+    ).toBeInTheDocument();
+    expect(dialog.getByText(/To do: Submit Worker assignment · WP-000002.*overdue since 10-Nov-2026/)).toBeInTheDocument();
   });
 
   it('BPA146_theOneTablePagesTenRowsAtATime', async () => {
@@ -250,12 +281,56 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
     expect(screen.getByText('1–10 of 12')).toBeInTheDocument();
   });
 
-  it('BPA146_anEntryOpensTheWorkPackOnTheAssignmentFileTab', async () => {
+  it('BPA148_anEntryOpensTheSubmitWorkerAssignmentPage', async () => {
+    // changed 13 Dec 2026 (Ahsan): the entry opens its own page, as the prototype draws it (it opened the Assignment file tab of the Work Pack before)
     const { user } = open('production-team', '/tasks');
     await user.click(await screen.findByRole('button', { name: 'Submit Worker assignment WP-000002' }));
-    await waitFor(() => expect(window.location.pathname).toBe('/workpacks/WP-000002'));
-    expect(await screen.findByRole('tab', { name: 'Assignment file' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByLabelText('Assignment file', { selector: 'input' })).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/tasks/assignment/WP-000002'));
+    expect(await screen.findByRole('heading', { name: 'Submit Worker assignment' })).toBeInTheDocument();
+    expect(screen.getByText('Drop the Excel assignment file here')).toBeInTheDocument();
+    expect(screen.getByText('No file yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit valid rows' })).toBeDisabled();
+  });
+
+  it('BPA148_submitValidRowsUploadsTheChosenFileAndShowsTheResult', async () => {
+    const { user } = open('production-team', '/tasks/assignment/WP-000002');
+    const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await user.upload(await screen.findByLabelText('Assignment file', { selector: 'input' }), file);
+    await user.click(await screen.findByRole('button', { name: 'Submit valid rows' }));
+    expect(await screen.findByText('2 rows valid')).toBeInTheDocument();
+  });
+
+  it('BPA148_rowValidationShowsValidAndInvalidRowsWithTheirMessage', async () => {
+    const { user } = open(
+      'production-team',
+      '/tasks/assignment/WP-000002',
+      result([{ outcome: 'Assigned' }, { outcome: 'Same Worker twice for this Work Pack' }]),
+    );
+    const file = new File(['xlsx'], 'assignment_WP-000002.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    await user.upload(await screen.findByLabelText('Assignment file', { selector: 'input' }), file);
+    await user.click(await screen.findByRole('button', { name: 'Submit valid rows' }));
+    const section = within(await screen.findByRole('region', { name: 'Row validation' }));
+    expect(section.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Row',
+      'Badge No.',
+      'Name',
+      'Result',
+      'Message',
+    ]);
+    const rows = section.getAllByRole('row').slice(1);
+    expect(within(rows[0]).getByText('Valid')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Invalid')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Same Worker twice for this Work Pack')).toBeInTheDocument();
+    expect(rows[1]).toHaveClass('row--invalid');
+  });
+
+  it('BPA148_onlyTheProductionTeamOpensTheSubmitPage', async () => {
+    open('supervisor', '/tasks/assignment/WP-000002');
+    expect(await screen.findByText(/don't have access/i)).toBeInTheDocument();
   });
 
   it('BPA146_noTasksAndNoWorkPackWaitingForAFileSaysSoInOneLine', async () => {

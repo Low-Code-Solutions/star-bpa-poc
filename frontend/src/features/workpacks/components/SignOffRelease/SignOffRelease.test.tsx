@@ -67,7 +67,7 @@ async function renderScreen() {
   const user = userEvent.setup();
   render(<SignOffRelease api={apiClient()} taskKey={TASK} onDone={onDone} />);
   // The task has loaded once its Workpack number is shown (prefilled from the task).
-  await screen.findByDisplayValue('WP-000457');
+  await screen.findAllByText('WP-000457');
   return { ...backend, user, onDone };
 }
 
@@ -130,9 +130,8 @@ describe('SignOffRelease', () => {
   it('shows the Work Pack to sign, read-only (form spec)', async () => {
     await renderScreen();
 
-    expect(screen.getByLabelText('Workpack number')).toHaveValue('WP-000457');
-    expect(screen.getByLabelText('Workpack number')).toHaveAttribute('readonly');
-    const details = within(screen.getByRole('region', { name: 'Work Pack details' }));
+    // BPA-148: drawn as blocks like Confirm Work Pack (no input), the number is in the header and the Work Pack block
+    const details = within(document.body);
     for (const text of [
       'A-2201',
       'DWG-118',

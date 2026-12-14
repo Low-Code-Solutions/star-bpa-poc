@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
@@ -7,6 +7,7 @@ import { isLeadership } from '@/features/navigation/navigation';
 import { useTrail } from '@/features/navigation/TrailContext';
 import { useAssignmentFileEntries } from '@/features/assignment-files';
 import { TaskList } from '@/features/tasks';
+import { TaskHeaderContext, type TaskHeader } from '@/features/tasks/TaskHeaderContext';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
 import type { Api } from '@/services/apiClient';
 
@@ -18,6 +19,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export function MyTasksPage({ api }: { api: Api }) {
   const { me } = useAuth();
+  const [taskHeader, setTaskHeader] = useState<TaskHeader | null>(null); // the open task's own head (BPA-148)
   const query = useTasks(api);
   useTrail([{ label: 'My tasks', to: '/tasks' }]);
   // BPA-147: opening My tasks marks the new tasks of the bell as seen, once (the bell is read again after it)
@@ -40,11 +42,19 @@ export function MyTasksPage({ api }: { api: Api }) {
   return (
     <>
       <PageHeader
-        title="My tasks"
-        subtitle={tasks && !files.isPending ? `${open} open · ${waiting} waiting more than 48 h` : undefined}
-        icon="tasks"
+        title={taskHeader?.title ?? 'My tasks'}
+        subtitle={
+          taskHeader
+            ? taskHeader.subtitle
+            : tasks && !files.isPending
+              ? `${open} open · ${waiting} waiting more than 48 h`
+              : undefined
+        }
+        icon={taskHeader?.icon ?? 'tasks'}
       />
-      <TaskList api={api} groups={me?.groups ?? []} />
+      <TaskHeaderContext.Provider value={setTaskHeader}>
+        <TaskList api={api} groups={me?.groups ?? []} />
+      </TaskHeaderContext.Provider>
     </>
   );
 }

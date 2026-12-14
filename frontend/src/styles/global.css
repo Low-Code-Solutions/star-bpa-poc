@@ -2798,3 +2798,401 @@ textarea {
     flex-wrap: wrap;
   }
 }
+
+/* BPA-148: the Work Packs list as the prototype draws it */
+.page-header__meta {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.range-pill {
+  position: relative;
+}
+.range-pill__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.range-pill__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  min-width: 240px;
+  padding: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+.range-pill__panel label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.export-button {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: #1b7a99;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.export-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.list-picker {
+  margin-bottom: 16px;
+}
+.num-cell {
+  display: block;
+  text-align: right;
+}
+
+/* BPA-148: the Create Work Pack screen (three fields to a line) */
+.fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 16px;
+}
+.field__help {
+  color: #b54708;
+  font-size: 12px;
+}
+.new-workpack .block__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input--system {
+  background: #f2f4f7;
+  color: #475467;
+}
+.phase-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px 16px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+/* BPA-148: the form screens' Checks are the prototype's card (round green tick / red cross), as the print preview's */
+.checks__list {
+  list-style: none;
+  margin: 0;
+}
+.checks__list .checks__row {
+  font-size: 14px;
+}
+.checks__list .checks__text {
+  display: flex;
+  flex-direction: column;
+}
+.checks__dot--warn {
+  background: #b88a00;
+}
+
+/* BPA-148: the page head of a task screen with an icon (Confirm Work Pack) and its read-only blocks */
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 14px 16px;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+}
+.kv-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+.kv-grid span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.kv-grid strong {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.block-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #e4e7ec;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+}
+.block-table th,
+.block-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef0f3;
+}
+.block-table th {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.block-table tr:last-child td {
+  border-bottom: 0;
+}
+@media (max-width: 900px) {
+  .kv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* BPA-148 (Ahsan, 11 Dec 2026): a read-only number (the system-generated Work Pack number) is a plain value, not an input: no caret, no focus ring, no pointer. */
+input[readonly] {
+  cursor: default;
+  caret-color: transparent;
+  user-select: text;
+  background: var(--plate);
+  border-style: dashed;
+}
+
+input[readonly]:focus,
+input[readonly]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* BPA-148 (Ahsan, 12 Dec 2026): the Phases and Materials groups inside a block (Create Work Pack, Correct Draft): flat, with the title inside the card instead of on its border. */
+.line-group--flat {
+  padding: 0;
+  border-left: 0;
+  background: transparent;
+}
+
+.line-group--flat > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.line-group--flat > legend + * {
+  clear: both;
+}
+
+.correct-draft {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* BPA-148 (Ahsan, 12 Dec 2026): validation and return banners drawn like the cards around them: rounded, a soft red tint and border, the label in red; no square dark bar. */
+.notice--error,
+.notice--return {
+  display: grid;
+  gap: var(--space-1);
+  padding: 12px 16px;
+  border: 1px solid #fecdca;
+  border-radius: 12px;
+  background: #fef3f2;
+  color: #912018;
+  font-weight: 500;
+}
+
+.notice--error ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.notice--return p {
+  margin: 0;
+}
+
+.notice--return .notice__label,
+.notice--error .notice__label {
+  color: #b42318;
+  font-weight: 700;
+}
+
+/* BPA-148: the one-line "what to do" under a task name in My tasks. */
+.list-table__hint {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--steel-ink);
+}
+
+/* BPA-148: the drop zone of the Submit Worker assignment page. */
+.dropzone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5, 24px) var(--space-4);
+  border: 1px dashed #98a2b3;
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.dropzone--over {
+  border-color: var(--primary);
+  background: var(--plate);
+}
+
+.dropzone__text {
+  margin: 0;
+  font-size: 13px;
+}
+
+.dropzone__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 11px;
+  color: var(--steel-ink);
+  cursor: pointer;
+}
+
+/* BPA-148 (Ahsan, 14 Dec 2026): the Row validation table: an invalid row on a soft red tint, its result in red. */
+.row--invalid td {
+  background: #fef3f2;
+}
+
+.row__result--invalid {
+  color: #b42318;
+  font-weight: 600;
+}
+
+/* BPA-148: the folded week grid of Book daily hours, and the danger button. */
+.week-edit {
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+}
+
+.week-edit > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.button--danger {
+  color: #b42318;
+  border-color: #fecdca;
+}
+
+/* BPA-148 (Ahsan, 14 Dec 2026): Book daily hours' crew table as the prototype: a header row (Worker, one column for each phase, Day total) and one line for each Worker at every width. */
+.day-hours__rows {
+  --phase-col: 128px;
+  overflow-x: auto;
+}
+
+.crew-head,
+.crew-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) repeat(var(--phases, 1), var(--phase-col)) 96px;
+  gap: 12px;
+  align-items: center;
+  min-width: max-content;
+}
+
+.crew-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--surface-muted);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.crew-head__phase {
+  text-align: center;
+}
+
+.crew-head__total {
+  text-align: right;
+}
+
+.crew-row__phase {
+  align-items: center;
+}
+
+.crew-row__status,
+.crew-row__message,
+.crew-row__alert {
+  grid-column: 1 / -1;
+}
+
+.day-hours__stat small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .crew-row {
+    grid-template-columns: minmax(190px, 1fr) repeat(var(--phases, 1), var(--phase-col)) 96px;
+  }
+
+  .crew-row__who,
+  .crew-row__total {
+    grid-column: auto;
+  }
+
+  .crew-row__phase-label {
+    display: none;
+  }
+}
+
+/* BPA-148: a task screen under the My tasks page head is flat, like the prototype's task pages (blocks straight on the page). */
+.task-sheet--page {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Line details: three fields side by side with their labels on one line, as the prototype. */
+.kv-grid--fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.kv-grid--fields .field {
+  min-width: 0;
+}
+
+.kv-grid--fields .field input,
+.kv-grid--fields .field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* BPA-148: the persona's own step in the Time sheets subtitle and rows, and the project name link of a Work Pack */
+.step-hl {
+  color: var(--primary);
+}
+
+.checks__empty {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--muted, #475467);
+  list-style: none;
+}

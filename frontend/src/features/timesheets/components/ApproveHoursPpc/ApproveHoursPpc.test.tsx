@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@tests/test-utils';
+import { cleanup, render, screen, waitFor, within } from '@tests/test-utils';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '@/services/apiClient';
 import { ApproveHoursPpc } from './ApproveHoursPpc';
 
-// BPA-57: the Approve hours (PPC) screen (UserTask_ApproveHoursPpc). It is BPA-56's screen with another title; the rules are the backend's
+// BPA-57: the Final approval of hours screen (UserTask_ApproveHoursPpc). It is BPA-56's screen with another title; the rules are the backend's
 // (HoursPpcApprovalApiTest). Background: WP-000457, round 1, two lines sent by supervisor, validated by timekeeper, approved by production-supervisor.
 const TASK = '2251799813695000';
 const SUBMISSION = '88888888-8888-8888-8888-888888888888';
@@ -39,7 +39,7 @@ function fakeBackend({ completeStatus = 204, completeDetail = '' }: Options = {}
       case `/api/v1/tasks/${TASK}`:
         return json(200, {
           key: TASK,
-          name: 'Approve hours (PPC)',
+          name: 'Final approval of hours',
           elementId: 'UserTask_ApproveHoursPpc',
           processInstanceKey: '2251799813692400',
           workpackNumber: 'WP-000457',
@@ -88,16 +88,23 @@ describe('ApproveHoursPpc', () => {
   it('BPA57_screenShowsTheApprovedLinesReadOnlyUnderThePpcTitle', async () => {
     await renderScreen();
 
-    expect(screen.getByRole('form', { name: 'Approve hours (PPC)' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Final approval of hours' })).toBeInTheDocument();
     expect(screen.getByText('E1099')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Amend/ })).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theFinalApprovalChecksTheDecider', async () => {
+    await renderScreen();
+
+    expect(
+      within(screen.getByRole('complementary', { name: 'Checks' })).getByText('Decider not an earlier decider'),
+    ).toBeInTheDocument();
   });
 
   it('BPA57_approvingCompletesTheTask', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Approve' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body).toEqual({
@@ -108,8 +115,7 @@ describe('ApproveHoursPpc', () => {
   it('BPA57_rejectNeedsAReasonBeforeTheCallIsMade', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Reject' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
 
     expect(await screen.findByText('Reason is required')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
@@ -120,8 +126,7 @@ describe('ApproveHoursPpc', () => {
     const detail = 'You already decided these hours at an earlier step';
     const { user, onDone } = await renderScreen({ completeStatus: 409, completeDetail: detail });
 
-    await user.click(screen.getByRole('radio', { name: 'Approve' }));
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();

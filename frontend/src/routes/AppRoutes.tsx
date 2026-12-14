@@ -9,10 +9,14 @@ import { MyTasksPage } from '@/pages/MyTasksPage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { SchedulePage } from '@/pages/SchedulePage';
+import { TimesheetDetailPage } from '@/pages/TimesheetDetailPage';
 import { TimesheetsPage } from '@/pages/TimesheetsPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { WorkerDetailPage } from '@/pages/WorkerDetailPage';
 import { WorkPackDetailPage } from '@/pages/WorkPackDetailPage';
+import { SubmitAssignmentPage } from '@/pages/SubmitAssignmentPage';
+import { NewWorkPackPage } from '@/pages/NewWorkPackPage';
+import { PrintWorkPacksPage } from '@/pages/PrintWorkPacksPage';
 import { WorkPacksPage } from '@/pages/WorkPacksPage';
 import type { Api } from '@/services/apiClient';
 import { ModuleRoute } from './ModuleRoute';
@@ -31,6 +35,7 @@ export function AppRoutes({ api }: { api: Api }) {
         <Route element={<MainLayout api={api} />}>
           <Route index element={<DashboardPage api={api} />} />
           <Route path="tasks" element={<MyTasksPage api={api} />} />
+          <Route path="tasks/assignment/:workpackNumber" element={<SubmitAssignmentPage api={api} />} />
           <Route path="tasks-pending" element={<TasksPendingPage />} />
           <Route element={<ModuleRoute chat />}>
             <Route path="messages" element={<MessagesPage api={api} />} />
@@ -43,9 +48,16 @@ export function AppRoutes({ api }: { api: Api }) {
           <Route element={<ModuleRoute subPage="schedule" />}>
             <Route path="workpacks/schedule" element={<SchedulePage api={api} />} />
           </Route>
+          <Route element={<ModuleRoute subPage="create" />}>
+            <Route path="workpacks/new" element={<NewWorkPackPage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="print" />}>
+            <Route path="workpacks/print" element={<PrintWorkPacksPage api={api} />} />
+          </Route>
           <Route path="workpacks/:workpackNumber" element={<WorkPackDetailPage api={api} />} />
           <Route element={<ModuleRoute module="sheets" />}>
             <Route path="timesheets" element={<TimesheetsPage api={api} />} />
+            <Route path="timesheets/:id" element={<TimesheetDetailPage api={api} />} />
           </Route>
           <Route element={<ModuleRoute module="mp" />}>
             <Route path="manpower" element={<ManpowerPage />} />

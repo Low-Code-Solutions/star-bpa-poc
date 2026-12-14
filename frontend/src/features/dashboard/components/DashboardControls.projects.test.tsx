@@ -14,7 +14,7 @@ vi.mock('../DashboardFilters', () => ({
     projects: ALL,
     setRange: vi.fn(),
     setProjects,
-    attrs: { facilityType: [], health: [] },
+    attrs: { facilityType: [], health: [], yardConstruction: [] },
     setAttrs: vi.fn(),
     ready: true,
   }),

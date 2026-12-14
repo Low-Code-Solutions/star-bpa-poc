@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb } from '@/components/common/Breadcrumb';
+import { ExportButton, RangePill, dataAsOf } from '@/components/common/ListHeaderTools';
 import { PageHeader } from '@/components/common/PageHeader';
+import { useDashboardFilters } from '@/features/dashboard/DashboardFilters';
+import { useDashboardTimeSheets } from '@/features/dashboard/hooks/useDashboardReads';
+import { toCsv } from '@/features/dashboard/reports/csv';
+import { isoWeek } from '@/features/dashboard/reports/progress';
+import { openWeek, personaGroup } from '@/features/dashboard/sections';
+import { useBusinessDate } from '@/features/reference-data';
+import { saveBlob } from '@/utils/download';
 import { useAuth } from '@/context/AuthContext';
-import { LeadershipTimeSheetHeat } from '@/features/dashboard/components/LeadershipTimeSheetHeat';
+import { LeadershipTimeSheets } from '@/features/dashboard/components/LeadershipTimeSheets';
 import { isLeadership } from '@/features/navigation/navigation';
 import { TimeSheetsSection } from '@/features/dashboard/components/TimeSheetsSection';
 import { useTrail, useTrailBack } from '@/features/navigation/TrailContext';
@@ -15,6 +23,13 @@ import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
 
 const SUPERVISOR = 'supervisor';
+/** BPA-148: the flow of a time sheet, and the approver step of a persona (its own step is drawn in the theme colour). */
+const FLOW = ['Supervisor', 'Timekeeper', 'Production Supervisor', 'PPC Team'];
+const STEP_OF: Record<string, string> = {
+  timekeeper: 'Timekeeper',
+  'production-supervisor': 'Production Supervisor',
+  'ppc-team': 'PPC Team',
+};
 
 /**
  * Time sheets (BPA-126; the template's "Time sheets" screen): one table, the time sheet lines of the real read (BPA-130, BPA-142) with their filters. BPA-146 (Ahsan, 4 Dec 2026): the second table of
@@ -31,6 +46,27 @@ export function TimesheetsPage({ api }: { api: Api }) {
   const Screen = open ? screenFor(open.elementId) : undefined;
   useTrail([{ label: 'Time sheets', to: '/timesheets' }]);
   useTrailBack(open && Screen ? () => setOpen(null) : null);
+
+  const supervisor = me?.groups.includes(SUPERVISOR) ?? false;
+  const step = Object.entries(STEP_OF).find(([group]) => me?.groups.includes(group))?.[1];
+  const today = useBusinessDate(api);
+  const week = today ? openWeek(today) : undefined;
+  const { from, to, setRange } = useDashboardFilters();
+  const sheets = useDashboardTimeSheets(personaGroup(me?.groups ?? []) ?? '');
+  const exportRows = () => {
+    const csv = toCsv(
+      ['Time sheet', 'Work Pack', 'Yard Supervisor', 'Work date', 'Hours', 'Status'],
+      (sheets.data?.rows ?? []).map((r) => [r.id, r.workpackNumber, r.yardSupervisor ?? '', r.workDate, r.hours, r.status]),
+    );
+    saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `time-sheets-${today ?? 'export'}.csv`);
+  };
+  const mine = <span className="step-hl">{step}</span>;
+  const flow = FLOW.map((f, i) => (
+    <span key={f}>
+      {i > 0 ? ' → ' : ''}
+      {f === step ? <span className="step-hl">{f}</span> : f}
+    </span>
+  ));
 
   if (read.data && !read.data.ok && read.data.status === 403) {
     return <AccessDenied />;
@@ -53,21 +89,46 @@ export function TimesheetsPage({ api }: { api: Api }) {
     );
   }
 
-  const supervisor = me?.groups.includes(SUPERVISOR) ?? false;
   const tasks = read.data?.ok ? read.data.tasks.filter((t) => t.elementId === USER_TASKS.bookHours) : [];
   return (
     <>
       <PageHeader
         title="Time sheets"
         subtitle={
-          supervisor
-            ? 'Your step: Book daily hours · flow Supervisor → Timekeeper → Production Supervisor → PPC Team'
-            : 'Read only for your role'
+          supervisor ? (
+            'Your step: Book daily hours · flow Supervisor → Timekeeper → Production Supervisor → PPC Team'
+          ) : step ? (
+            <>
+              Your step: With {mine} · flow {flow}
+            </>
+          ) : (
+            'Read only for your role'
+          )
         }
         icon="clock"
+        meta={leadership ? undefined : `Data as of ${dataAsOf()}${week ? ` · Week ${isoWeek(week.to)} open` : ''}`}
+        actions={
+          leadership ? undefined : (
+            <>
+              <RangePill
+                range={from && to ? { from, to } : null}
+                fallback={week}
+                onChange={(r) => (r ? setRange(r.from, r.to) : week && setRange(week.from, week.to))}
+              />
+              <ExportButton
+                label="Download time sheets (CSV)"
+                onClick={exportRows}
+                disabled={(sheets.data?.rows.length ?? 0) === 0}
+              />
+            </>
+          )
+        }
       />
-      {leadership ? <LeadershipTimeSheetHeat /> : null}
-      <TimeSheetsSection bookHours={supervisor ? { tasks, onOpen: setOpen } : undefined} />
+      {leadership ? (
+        <LeadershipTimeSheets />
+      ) : (
+        <TimeSheetsSection api={api} step={step} week={week} bookHours={supervisor ? { tasks, onOpen: setOpen } : undefined} />
+      )}
     </>
   );
 }

@@ -91,14 +91,17 @@ async function renderScreen(options: Options = {}) {
   const user = userEvent.setup();
   const onDone = vi.fn();
   render(<ApproveCompletion api={apiClient()} taskKey={TASK} onDone={onDone} />);
-  await screen.findByText('Week ending 19-Nov-2026');
   if (options.weekStatus === undefined || options.weekStatus === 200) {
-    await screen.findByText('WP-000457');
+    await screen.findByRole('region', { name: 'Work Packs of the week' });
+  } else {
+    await new Promise((resolve) => setTimeout(resolve, 100)); // the week read has answered 404
   }
   return { ...backend, user, onDone };
 }
 
-const rowOf = (workpack: string) => screen.getByText(workpack).closest('tr') as HTMLElement;
+// BPA-148: the screen shows one Work Pack; the "Work Packs of the week" list chooses it
+const choose = (user: ReturnType<typeof userEvent.setup>, workpack: string) =>
+  user.click(within(screen.getByRole('region', { name: 'Work Packs of the week' })).getByRole('button', { name: workpack }));
 
 describe('ApproveCompletion', () => {
   afterEach(() => {
@@ -106,23 +109,39 @@ describe('ApproveCompletion', () => {
     vi.unstubAllGlobals();
   });
 
-  it('BPA60_theGridShowsEveryWorkPackWithItsInformationColumns', async () => {
-    await renderScreen();
+  it('BPA60_theScreenShowsTheChosenWorkPackWithItsInformation', async () => {
+    const { user } = await renderScreen();
 
-    const first = rowOf('WP-000457');
-    expect(within(first).getByText('Reported by production: 40.00%')).toBeInTheDocument();
-    expect(within(first).getByText('150.00')).toBeInTheDocument();
-    expect(within(first).getByText('142.50')).toBeInTheDocument();
-    expect(within(first).getByText('7.50')).toBeInTheDocument();
-    expect(within(first).getByLabelText('Approved % for WP-000457')).toHaveValue('40');
-    expect(within(rowOf('WP-000470')).getByText('No report row')).toBeInTheDocument();
-    expect(within(rowOf('WP-000470')).getByLabelText('Approved % for WP-000470')).toHaveValue('0');
+    const info = screen.getByRole('region', { name: 'For information' });
+    expect(within(info).getByText('40%')).toBeInTheDocument(); // Reported by production
+    expect(within(info).getByText('142.5 h')).toBeInTheDocument(); // Approved hours
+    expect(within(info).getByText('150 h')).toBeInTheDocument(); // FMS actual hours
+    expect(screen.getByLabelText('This week (%)')).toHaveValue('40');
+    const list = screen.getByRole('region', { name: 'Work Packs of the week' });
+    expect(within(list).getByText('Reported by production: 40.00%')).toBeInTheDocument();
+
+    await choose(user, 'WP-000470');
+    expect(screen.getByLabelText('This week (%)')).toHaveValue('0');
+  });
+
+  it('BPA148_requestRetractionIsEnabledOnlyWhereAReasonIsAsked', async () => {
+    const { user } = await renderScreen();
+    const checks = screen.getByRole('complementary', { name: 'Checks' });
+    for (const name of ['Previous week locked', 'Not above 100%', 'Not below last week', 'Remark']) {
+      expect(within(checks).getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByRole('button', { name: 'Request retraction' })).toBeDisabled();
+
+    const input = screen.getByLabelText('This week (%)');
+    await user.clear(input);
+    await user.type(input, '25');
+    expect(screen.getByRole('button', { name: 'Request retraction' })).toBeEnabled();
   });
 
   it('BPA60_approvingWithoutChangesSendsEveryWorkPack', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body).toEqual({
@@ -138,18 +157,18 @@ describe('ApproveCompletion', () => {
 
   it('BPA60_aChangedPercentNeedsARemarkBeforeTheCallIsMade', async () => {
     const { user, calls, onDone } = await renderScreen();
-    const input = screen.getByLabelText('Approved % for WP-000457');
+    const input = screen.getByLabelText('This week (%)');
 
     await user.clear(input);
     await user.type(input, '38');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText('A remark is required when the approved % differs from the reported %')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
     expect(onDone).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText('Remark for WP-000457'), 'FMS double-counted cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Remark'), 'FMS double-counted cutting');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const sent = calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body as {
@@ -164,11 +183,11 @@ describe('ApproveCompletion', () => {
 
   it('BPA60_aPercentWithThreeDecimalsIsRefusedOnTheScreen', async () => {
     const { user, calls } = await renderScreen();
-    const input = screen.getByLabelText('Approved % for WP-000457');
+    const input = screen.getByLabelText('This week (%)');
 
     await user.clear(input);
     await user.type(input, '38.125');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText('Completion % can have at most 2 decimal places')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
@@ -178,7 +197,7 @@ describe('ApproveCompletion', () => {
     const detail = 'Week ending 12-Nov-2026 must be locked first';
     const { user, onDone } = await renderScreen({ completeStatus: 409, completeDetail: detail });
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
@@ -195,7 +214,7 @@ describe('ApproveCompletion, a week that cannot be loaded', () => {
   it('BPA60_aWeekThatCannotBeLoadedBlocksCompletion', async () => {
     const { user, calls, onDone } = await renderScreen({ weekStatus: 404 });
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(await screen.findByText('The week could not be loaded')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
@@ -213,13 +232,13 @@ describe('ApproveCompletion, retractions', () => {
 
   it('BPA63_decreaseWithoutReasonIsRefused', async () => {
     const { user, calls, onDone } = await renderScreen();
-    const input = screen.getByLabelText('Approved % for WP-000457');
-    expect(screen.queryByLabelText('Retraction reason for WP-000457')).not.toBeInTheDocument();
+    const input = screen.getByLabelText('This week (%)');
+    expect(screen.queryByLabelText('Retraction reason')).not.toBeInTheDocument();
 
     await user.clear(input);
     await user.type(input, '25');
-    await user.type(screen.getByLabelText('Remark for WP-000457'), 'FMS double-counted cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Remark'), 'FMS double-counted cutting');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     expect(
       await screen.findByText('A retraction reason is required when completion falls below last week (30%)'),
@@ -227,8 +246,8 @@ describe('ApproveCompletion, retractions', () => {
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
     expect(onDone).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText('Retraction reason for WP-000457'), 'FMS double-counted cutting');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.type(screen.getByLabelText('Retraction reason'), 'FMS double-counted cutting');
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const sent = calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body as {
@@ -252,8 +271,9 @@ describe('ApproveCompletion, retractions', () => {
     };
     await renderScreen({ rows: [declined, ROWS[1], ROWS[2]] });
 
-    expect(within(rowOf('WP-000457')).getByText('Retraction declined: Recheck with FMS first')).toBeInTheDocument();
-    expect(within(rowOf('WP-000461')).queryByText(/Retraction declined/)).not.toBeInTheDocument();
+    expect(screen.getByText('Retraction declined: Recheck with FMS first')).toBeInTheDocument();
+    const list = screen.getByRole('region', { name: 'Work Packs of the week' });
+    expect(within(list).getAllByText('Declined')).toHaveLength(1);
   });
 });
 
@@ -268,8 +288,8 @@ describe('ApproveCompletion, an approved retraction', () => {
     const approved = { ...ROWS[0], approvedPct: 25, remark: 'FMS double-counted cutting', retractionApproved: true };
     const { user, calls, onDone } = await renderScreen({ rows: [approved, ROWS[1], ROWS[2]] });
 
-    expect(screen.queryByLabelText('Retraction reason for WP-000457')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    expect(screen.queryByLabelText('Retraction reason')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const sent = calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body as {

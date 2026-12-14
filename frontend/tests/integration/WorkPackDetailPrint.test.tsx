@@ -181,10 +181,11 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(await screen.findByText('Your groups do not allow this call')).toBeInTheDocument();
   });
 
-  it('BPA146_thereIsNoPrintListNoPillAndNoBlockOnMyTasks', async () => {
+  // Changed on purpose (BPA-148, Ahsan, 11 Dec 2026): the Print Work Packs pill and its page are back for the Time & Method Analyst, as the prototype draws them; My tasks still has no print block.
+  it('BPA146_thereIsNoPrintBlockOnMyTasksAndThePillIsOnTheWorkPacksPage', async () => {
     const { calls } = open('time-method-analyst', pdf, '/workpacks');
     await screen.findByRole('heading', { level: 1, name: 'Work Packs' });
-    expect(screen.queryByRole('link', { name: 'Print Work Packs' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Print Work Packs' })).toHaveAttribute('href', '/workpacks/print');
     cleanup();
     open('time-method-analyst', pdf, '/tasks');
     await screen.findByRole('heading', { level: 1, name: 'My tasks' });
@@ -192,10 +193,12 @@ describe('BPA-146 the print of a Work Pack is in its detail', () => {
     expect(calls.prints).toBe(0);
   });
 
-  it('BPA146_theOldPrintListRouteIsGone', async () => {
+  // Changed on purpose (BPA-148): the print list route is back, for the Time & Method Analyst only.
+  it('BPA148_thePrintWorkPacksPageIsForTheTimeAndMethodAnalyst', async () => {
     open('time-method-analyst', pdf, '/workpacks/print');
-    await screen.findByRole('main');
-    expect(screen.queryByRole('table', { name: 'Print Work Packs' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: 'Print Work Packs' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Print Work Packs' })).toBeInTheDocument();
+    cleanup();
+    open('ppc-team', pdf, '/workpacks/print');
+    expect(await screen.findByText("You don't have access to this page")).toBeInTheDocument();
   });
 });

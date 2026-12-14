@@ -135,4 +135,28 @@ describe('Needs attention (BPA-118; every threshold is an ASSUMPTION of the prot
     expect(reopened.detail).toBe('Week 46 · reopened');
     expect(reopened.drawer.rows[0]).toContain('Late hours');
   });
+
+  it('BPA148_theRetractionAndFmsPanelsListTheirRowsWithAWorkPackLink', () => {
+    const input = {
+      ...none,
+      lastWeek: 46,
+      signals: {
+        ...none.signals,
+        retractionsWaiting: 2,
+        fmsRowsNotRead: 1,
+        retractions: [
+          { workpackNumber: 'WP-001042', projectRef: 'FC-2026-003', previousPct: 20, reportedPct: 15 },
+          { workpackNumber: 'WP-001059', projectRef: 'FC-2026-006', previousPct: 0, reportedPct: 0 },
+        ],
+        fmsRowsNotReadList: [{ workpackNumber: 'WP-001100', projectRef: 'FC-2026-008', outcome: 'Invalid' }],
+      },
+    };
+    const retr = by(input, 'Progress retractions waiting').drawer;
+    expect(retr.head).toEqual(['Work Pack', 'Project', 'Week 46 %', 'Reported %']);
+    expect(retr.rows[0]).toEqual(['WP-001042', 'FC-2026-003', '20%', '15%']);
+    expect(retr.links).toEqual(['/workpacks/WP-001042', '/workpacks/WP-001059']);
+    const fms = by(input, 'FMS report rows not read').drawer;
+    expect(fms.rows).toEqual([['FC-2026-008', 'WP-001100', 'Not read']]);
+    expect(fms.links).toEqual(['/workpacks/WP-001100']);
+  });
 });

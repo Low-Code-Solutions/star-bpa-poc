@@ -35,6 +35,15 @@ function stub() {
             },
             validationMessages: [],
           });
+        case '/api/v1/workpacks/WP-000457/release-context':
+          return json(200, {
+            workpackNumber: 'WP-000457',
+            projectName: 'Subsea skid 006',
+            cbsCode: '2310',
+            drawingRef: 'DWG-118',
+            revisions: [{ revision: 'A', status: 'IFC', registeredAt: '2026-10-20', countsForRelease: true }],
+            reservations: [{ materialRef: 'MAT-PIPE-06', traceabilityNumber: 'TR-5531' }],
+          });
         case '/api/v1/business-date':
           return json(200, { date: '2026-10-21', zone: 'Asia/Riyadh' });
         case '/api/v1/activities':
@@ -68,9 +77,16 @@ async function open() {
   const onClose = vi.fn();
   const user = userEvent.setup();
   render(<ConfirmWorkPack api={apiClient()} taskKey={TASK} onDone={onDone} onClose={onClose} />);
-  await screen.findByDisplayValue('150');
-  await screen.findByRole('option', { name: /MAT-PIPE-06/ });
+  await screen.findByRole('table', { name: 'Drawing revisions' });
   return { user, onDone, onClose };
+}
+
+// BPA-148: the Draft is read only; "Correct Draft" opens the editable form of BPA-8 and BPA-23.
+async function openCorrecting() {
+  const opened = await open();
+  await opened.user.click(screen.getByRole('button', { name: 'Correct Draft' }));
+  await screen.findByDisplayValue('150');
+  return opened;
 }
 
 describe('BPA-146 Confirm Work Pack matches the prototype', () => {
@@ -85,29 +101,69 @@ describe('BPA-146 Confirm Work Pack matches the prototype', () => {
     vi.unstubAllGlobals();
   });
 
+  it('BPA148_aPassingDraftShowsNoReleaseCheckBanner', async () => {
+    await open();
+    expect(screen.queryByRole('region', { name: 'Release checks' })).toBeNull();
+  });
+
+  it('BPA148_failedChecksAreDrawnInTheReturnedBannerStyle', async () => {
+    stub();
+    const base = globalThis.fetch as unknown as (i: Request) => Promise<Response>;
+    vi.stubGlobal('fetch', async (input: Request) =>
+      new URL(input.url).pathname.endsWith('/release-context')
+        ? json(200, {
+            workpackNumber: 'WP-000457',
+            projectName: 'P',
+            cbsCode: '2310',
+            drawingRef: 'DWG-118',
+            revisions: [{ revision: 'A', status: 'IFA', registeredAt: '2026-10-20', countsForRelease: false }],
+            reservations: [],
+          })
+        : base(input),
+    );
+    render(<ConfirmWorkPack api={apiClient()} taskKey={TASK} onDone={vi.fn()} onClose={vi.fn()} />);
+    const banner = await screen.findByRole('region', { name: 'Release checks' });
+    expect(within(banner).getByText('Materials are not reserved for this Workpack')).toBeInTheDocument();
+    expect(within(banner).getByText('Drawing is not approved (IFC or As-Built required)')).toBeInTheDocument();
+  });
+
   it('BPA146_theScreenIsCalledConfirmWorkPack', async () => {
     await open();
     expect(screen.getByRole('form', { name: 'Confirm Work Pack' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Confirm Work Pack' })).toBeInTheDocument();
   });
 
-  it('BPA146_theBlocksHaveThePrototypeTitlesAndNoChecksAreInvented', async () => {
+  // Changed on purpose (BPA-148, Ahsan, 11 Dec 2026): the screen is the prototype's: the Draft read only in five blocks, with the release Checks from the D365 context.
+  it('BPA148_theBlocksHaveThePrototypeTitlesAndTheReleaseChecksShow', async () => {
     await open();
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim())).toEqual([
       'Work Pack',
-      'Activity · read only from D365 F&O',
-      'Estimate by phase (man-hours)',
-      'Materials (one phase per material)',
+      'Project and activity · read only from D365 F&O',
+      'Drawing revisions · read only from D365 Document Control',
+      'Materials and reservations · read only from D365 F&O',
+      'Estimate by phase',
     ]);
-    expect(screen.queryByRole('complementary', { name: 'Checks' })).not.toBeInTheDocument();
   });
 
-  it('BPA146_theButtonsAreConfirmWorkPackAndCancel', async () => {
+  it('BPA148_theChecksSayMaterialsReservedAndDrawingApproved', async () => {
+    await open();
+    const aside = within(screen.getByRole('complementary', { name: 'Checks' }));
+    expect(aside.getByText('Materials reserved').closest('li')).toHaveAttribute('data-state', 'pass');
+    expect(aside.getByText('All 1 materials reserved for the drawing')).toBeInTheDocument();
+    expect(aside.getByText('Drawing approved').closest('li')).toHaveAttribute('data-state', 'pass');
+    expect(aside.getByText(/DWG-118 Rev A is IFC \(latest revision\)/)).toBeInTheDocument();
+    const materials = within(screen.getByRole('table', { name: 'Materials and reservations' }));
+    expect(materials.getByText('TR-5531')).toBeInTheDocument();
+    expect(screen.getByText('WP-000457 · Subsea skid 006')).toBeInTheDocument();
+  });
+
+  it('BPA146_theButtonsAreConfirmWorkPackCorrectDraftAndCancel', async () => {
     const { user, onClose } = await open();
     expect(screen.queryByRole('button', { name: 'Complete task' })).not.toBeInTheDocument();
     const confirm = screen.getByRole('button', { name: 'Confirm Work Pack' });
     expect(confirm).toHaveClass('button--primary');
     expect(confirm).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Correct Draft' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -115,11 +171,11 @@ describe('BPA-146 Confirm Work Pack matches the prototype', () => {
   it('BPA146_confirmingHandsOffToTheProjectEngineer', async () => {
     const { user, onDone } = await open();
     await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith('WP-000457 confirmed. Next step: Project Engineer.'));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('WorkPack Created Successfully'));
   });
 
   it('BPA146_aBlockedConfirmationHandsOffNothing', async () => {
-    const { user, onDone } = await open();
+    const { user, onDone } = await openCorrecting();
     await user.clear(screen.getByLabelText('Man hours 1'));
     await user.click(screen.getByRole('button', { name: 'Confirm Work Pack' }));
     expect(within(screen.getByRole('alert')).getByText('Assign Manhour to each phase')).toBeInTheDocument();

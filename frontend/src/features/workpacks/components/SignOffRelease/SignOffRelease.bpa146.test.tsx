@@ -51,7 +51,7 @@ async function open() {
   const onClose = vi.fn();
   const user = userEvent.setup();
   render(<SignOffRelease api={apiClient()} taskKey={TASK} onDone={onDone} onClose={onClose} />);
-  await screen.findByDisplayValue('WP-000457');
+  await screen.findAllByText('WP-000457');
   return { user, onDone, onClose, bodies };
 }
 

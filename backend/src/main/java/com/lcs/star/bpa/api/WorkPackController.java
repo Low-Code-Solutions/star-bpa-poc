@@ -58,14 +58,29 @@ public class WorkPackController implements WorkpacksApi {
     private final WorkPackDetailService details;
     private final WorkPackOpenTaskService openTasks;
     private final ProjectScope projectScope;
+    private final com.lcs.star.bpa.persistence.WorkPackReleaseContextRepository releaseContext;
 
     public WorkPackController(CamundaProcessClient camunda, WorkPackListRepository list, WorkPackDetailService details, WorkPackOpenTaskService openTasks,
-            ProjectScope projectScope) {
+            ProjectScope projectScope, com.lcs.star.bpa.persistence.WorkPackReleaseContextRepository releaseContext) {
         this.camunda = camunda;
         this.list = list;
         this.details = details;
         this.openTasks = openTasks;
         this.projectScope = projectScope;
+        this.releaseContext = releaseContext;
+    }
+
+    /** BPA-148: the read-only D365 context of the Confirm Work Pack screen (drawing revisions, reservations, CBS, project name); the project scope applies like the detail's. */
+    @Override
+    public ResponseEntity<com.lcs.star.bpa.api.generated.model.WorkPackReleaseContext> getWorkPackReleaseContext(String workpackNumber) {
+        WorkPackDetailRepository.Header header = readable(workpackNumber);
+        var head = releaseContext.head(workpackNumber);
+        var out = new com.lcs.star.bpa.api.generated.model.WorkPackReleaseContext(workpackNumber, head.drawingRef(),
+                releaseContext.revisions(head.drawingRef()).stream().map(r -> new com.lcs.star.bpa.api.generated.model.WorkPackReleaseContextRevisionsInner(r.revision(), r.status(), r.registeredAt(), r.countsForRelease())).toList(),
+                releaseContext.reservations(head.drawingRef()).stream().map(r -> new com.lcs.star.bpa.api.generated.model.WorkPackReleaseContextReservationsInner(r.materialRef(), r.traceabilityNumber())).toList());
+        out.setProjectName(head.projectName());
+        out.setCbsCode(head.cbsCode());
+        return ResponseEntity.ok(out);
     }
 
 

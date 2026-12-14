@@ -176,6 +176,53 @@ class DashboardRepository {
         return result;
     }
 
+    /** BPA-148 (ASSUMPTION): earned hours by phase at a Locked week = Σ approved percentage / 100 x the Work Pack's man-hours of the phase. */
+    Map<String, BigDecimal> earnedByPhase(List<String> projects, LocalDate weekEnding) {
+        Map<String, BigDecimal> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, sum(coalesce(wp.approved_pct, 0) / 100 * p.manhours) AS h FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
+                + "JOIN bpa.workpack_progress wp ON wp.workpack_id = w.id JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "
+                + "WHERE pp.week_ending = :week AND w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) GROUP BY p.phase", params(projects).addValue("week", weekEnding), rs -> {
+                    result.put(rs.getString("phase"), rs.getBigDecimal("h"));
+                });
+        return result;
+    }
+
+    /** BPA-148: the Work Packs that have a phase, by phase and status (every status). Value order: draft, released, in progress, completed. */
+    Map<String, int[]> workPacksByPhaseAndStatus(List<String> projects) {
+        Map<String, int[]> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, w.status, count(DISTINCT w.id) AS n FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE + "WHERE b.project_ref IN (:projects) GROUP BY p.phase, w.status", params(projects), rs -> {
+            int[] counts = result.computeIfAbsent(rs.getString("phase"), k -> new int[4]);
+            switch (rs.getString("status")) {
+                case "Draft" -> counts[0] = rs.getInt("n");
+                case "Released" -> counts[1] = rs.getInt("n");
+                case "In Progress" -> counts[2] = rs.getInt("n");
+                case "Completed" -> counts[3] = rs.getInt("n");
+                default -> { }
+            }
+        });
+        return result;
+    }
+
+    record PhaseItem(String number, String project, String status, BigDecimal hours) {
+    }
+
+    /** BPA-148: the Work Packs that have a phase, by phase: number, project, status and the phase's own man-hours (every status). */
+    Map<String, List<PhaseItem>> workPacksByPhase(List<String> projects) {
+        Map<String, List<PhaseItem>> result = new LinkedHashMap<>();
+        jdbc.query("SELECT p.phase, w.workpack_number, b.project_ref, w.status, p.manhours FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
+                + "WHERE b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects), rs -> {
+            result.computeIfAbsent(rs.getString("phase"), k -> new java.util.ArrayList<>())
+                    .add(new PhaseItem(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("status"), rs.getBigDecimal("manhours")));
+        });
+        return result;
+    }
+
+    /** BPA-148: which of these week endings are Locked. */
+    java.util.Set<LocalDate> lockedWeeks(LocalDate from, LocalDate to) {
+        return new java.util.HashSet<>(jdbc.queryForList("SELECT week_ending FROM bpa.progress_period WHERE status = 'Locked' AND week_ending BETWEEN :from AND :to",
+                new MapSqlParameterSource("from", from).addValue("to", to), LocalDate.class));
+    }
+
     /** Average of (approved - previous) percentage points of the In Progress Work Packs that have a row in the week; null when none. */
     BigDecimal gainedPoints(List<String> projects, LocalDate weekEnding) {
         return jdbc.queryForObject("SELECT avg(wp.approved_pct - wp.previous_pct) FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "
@@ -212,9 +259,14 @@ class DashboardRepository {
         return result;
     }
 
-    /** The Draft Work Packs of the projects (ids, for the release check's own two queries). */
-    List<java.util.UUID> draftWorkPacks(List<String> projects) {
-        return jdbc.queryForList("SELECT w.id FROM bpa.workpack w" + SCOPE + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects), java.util.UUID.class);
+    record DraftWorkPack(java.util.UUID id, String number, java.math.BigDecimal hours) {
+    }
+
+    /** The Draft Work Packs of the projects (id and number, for the release check's own two queries and the Draft cards). */
+    List<DraftWorkPack> draftWorkPacks(List<String> projects) {
+        return jdbc.query("SELECT w.id, w.workpack_number, coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS hours FROM bpa.workpack w" + SCOPE
+                + "WHERE w.status = 'Draft' AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
+                (rs, i) -> new DraftWorkPack(rs.getObject("id", java.util.UUID.class), rs.getString("workpack_number"), rs.getBigDecimal("hours")));
     }
 
     /** Retraction requests with no decision yet, for Work Packs of the projects. */
@@ -222,6 +274,26 @@ class DashboardRepository {
         Integer n = jdbc.queryForObject("SELECT count(*) FROM bpa.progress_retraction r JOIN bpa.workpack_progress g ON g.id = r.workpack_progress_id JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
                 + "WHERE r.decision IS NULL AND b.project_ref IN (:projects)", params(projects), Integer.class);
         return n == null ? 0 : n;
+    }
+
+    record Retraction(String workpackNumber, String projectRef, java.math.BigDecimal previousPct, java.math.BigDecimal reportedPct) {
+    }
+
+    /** BPA-148: the retraction requests with no decision yet, one row each (the rows retractionsWaiting counts), by Work Pack number. */
+    List<Retraction> retractions(List<String> projects) {
+        return jdbc.query("SELECT w.workpack_number, b.project_ref, g.previous_pct, g.reported_pct FROM bpa.progress_retraction r JOIN bpa.workpack_progress g ON g.id = r.workpack_progress_id JOIN bpa.workpack w ON w.id = g.workpack_id" + SCOPE
+                + "WHERE r.decision IS NULL AND b.project_ref IN (:projects) ORDER BY w.workpack_number", params(projects),
+                (rs, i) -> new Retraction(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getBigDecimal("previous_pct"), rs.getBigDecimal("reported_pct")));
+    }
+
+    record NotRead(String workpackNumber, String projectRef, String outcome) {
+    }
+
+    /** BPA-148: the rows fmsRowsNotRead counts, one row each. */
+    List<NotRead> fmsRowsNotReadList(List<String> projects) {
+        return jdbc.query("SELECT r.workpack_number, b.project_ref, r.outcome FROM bpa.completion_report_row r JOIN bpa.workpack w ON w.workpack_number = r.workpack_number" + SCOPE
+                + "WHERE r.outcome <> 'Read' AND b.project_ref IN (:projects) ORDER BY b.project_ref, r.workpack_number", params(projects),
+                (rs, i) -> new NotRead(rs.getString("workpack_number"), rs.getString("project_ref"), rs.getString("outcome")));
     }
 
     /** Rows of FMS completion reports whose outcome is not Read, for Work Packs of the projects (a row naming no Work Pack of theirs is not counted). */
@@ -351,14 +423,14 @@ class DashboardRepository {
     // --- BPA-118 checkpoint 2: the project reads of BPA-143 ----------------------------------------------------------------------------------
 
     /** What project_info and the first activity (by activity_ref) say about a project; the strings are stored text. */
-    record Identity(String name, String stage, String health, String facilityType, String crpoNo) {
+    record Identity(String name, String stage, String health, String facilityType, String crpoNo, String yardConstruction) {
     }
 
     /** Identity by project reference, in the order given. A project with no project_info row is named by its reference with "Not set" (ASSUMPTION); the facility copy may be null. */
     Map<String, Identity> projectIdentities(List<String> projects) {
         Map<String, String[]> info = new LinkedHashMap<>();
-        jdbc.query("SELECT project_ref, name, stage, health FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
-            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health")});
+        jdbc.query("SELECT project_ref, name, stage, health, yard_construction FROM bpa.project_info WHERE project_ref IN (:projects)", params(projects), rs -> {
+            info.put(rs.getString("project_ref"), new String[] {rs.getString("name"), rs.getString("stage"), rs.getString("health"), rs.getString("yard_construction")});
         });
         Map<String, String[]> facility = new LinkedHashMap<>();
         jdbc.query("SELECT DISTINCT ON (b.project_ref) b.project_ref, a.fac_type, a.fac_crpo FROM bpa.activity a JOIN bpa.wbs b ON b.wbs_ref = a.wbs_ref "
@@ -369,7 +441,7 @@ class DashboardRepository {
         for (String p : projects) {
             String[] i = info.get(p);
             String[] f = facility.get(p);
-            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1]));
+            result.put(p, new Identity(i == null ? p : i[0], i == null ? "Not set" : i[1], i == null ? "Not set" : i[2], f == null ? null : f[0], f == null ? null : f[1], i == null ? null : i[3]));
         }
         return result;
     }

@@ -2,6 +2,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useAuth } from '@/context/AuthContext';
 import { DashboardControls } from '@/features/dashboard/components/DashboardControls';
 import { ManHoursSection, PhaseSection } from '@/features/dashboard/components/DashboardSections';
+import { LeadershipManHours, LeadershipPhases } from '@/features/dashboard/components/LeadershipManHours';
+import { isLeadership } from '@/features/navigation/navigation';
 import { WorkPackHoursTable } from '@/features/dashboard/components/WorkPackHoursTable';
 import { useDashboardWorkPackHours } from '@/features/dashboard/hooks/useDashboardReads';
 import { personaGroup } from '@/features/dashboard/sections';
@@ -16,6 +18,7 @@ export function ManhoursPage() {
   useTrail([{ label: 'Man-hours', to: '/man-hours' }]);
   const { me } = useAuth();
   const count = useDashboardWorkPackHours(personaGroup(me?.groups ?? []) ?? '').data?.rows.length;
+  const leadership = me !== undefined && me !== null && isLeadership(me.groups);
   const base = 'Estimated, earned and approved actual hours per Work Pack';
   return (
     <>
@@ -26,8 +29,17 @@ export function ManhoursPage() {
         actions={<DashboardControls />}
       />
       <div className="dashboard-sections">
-        <ManHoursSection />
-        <PhaseSection />
+        {leadership ? (
+          <>
+            <LeadershipManHours />
+            <LeadershipPhases />
+          </>
+        ) : (
+          <>
+            <ManHoursSection />
+            <PhaseSection />
+          </>
+        )}
       </div>
       <WorkPackHoursTable />
     </>

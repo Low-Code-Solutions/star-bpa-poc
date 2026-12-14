@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '@/components/common/Icon';
 import { Link } from 'react-router';
 import { KpiTile } from '@/components/common/KpiTile';
 import { ListTable } from '@/components/common/ListTable';
@@ -231,7 +232,8 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
               ],
               action: (
                 <Link
-                  className="row-action"
+                  className="row-action row-action--icon"
+                  title="View"
                   to={`/manpower/${w.badgeNo}`}
                   state={{
                     from: [
@@ -241,7 +243,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
                   }}
                   aria-label={`View Worker ${w.badgeNo}`}
                 >
-                  View
+                  <Icon name="eye" size={18} strokeWidth={1.8} />
                 </Link>
               ),
             }))}

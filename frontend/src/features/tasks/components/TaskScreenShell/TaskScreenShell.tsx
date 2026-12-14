@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/common/Button';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
+import { Icon, type IconName } from '@/components/common/Icon';
 import type { Api } from '@/services/apiClient';
 import { useTrailTail } from '@/features/navigation/TrailContext';
+import { useTaskHeaderSetter } from '../../TaskHeaderContext';
 import { useCompleteTask } from '../../hooks/useCompleteTask';
 import { useTask } from '../../hooks/useTask';
 import type { Task } from '../../tasks.types';
@@ -13,6 +15,9 @@ type Props = {
   /** The form's accessible name and its heading, e.g. "Create Work Pack". */
   title: string;
   onDone: (message?: string) => void;
+  /** BPA-148: the prototype's page head: an icon tile and a line under the title ("WP-001248 · Subsea skid 006"). Both optional; without them the heading is the plain one. */
+  icon?: IconName;
+  subtitle?: string;
   /** BPA-146: the hand-off text given to onDone once the task is completed (the prototype names who acts next). */
   doneMessage?: () => string | undefined;
   /** BPA-146: the screen's own buttons in place of the completion button and Cancel (Sign off Work Pack release has three). Each submit button completes through the same checks. */
@@ -44,6 +49,8 @@ export function TaskScreenShell({
   api,
   taskKey,
   title,
+  icon,
+  subtitle,
   onDone,
   doneMessage,
   actions,
@@ -55,6 +62,14 @@ export function TaskScreenShell({
   onCancel,
   children,
 }: Props) {
+  const setHeader = useTaskHeaderSetter();
+  const inPage = setHeader !== null && icon !== undefined; // the My tasks page draws the head (icon tile, title, line) above, and the sheet is flat
+  useEffect(() => {
+    if (inPage) {
+      setHeader({ title, subtitle, icon });
+      return () => setHeader(null);
+    }
+  }, [inPage, setHeader, title, subtitle, icon]);
   useTrailTail(title); // BPA-126: the open task's title is the last item of the breadcrumb
   const { data: task } = useTask(api, taskKey);
   const complete = useCompleteTask(api);
@@ -90,8 +105,20 @@ export function TaskScreenShell({
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={title} className="task-sheet">
-      <h2 className="task-tag">{title}</h2>
+    <form onSubmit={submit} noValidate aria-label={title} className={inPage ? 'task-sheet task-sheet--page' : 'task-sheet'}>
+      {inPage ? null : icon ? (
+        <div className="task-head">
+          <span className="page-header__tile" aria-hidden="true">
+            <Icon name={icon} size={26} strokeWidth={1.8} stroke="var(--primary)" />
+          </span>
+          <div>
+            <h2 className="task-tag">{title}</h2>
+            {subtitle ? <div className="page-header__sub">{subtitle}</div> : null}
+          </div>
+        </div>
+      ) : (
+        <h2 className="task-tag">{title}</h2>
+      )}
       <ErrorMessage messages={messages} />
       {children}
       {canComplete && (

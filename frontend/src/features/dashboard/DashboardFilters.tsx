@@ -9,7 +9,7 @@ import { openWeek } from './sections';
  * the user's projects; "Clear" selects none, which replaces every section by "No project selected".
  */
 /** The picks of the Leadership header Filters drawer (BPA-118 checkpoint 8). They narrow the project selection; picking projects by hand or by stage clears them. */
-export type FilterAttrs = { facilityType: string[]; health: string[] };
+export type FilterAttrs = { facilityType: string[]; health: string[]; yardConstruction: string[] };
 
 export type Filters = {
   from: string;
@@ -30,7 +30,7 @@ export function DashboardFiltersProvider({ api, children }: { api: Api; children
   const mine = useMyProjects(api);
   const [range, setRangeState] = useState<{ from: string; to: string } | null>(null);
   const [picked, setPicked] = useState<string[] | null>(null); // null = all the user's projects
-  const [attrs, setAttrsState] = useState<FilterAttrs>({ facilityType: [], health: [] });
+  const [attrs, setAttrsState] = useState<FilterAttrs>({ facilityType: [], health: [], yardConstruction: [] });
   const allProjects = useMemo(() => (mine.data ?? []).map((p) => p.projectRef), [mine.data]);
   const week = today ? openWeek(today) : null;
   const effective = range ?? week;
@@ -41,7 +41,7 @@ export function DashboardFiltersProvider({ api, children }: { api: Api; children
     projects: picked ?? allProjects,
     setRange: (from, to) => setRangeState({ from, to }),
     setProjects: (projects) => {
-      setAttrsState({ facilityType: [], health: [] });
+      setAttrsState({ facilityType: [], health: [], yardConstruction: [] });
       setPicked(projects);
     },
     attrs,

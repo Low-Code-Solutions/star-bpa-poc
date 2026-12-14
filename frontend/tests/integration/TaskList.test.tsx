@@ -152,7 +152,7 @@ describe('TaskList', () => {
     await user.selectOptions(screen.getByLabelText('Phase 2'), 'Welding');
     await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
-    expect(await screen.findByText('Work Pack created as Draft. Next step: Time & Method Analyst.')).toBeInTheDocument(); // BPA-146: the prototype hand-off text
+    expect(await screen.findByText('Work Pack created successfully, Next step: Confirm Work Pack')).toBeInTheDocument(); // BPA-148: the text of Ahsan (11 Dec 2026); this fake has no Confirm task, so no number
     expect(completed.map((c) => c.key)).toEqual([FIRST, RETURNED]);
     expect(completed[1].variables.phases).toEqual([
       { phase: 'Cutting', manhours: 150 },

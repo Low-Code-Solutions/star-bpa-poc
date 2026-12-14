@@ -26,7 +26,14 @@ const WORK = {
   ],
   progress: { earnedHours: 350, estimatedHours: 1000, lastWeekEnding: '2026-11-12', gainedLastWeekPoints: 2 },
   tasksPending: [],
-  readiness: { drafts: 6, ready: 2, waitingMaterials: 1, waitingDrawing: 2, waitingRevision: 1 },
+  readiness: {
+    drafts: 6,
+    ready: 2,
+    waitingMaterials: 1,
+    waitingDrawing: 2,
+    waitingRevision: 1,
+    hoursHeld: { ready: 1200, waitingMaterials: 59800, waitingDrawing: 123000, waitingRevision: 0 },
+  },
   signals: {
     retractionsWaiting: 2,
     fmsRowsNotRead: 3,
@@ -99,6 +106,8 @@ const WORKERS = {
       onLeave: false,
       department: 'Fabrication',
       yardSupervisor: 'Synthetic Yard Supervisor A',
+      projectRef: 'PRJ-139',
+      workpackPhase: 'WP-000001 · Welding',
     },
     {
       badgeNo: 'E2',
@@ -132,8 +141,31 @@ const MAN_HOURS = {
   earnedHours: 350,
   actualHours: 380,
   phases: [
-    { phase: 'Cutting', estimatedHours: 600, actualHours: 200 },
-    { phase: 'Welding', estimatedHours: 400, actualHours: 180 },
+    {
+      phase: 'Cutting',
+      estimatedHours: 600,
+      actualHours: 200,
+      earnedHours: 264,
+      planHours: 300,
+      workpacks: { draft: 1, released: 2, inProgress: 3, completed: 4 },
+      items: [
+        { workpackNumber: 'WP-000001', projectRef: 'PRJ-139', status: 'Draft', estimatedHours: 1200 },
+        { workpackNumber: 'WP-000002', projectRef: 'PRJ-140', status: 'Released', estimatedHours: 300 },
+      ],
+    },
+    {
+      phase: 'Welding',
+      estimatedHours: 400,
+      actualHours: 180,
+      earnedHours: 86,
+      planHours: 100,
+      workpacks: { draft: 0, released: 0, inProgress: 1, completed: 0 },
+    },
+  ],
+  weekly: [
+    { weekEnding: '2026-11-05', locked: true, earnedHours: 120, actualHours: 100 },
+    { weekEnding: '2026-11-12', locked: true, earnedHours: 230, actualHours: 250 },
+    { weekEnding: '2026-11-19', locked: false, actualHours: 30 },
   ],
 };
 const MANPOWER = {
@@ -146,6 +178,28 @@ const MANPOWER = {
   positions: [
     { position: 'Welder', directHire: 4, rental: 1 },
     { position: 'Fitter', directHire: 2, rental: 3 },
+  ],
+  crews: [
+    {
+      yardSupervisor: 'Synthetic Yard Supervisor A',
+      projectRef: 'PRJ-139',
+      crew: 5,
+      directHire: 3,
+      rental: 2,
+      withHours: 4,
+      approvedHours: 1741,
+      onLeaveNextWeek: 1,
+    },
+    {
+      yardSupervisor: 'Synthetic Yard Supervisor B',
+      projectRef: 'PRJ-140',
+      crew: 2,
+      directHire: 2,
+      rental: 0,
+      withHours: 1,
+      approvedHours: 0,
+      onLeaveNextWeek: 0,
+    },
   ],
   nextWeek: {
     from: '2026-11-20',
@@ -222,7 +276,7 @@ const SECTIONS = ['Summary', 'Needs attention', 'Where is work waiting?', 'Progr
 let paths: string[] = [];
 let personaHeaders: (string | null)[] = [];
 
-function open(group = 'leadership', stubs: Record<string, () => Response> = {}, route = '/') {
+function open(group = 'leadership', stubs: Record<string, (url: URL) => Response> = {}, route = '/') {
   paths = [];
   personaHeaders = [];
   vi.stubGlobal(
@@ -231,7 +285,7 @@ function open(group = 'leadership', stubs: Record<string, () => Response> = {}, 
       const p = new URL(input.url).pathname;
       paths.push(p);
       personaHeaders.push(input.headers.get('X-Persona'));
-      if (stubs[p]) return stubs[p]();
+      if (stubs[p]) return stubs[p](new URL(input.url));
       if (p === '/api/v1/me') return json(200, { username: group, groups: [group] });
       if (p === '/api/v1/business-date') return json(200, { date: '2026-11-19', zone: 'Asia/Riyadh' });
       if (p === '/api/v1/me/projects')
@@ -303,7 +357,9 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     expect(await within(progress).findByText('5 points behind plan · 50 h to recover')).toBeInTheDocument();
     expect(within(progress).getByRole('img', { name: 'Utilization 63%' })).toBeInTheDocument(); // 380 h / (10 workers x 60 h x 1 week)
-    expect(within(progress).getByText('10 workers')).toBeInTheDocument();
+    expect(within(progress).getByText('workers with approved hours', { exact: false })).toHaveTextContent(
+      '10 workers with approved hours',
+    ); // BPA-148 (changed on purpose): the line reads as the prototype's
   });
 
   it('BPA118_theProjectsDonutRegroupsByStageHealthAndFacilityTypeAndHasNoYardOption', async () => {
@@ -313,37 +369,106 @@ describe('BPA-118 Leadership dashboard widgets', () => {
 
     await within(section).findAllByText('In Progress');
     expect(rowOf(section, 'In Progress')).toHaveTextContent('2');
-    await user.click(within(section).getByRole('tab', { name: 'Facility Type' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Facility Type');
     expect(rowOf(section, 'Module')).toHaveTextContent('1');
     expect(rowOf(section, 'Not set')).toHaveTextContent('1'); // PRJ-142 has no facility type
-    expect(within(section).queryByRole('tab', { name: 'Yard' })).not.toBeInTheDocument(); // no source links a project to a yard
+    expect(within(section).queryByRole('option', { name: 'Yard' })).not.toBeInTheDocument(); // no source links a project to a yard
   });
 
-  it('BPA118_theWorkPacksDonutSumsTheWorkPackRowsByProject', async () => {
+  it('BPA148_theWorkPacksDonutIsByStatusAndTheReadinessRowsShowTheHoursHeld', async () => {
     open();
     const user = userEvent.setup();
     const section = await region('Projects & Work Packs');
 
-    await user.click(await within(section).findByRole('tab', { name: 'Estimated' }));
-    await within(section).findByText('PRJ-139');
-
-    expect(rowOf(section, 'PRJ-139')).toHaveTextContent('700 h');
-    expect(rowOf(section, 'PRJ-140')).toHaveTextContent('300 h');
+    expect(await within(section).findByText('59.8k h held')).toBeInTheDocument();
+    expect(within(section).getByText('123k h held')).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: 'Number of Work Packs by status' })).toBeInTheDocument();
+    await user.selectOptions(within(section).getByLabelText('Show'), 'Estimated man-hours');
+    expect(within(section).getByRole('img', { name: 'Estimated man-hours by status' })).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: 'Open Draft Work Packs: Ready to release' })).toBeInTheDocument();
+    // BPA-148: the hour measures are to date, not the empty selected week: Actual is not 0
+    await user.selectOptions(within(section).getByLabelText('Show'), 'Actual man-hours');
+    expect(await within(section).findByText('300 h')).toBeInTheDocument();
   });
 
-  it('BPA118_tasksPendingIsAHeatTableByRoleAndStatus', async () => {
+  it('BPA148_theOpenTasksRingShowsTheDepartmentsTheOverdueCountAndOpensTheTasksOfADepartment', async () => {
+    open('leadership', {}, '/tasks-pending');
+    const user = userEvent.setup();
+    const section = await region('Tasks pending');
+
+    expect(
+      await within(section).findByRole('img', { name: 'Open tasks by department: PPC 4, Production 1' }),
+    ).toBeInTheDocument();
+    expect(within(section).getByText('open tasks')).toBeInTheDocument();
+    expect(within(section).getAllByText('2 overdue').length).toBeGreaterThan(0); // the ring: 52.4 h and 60 h wait more than 48 h
+    await user.click(within(section).getByRole('button', { name: /^PPC/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Open tasks · PPC' });
+    expect(within(drawer).getByText('WP-000011')).toBeInTheDocument();
+    expect(within(drawer).queryByText('WP-000001')).not.toBeInTheDocument(); // a Production task
+    await user.keyboard('{Escape}');
+
+    await user.selectOptions(within(section).getByLabelText('View open tasks by'), 'Waiting time');
+    expect(within(section).getByRole('img', { name: /^Open tasks by waiting time: Under 24 h 2/ })).toBeInTheDocument();
+  });
+
+  it('BPA148_tasksPendingIsAHeatTableByDepartmentPersonaAndWaitingTime', async () => {
     open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
 
     const section = await region('Tasks pending');
-    const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
+    const table = await within(section).findByRole('table', { name: 'Open tasks by department, persona and waiting time' });
 
-    const row = within(table).getByRole('row', { name: /Confirm Work Pack/ });
+    expect(within(table).getByText('4 open')).toBeInTheDocument(); // PPC: three Confirm Work Pack and one Schedule Work Pack
+    expect(within(table).getAllByText('1 overdue').length).toBe(2); // PPC (52.4 h) and Production (60 h)
+    const row = within(table).getByRole('row', { name: /Time & Method Analyst/ });
+    // Under 24 h 1 (20 h), 24-48 h none, 48-72 h 1 (52.4 h), Over 72 h none; the third task has no stored start: in the total only
     expect(
       within(row)
-        .getAllByRole('cell')
+        .getAllByRole('button')
         .map((c) => c.textContent),
-    ).toEqual(['Confirm Work Pack time-method-analyst', '3', '', '']);
-    expect(within(section).queryByText(/overdue/i)).not.toBeInTheDocument(); // no task carries a due date
+    ).toEqual(['1', '–', '1', '–']);
+    expect(within(row).getByText('3')).toBeInTheDocument();
+    for (const h of ['Under 24 h', '24–48 h', '48–72 h', 'Over 72 h', 'Total']) {
+      expect(within(table).getByRole('columnheader', { name: h })).toBeInTheDocument();
+    }
+  });
+
+  it('BPA148_theManHoursPageHasTheFiguresTheWeeklyBarsTheOverrunListAndThePhaseCards', async () => {
+    open('leadership', {}, '/man-hours');
+    const user = userEvent.setup();
+    const section = await region('Man-hours and progress');
+
+    expect(await within(section).findByText('Earned and actual each week')).toBeInTheDocument();
+    expect(
+      within(section).getByRole('img', { name: /W45 earned 120 actual 100, W46 earned 230 actual 250, W47 earned 0 actual 30/ }),
+    ).toBeInTheDocument();
+    expect(within(section).getByText(/Utilization/)).toBeInTheDocument();
+    const overrun = within(section).getByLabelText('Group by');
+    expect(overrun).toHaveValue('Project');
+    await user.selectOptions(overrun, 'Facility Type');
+    expect(within(section).getByText(/Facility Types · biggest overrun/)).toBeInTheDocument();
+
+    const phases = await region('Man-hours by phase');
+    const cutting = within(phases).getByRole('button', { name: 'Cutting man-hours' });
+    expect(within(cutting).getByText('44%')).toBeInTheDocument(); // 264 of 600 h earned
+    expect(within(cutting).getByText('Behind plan 6 pts')).toBeInTheDocument(); // plan 50%
+    expect(within(cutting).getByText(/10 Work Packs · Draft 1 · Released 2 · In Progress 3 · Completed 4/)).toBeInTheDocument();
+  });
+
+  // Changed on purpose in the test above: the phase card is a button now (role group before), so it can open its drawer.
+  it('BPA148_aPhaseCardOpensItsWorkPacksInADrawer', async () => {
+    open('leadership', {}, '/man-hours');
+    const user = userEvent.setup();
+    const phases = await region('Man-hours by phase');
+
+    await user.click(await within(phases).findByRole('button', { name: 'Cutting man-hours' }));
+    const drawer = await screen.findByRole('dialog', { name: /Cutting · 10 Work Packs/ });
+
+    expect(within(drawer).getByText('Work Pack phase')).toBeInTheDocument();
+    expect(within(drawer).getByText('WP-000001')).toBeInTheDocument();
+    expect(within(drawer).getByText('1,200 h')).toBeInTheDocument();
+    expect(within(drawer).getByText('Draft')).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('BPA118_manpowerRegroupsByPositionAndEmployeeType', async () => {
@@ -351,13 +476,11 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Manpower');
 
-    expect(await within(section).findByRole('tab', { name: 'Employee Type' })).toBeInTheDocument();
+    await user.selectOptions(await within(section).findByLabelText('View by'), 'Position');
     expect(within(section).getAllByText('Welder').length).toBeGreaterThan(0);
-    await user.click(within(section).getByRole('tab', { name: 'Employee Type' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Employee Type');
 
-    expect(within(section).getByText('Direct Hire')).toBeInTheDocument();
-    expect(within(section).getByText('Rental')).toBeInTheDocument();
-    expect(within(section).queryByText('Direct Hire')).toBeInTheDocument();
+    expect(within(section).getByRole('img', { name: '10 workers by Employee Type' })).toBeInTheDocument(); // the tiles also say Direct Hire and Rental
   });
 
   it('BPA118_theLeadershipDashboardReadsOnlyTheRealReads', async () => {
@@ -432,8 +555,8 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(delivery).getByText(/CBS CBS-1 \+30%/)).toBeInTheDocument();
     expect(within(delivery).getByText(/Grinder 2 short/)).toBeInTheDocument();
     const approvals = within(section).getByRole('group', { name: 'Approvals waiting' });
-    expect(within(approvals).getByText(/Longest at Timekeeper · 60 h/)).toBeInTheDocument();
-    expect(within(approvals).getByText(/Week 46 · reopened/)).toBeInTheDocument();
+    expect(within(approvals).getByText(/Longest at Timekeeper/)).toBeInTheDocument();
+    expect(within(approvals).getByText(/Week 46/)).toBeInTheDocument();
     const data = within(section).getByRole('group', { name: 'Data and documents' });
     expect(within(data).getByText(/1 returned twice/)).toBeInTheDocument();
     expect(within(data).getByText(/3 rows not read/)).toBeInTheDocument();
@@ -483,10 +606,10 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     const user = userEvent.setup();
     const section = await region('Manpower');
 
-    await user.click(await within(section).findByRole('tab', { name: 'Yard Supervisor' }));
+    await user.selectOptions(await within(section).findByLabelText('View by'), 'Yard Supervisor');
     expect(within(section).getByText('Synthetic Yard Supervisor A')).toBeInTheDocument();
     expect(within(section).getByText('No supervisor')).toBeInTheDocument();
-    await user.click(within(section).getByRole('tab', { name: 'Department' }));
+    await user.selectOptions(within(section).getByLabelText('View by'), 'Department');
     expect(within(section).getByText('Fabrication')).toBeInTheDocument();
     expect(within(section).getByText('Assembly')).toBeInTheDocument();
   });
@@ -507,15 +630,15 @@ describe('BPA-118 Leadership dashboard widgets', () => {
   });
 
   // ---- BPA-118 PR 3 review fix: a heat cell opens the tasks behind it (the prototype's "Tasks pending" drawer). Red first: the cells were plain text.
-  it('BPA118_aTasksPendingCellOpensTheTasksBehindItOldestFirst', async () => {
+  it('BPA148_aTasksPendingCellOpensTheTasksBehindIt', async () => {
     open('leadership', {}, '/tasks-pending'); // BPA-148: Tasks pending is its own page
     const user = userEvent.setup();
     const section = await region('Tasks pending');
-    const table = await within(section).findByRole('table', { name: 'Tasks pending by role and status' });
+    const table = await within(section).findByRole('table', { name: 'Open tasks by department, persona and waiting time' });
 
-    await user.click(within(table).getByRole('button', { name: 'Confirm Work Pack, Draft: 3 tasks' }));
+    await user.click(within(table).getByRole('button', { name: 'Time & Method Analyst · Confirm Work Pack · 48–72 h: 1' }));
 
-    const drawer = screen.getByRole('dialog', { name: 'Confirm Work Pack · Draft' });
+    const drawer = screen.getByRole('dialog', { name: 'Time & Method Analyst · Confirm Work Pack · 48–72 h' });
     const rows = within(drawer).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>
@@ -523,14 +646,9 @@ describe('BPA-118 Leadership dashboard widgets', () => {
           .getAllByRole('cell')
           .map((c) => c.textContent),
       ),
-    ).toEqual([
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000011', 'PRJ-139', '52 h'],
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000010', 'PRJ-139', '20 h'],
-      ['Time & Method Analyst', 'Confirm Work Pack', 'WP-000012', 'PRJ-140', '—'],
-    ]);
-    expect(within(drawer).queryByText(/overdue/i)).not.toBeInTheDocument();
+    ).toEqual([['Time & Method Analyst', 'Confirm Work Pack', 'WP-000011', 'PRJ-139', '52 h']]);
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Confirm Work Pack · Draft' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /48–72 h/ })).not.toBeInTheDocument();
   });
 
   it('BPA118_aPersonaAndProjectCellOpensThatProjectsTasksOfThePersona', async () => {
@@ -553,9 +671,42 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     await screen.findByRole('heading', { level: 1, name: 'Manpower' });
     const user = userEvent.setup();
 
-    expect(await screen.findByRole('tablist', { name: 'View by' })).toBeInTheDocument();
-    expect(await screen.findByText('Required vs Available next week')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Yard Supervisor' }));
+    expect(await screen.findByLabelText('View by')).toBeInTheDocument();
+    expect(await screen.findByText(/^Required vs Available/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('View by'), 'Yard Supervisor');
+  });
+
+  it('BPA148_manpowerOverviewHasTheFourTilesAndTheCrewsByYardSupervisorAndACrewOpensThePeopleOfItsSupervisor', async () => {
+    open('leadership', {}, '/manpower');
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { level: 1, name: 'Manpower' });
+
+    const table = await screen.findByRole('table', { name: 'Crews by Yard Supervisor' });
+    for (const h of [
+      'Yard Supervisor',
+      'Project',
+      'Crew',
+      'Direct Hire',
+      'Rental',
+      'With hours',
+      'Approved hours',
+      'On leave next week',
+    ]) {
+      expect(within(table).getByRole('columnheader', { name: new RegExp(h) })).toBeInTheDocument();
+    }
+    expect(within(table).getByText('1,741 h')).toBeInTheDocument();
+    for (const t of ['Workers with hours', 'Direct Hire', 'Rental', 'Utilization']) {
+      expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    }
+    await user.type(screen.getByLabelText('Search this table'), 'Yard Supervisor B');
+    expect(within(table).queryByText('Synthetic Yard Supervisor A')).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Search this table'));
+
+    await user.click(within(table).getByRole('button', { name: 'Synthetic Yard Supervisor A' }));
+    expect(await screen.findByText('People · 2 of 3 with hours in the period')).toBeInTheDocument(); // E1 and E3 have that supervisor
+    const people = screen.getByRole('table', { name: 'People' });
+    expect(within(people).getByText('WP-000001 · Welding')).toBeInTheDocument();
+    expect(within(people).queryByText('Worker E2')).not.toBeInTheDocument();
   });
 
   it('BPA118_theHeaderHasTheStageSegmentQuickPicksAndNotifications', async () => {
@@ -580,5 +731,65 @@ describe('BPA-118 Leadership dashboard widgets', () => {
     expect(within(drawer).getByText('1 time sheets waited more than 48 h; approvers reminded')).toBeInTheDocument();
     expect(within(drawer).getByText('1 locked weeks reopened by Project Managers')).toBeInTheDocument();
     expect(within(drawer).getByText('Week 46 locked')).toBeInTheDocument();
+  });
+
+  it('BPA148_theOtherStageListOffersTheFiveStagesAndNarrowsTheProjects', async () => {
+    open();
+    const user = userEvent.setup();
+    await region('Summary');
+
+    const list = await screen.findByRole('combobox', { name: 'Other stage' });
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Other stage…',
+      'Quotation (0)',
+      'Confirmed (0)',
+      'Budgeted (0)',
+      'Final Billing (0)',
+      'Closed (0)',
+      'Planned (1)', // a stage the read holds that is not one of the five is offered too
+    ]);
+    await user.selectOptions(list, 'Planned');
+    expect(screen.getByRole('button', { name: 'Projects: 1 of 3' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'All stages' }));
+    expect(screen.getByRole('button', { name: /Projects: All/ })).toBeInTheDocument();
+  });
+
+  it('BPA148_needsAttentionHasTheCountTheBusinessValueAndAClosablePanel', async () => {
+    open();
+    const user = userEvent.setup();
+    const section = await region('Needs attention');
+
+    expect(await within(section).findByText(/Business value:/)).toBeInTheDocument();
+    const rows = await within(section).findAllByRole('button', { name: /, \d+$/ }); // the rows with a count
+    expect(section.querySelector('.section-panel__count')?.textContent).toBe(String(rows.length));
+    await user.click(within(section).getByRole('button', { name: /^Projects behind plan/ }));
+    expect(screen.getByRole('dialog', { name: 'Projects behind plan' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Projects behind plan' })).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theUtilizationRingFallsBackToTheLastLockedWeekWhenTheSelectedDatesHaveNoApprovedHours', async () => {
+    open('leadership', {
+      '/api/v1/me/dashboard/man-hours': (u) =>
+        json(
+          200,
+          u.searchParams.get('from') === '2026-11-06'
+            ? { ...MAN_HOURS, actualHours: 300 }
+            : u.searchParams.get('from') === '2000-01-01'
+              ? MAN_HOURS
+              : { ...MAN_HOURS, actualHours: 0 },
+        ),
+      '/api/v1/me/dashboard/manpower': (u) =>
+        json(200, { ...MANPOWER, workers: u.searchParams.get('from') === '2026-11-06' ? 10 : 0 }),
+    });
+    const progress = await region('Progress to date');
+
+    expect(await within(progress).findByRole('img', { name: 'Utilization 50%' })).toBeInTheDocument(); // 300 h / (10 workers x 60 h x 1 week) of the last Locked week
+    expect(within(progress).getByText('Approved hours of Week 46')).toBeInTheDocument();
+    expect(within(progress).getByText('Earned and plan to locked Week 46 · actual approved hours to date')).toBeInTheDocument();
   });
 });

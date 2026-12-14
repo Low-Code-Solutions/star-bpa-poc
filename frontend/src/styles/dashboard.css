@@ -1542,3 +1542,1189 @@ button.donut-row {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* BPA-148: the stage segment's pressed tab and its "Other stage…" list */
+.seg-tabs__tab[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text-strong);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(31, 42, 48, 0.12);
+}
+.seg-tabs__select {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* BPA-148: the Leadership stage control: a white rounded box, the pressed tab a light-blue pill, the "Other stage…" list without its box and with a drawn chevron. */
+.seg-tabs--stage {
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+}
+.seg-tabs--stage .seg-tabs__tab {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 16px;
+  color: #1d2939;
+}
+.seg-tabs--stage .seg-tabs__tab[aria-pressed='true'] {
+  background: #e6f2f8;
+  box-shadow: none;
+  font-weight: 600;
+}
+.seg-tabs--stage .seg-tabs__select {
+  min-height: 40px;
+  padding: 0 34px 0 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 10px;
+  font-size: 15px;
+  color: #667085;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23344054' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+}
+.seg-tabs--stage .seg-tabs__select:focus-visible,
+.seg-tabs--stage .seg-tabs__tab:focus-visible {
+  outline: 2px solid #289cc1;
+  outline-offset: 1px;
+}
+
+/* BPA-148: "All stages" and "In Progress" never wrap: each tab keeps its text on one line and the box keeps its width. */
+.seg-tabs--stage {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.seg-tabs--stage .seg-tabs__tab {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.seg-tabs--stage .seg-tabs__select {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+/* BPA-148: Needs attention as the prototype draws it (docs/ui-prototype/02-Leadership-dashboard.html). */
+.section-panel__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #e4e7ec;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d2939;
+}
+.section-panel__note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #1f6b42;
+}
+.pill--wait {
+  background: #fff4d6;
+  color: #8a6200;
+  font-weight: 500;
+}
+.pill--bad {
+  font-weight: 500;
+}
+.attn-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #e4e7ec;
+}
+.attn-card__tile {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.attn-card__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.attn-card__titles strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #101828;
+}
+.attn-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.attn-item__icon {
+  flex: none;
+  display: flex;
+}
+.attn-item__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.attn-item__detail {
+  grid-column: auto;
+}
+.attn-item__n {
+  grid-column: auto;
+  grid-row: auto;
+  font-size: 16px;
+  color: #101828;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The side panel: the page dims behind it, a click on the dim part or the × closes it (the prototype's drawer). */
+.data-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: rgba(31, 42, 48, 0.35);
+  border: 0;
+  cursor: default;
+}
+.data-drawer__x {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid #e4e7ec;
+  background: #ffffff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* BPA-148: the side panel as the prototype draws it: rule, search with its icon, a boxed table with a sticky header, "1–20 of N" and ‹ Previous / Next ›. */
+.data-drawer {
+  width: min(600px, 100vw);
+  padding: 22px 24px;
+  gap: 14px;
+}
+.data-drawer__head h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+.data-drawer__kicker {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.data-drawer__rule {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475467;
+}
+.data-drawer__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  color: #475467;
+  flex: none;
+}
+.data-drawer__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+.data-drawer__table {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.data-drawer__none {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: #475467;
+}
+.data-drawer__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475467;
+  flex: none;
+}
+.data-drawer__pager {
+  display: flex;
+  gap: 6px;
+}
+.data-drawer__pager .button {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* BPA-148: the Filters drawer as the prototype's lists: a heading per group, the options as 44 px rows in a bordered box with the tick box at the left, the buttons at the foot. */
+.filters-group {
+  margin: 6px 0 14px;
+  min-width: 0;
+}
+.filters-group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #101828;
+}
+.filters-options {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.filters-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid #f2f4f7;
+  font-size: 14px;
+  color: #1d2939;
+  cursor: pointer;
+}
+.filters-opt:last-child {
+  border-bottom: 0;
+}
+.filters-opt:hover {
+  background: #f9fafb;
+}
+.filters-opt input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: #1b7a99;
+}
+.filters-foot {
+  position: sticky;
+  bottom: -22px;
+  margin: auto -24px -22px;
+  padding: 12px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  background: #ffffff;
+  border-top: 1px solid #e4e7ec;
+}
+.filters-foot .button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+.filters-foot .button--primary {
+  background: #1b7a99;
+  border-color: #1b7a99;
+  color: #ffffff;
+}
+
+/* BPA-148: Progress to date as the prototype draws it. */
+.section-panel__basis {
+  font-size: 12px;
+  color: #475467;
+  align-self: center;
+}
+.pg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .pg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 22px;
+  background: #ffffff;
+  border: 1px solid #e4e7ec;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(31, 42, 48, 0.06);
+}
+.pg-card__top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: #1d2939;
+}
+.pg-card__pct {
+  font-size: 34px;
+  font-weight: 600;
+  color: #101828;
+  font-variant-numeric: tabular-nums;
+}
+.pg-card__verdict {
+  align-self: flex-start;
+  margin-top: -8px;
+  font-size: 13px;
+  padding: 4px 12px;
+}
+.pg-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #101828;
+}
+.pg-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pg-bars__track {
+  position: relative;
+  display: block;
+  height: 18px;
+  border-radius: 6px;
+  background: #e4e7ec;
+}
+.pg-bars__track--thin {
+  height: 8px;
+  border-radius: 4px;
+  background: #f2f4f7;
+}
+.pg-bars__earned,
+.pg-bars__actual {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: inherit;
+  background: #2e9a5e;
+}
+.pg-bars__actual {
+  background: #289cc1;
+}
+.pg-bars__plan {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  border-radius: 2px;
+  background: #101828;
+}
+.pg-bars__scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #475467;
+  font-variant-numeric: tabular-nums;
+}
+.pg-card .kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.pg-card .kpi {
+  background: #f9fafb;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+@media (max-width: 700px) {
+  .pg-card .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pg-util {
+  display: flex;
+  align-items: center;
+}
+.gauge--ring {
+  width: 150px;
+  height: 150px;
+}
+.gauge--ring .gauge__hole {
+  width: 122px;
+  height: 122px;
+  font-size: 30px;
+  font-weight: 600;
+}
+.pg-util__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #475467;
+}
+.pg-util__lines strong {
+  color: #101828;
+  font-variant-numeric: tabular-nums;
+}
+.pg-util__basis {
+  font-size: 12px;
+}
+
+/* BPA-148: Projects & Work Packs as the prototype: two cards, a ring each, "View by" / "Show" selects, readiness pills with hours held and an eye */
+.pw-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) minmax(420px, 7fr);
+  gap: 16px;
+}
+.pw-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.pw-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pw-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-strong);
+}
+.pw-card__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.pw-card__pick select {
+  font: inherit;
+  color: var(--text-strong);
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.pw-projects,
+.pw-packs {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.pw-ring {
+  width: 196px;
+  height: 196px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.pw-ring__hole {
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pw-ring__hole strong {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text-strong);
+}
+.pw-ring__hole span {
+  font-size: 17px;
+  color: var(--text-muted);
+}
+.pw-legend {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pw-legend__row {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 16px;
+}
+.pw-legend__row strong {
+  font-weight: 500;
+}
+.pw-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.pw-packs .readiness {
+  flex: 1 1 340px;
+  margin-top: 0;
+  gap: 12px;
+}
+.pw-packs .readiness__line {
+  font-size: 18px;
+  color: var(--text);
+}
+.pw-packs .readiness__line strong {
+  font-weight: 700;
+}
+.pw-packs .readiness__bar {
+  height: 12px;
+  background: #e4e7ec;
+}
+.pw-packs .readiness__bar > span {
+  background: #4e8fdc;
+}
+.pw-packs .readiness__row {
+  grid-template-columns: minmax(0, 1fr) 36px 96px 50px;
+  gap: 14px;
+  font-size: 16px;
+}
+.readiness__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  font-size: 16px;
+  color: var(--text-strong);
+}
+.readiness__pill i {
+  width: 22px;
+  height: 12px;
+  border-radius: 6px;
+  display: inline-block;
+}
+.readiness__row > strong {
+  text-align: right;
+}
+.readiness__held {
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.readiness__eye {
+  width: 50px;
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent, #1f6f8b);
+  cursor: pointer;
+}
+.pw-status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 15px;
+  color: var(--text);
+}
+.pw-status-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.pw-status-legend strong {
+  font-weight: 600;
+  margin-left: 4px;
+}
+@media (max-width: 1000px) {
+  .pw-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pw-legend__row.donut-row {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* BPA-148: Open tasks card of the Leadership Tasks pending page */
+.open-tasks {
+  max-width: 560px;
+  margin-bottom: 16px;
+}
+.open-tasks__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.open-tasks__od {
+  font-size: 14px !important;
+  font-weight: 600;
+  color: #b42318 !important;
+}
+.open-tasks__legend {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.open-tasks__row {
+  display: grid;
+  grid-template-columns: 14px 1fr auto 112px;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.open-tasks__row:hover .open-tasks__label {
+  text-decoration: underline;
+}
+.open-tasks__row strong {
+  font-weight: 500;
+  text-align: right;
+}
+.open-tasks__pill {
+  justify-self: end;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #b42318;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.open-tasks__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.open-tasks-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(480px, 2fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.open-tasks-grid .open-tasks {
+  max-width: none;
+  margin-bottom: 0;
+}
+.otheat {
+  overflow-x: auto;
+}
+.otheat table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 6px 8px;
+  font-size: 14px;
+}
+.otheat thead th {
+  font-weight: 400;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+.otheat thead th:first-child {
+  text-align: left;
+}
+.otheat thead th.otheat__red {
+  color: #b42318;
+}
+.otheat__dept th {
+  text-align: left;
+  padding: 14px 4px 2px;
+  font-weight: 400;
+}
+.otheat__dept span {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-strong);
+  margin-right: 10px;
+}
+.otheat__dept em {
+  font-style: normal;
+  font-size: 14px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #f2f4f7;
+  color: var(--text);
+  margin-right: 8px;
+}
+.otheat__dept em.otheat__od {
+  background: #fdecec;
+  color: #b42318;
+}
+.otheat tbody th[scope='row'] {
+  text-align: left;
+  font-weight: 400;
+  padding-left: 14px;
+}
+.otheat tbody th[scope='row'] strong {
+  display: block;
+  font-weight: 500;
+  color: var(--text-strong);
+}
+.otheat tbody th[scope='row'] span {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.otheat__cell {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.otheat__total {
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+@media (max-width: 1000px) {
+  .open-tasks-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* BPA-148: Leadership Manpower as the prototype */
+.mp-grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1fr);
+  gap: 16px;
+}
+.mp-grid .pw-card {
+  padding: 16px 20px;
+}
+.rva__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.rva__short {
+  color: #b42318;
+  font-size: 13px;
+}
+.rva__legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rva__legend i {
+  position: static;
+  display: inline-block;
+  margin-right: 6px;
+}
+.crews__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.crews__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.crews__link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #1b7a99;
+  cursor: pointer;
+  text-align: left;
+}
+.crews__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+.crews__tools .seg-btn {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.crews__tools .seg-btn--on {
+  border-color: #289cc1;
+  background: #e6f4f9;
+}
+.crews__tools .chip {
+  border: 1px solid #289cc1;
+  background: #e6f4f9;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sort-head {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 1000px) {
+  .mp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* BPA-148: Leadership Man-hours as the prototype */
+.mh-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 15px;
+  color: var(--text);
+}
+.mh-strip i,
+.mh-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.mh-strip strong {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.mh-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.mh-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) minmax(360px, 6fr);
+  gap: 16px;
+}
+.mh-weekly__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 200px;
+}
+.mh-weekly__col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.mh-weekly__pair {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+.mh-weekly__bar {
+  width: 45%;
+  border-radius: 3px 3px 0 0;
+  min-height: 1px;
+}
+.mh-weekly__bar--earned {
+  background: #2e9a5e;
+}
+.mh-weekly__bar--actual {
+  background: #289cc1;
+}
+.mh-weekly__col--open .mh-weekly__bar {
+  background: transparent;
+  border: 1px dashed #289cc1;
+}
+.mh-overrun__picks {
+  display: inline-flex;
+  gap: 10px;
+}
+.mh-overrun__list {
+  max-height: 20rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mh-overrun__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mh-overrun__row:disabled {
+  cursor: default;
+}
+.mh-overrun__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh-overrun__track {
+  position: relative;
+  height: 12px;
+}
+.mh-overrun__est {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  height: 2px;
+  background: #d0d5dd;
+}
+.mh-overrun__link {
+  position: absolute;
+  top: 5px;
+  height: 2px;
+}
+.mh-overrun__dot {
+  position: absolute;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+}
+.mh-overrun__val {
+  text-align: right;
+  font-weight: 600;
+}
+.mh-overrun__val--bad {
+  color: #b42318;
+}
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+.ph-card {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.ph-card__figs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ph-card__figs span {
+  display: flex;
+  flex-direction: column;
+}
+.ph-card__figs strong {
+  font-size: 22px;
+  color: var(--text-strong);
+}
+.ph-card__figs strong.ph-card__bad {
+  color: #b42318;
+}
+.ph-card__est,
+.ph-card__wps {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.ph-card__status {
+  display: flex;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #e4e7ec;
+}
+@media (max-width: 1000px) {
+  .mh-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* BPA-148: Leadership Time sheets as the prototype */
+.ts-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ts-tools__unit {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+}
+.ts-tools__unit .seg-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ts-tools__unit .seg-btn--on {
+  border-color: #289cc1;
+  background: #e6f4f9;
+}
+.ts-heat {
+  max-height: 24rem;
+  overflow: auto;
+}
+.ts-heat table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-size: 13px;
+}
+.ts-heat thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-weight: 500;
+  font-size: 12px;
+  text-align: center;
+  vertical-align: bottom;
+  padding: 4px;
+}
+.ts-heat thead th:first-child,
+.ts-heat tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.ts-heat thead th i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.ts-heat thead th small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ts-heat__cell {
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ts-heat__empty {
+  display: block;
+  text-align: center;
+  color: var(--text-muted);
+}
+.kpi-grid--six {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+/* BPA-148: a phase card opens its Work Packs; the drawer's figure tiles */
+.ph-card--click {
+  cursor: pointer;
+}
+.ph-card--click:hover,
+.ph-card--click:focus-visible {
+  box-shadow: 0 0 0 2px #289cc1;
+}
+.data-drawer__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+}
+.data-drawer__stats div {
+  background: #f4f6f8;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.data-drawer__stats span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.data-drawer__stats strong {
+  font-size: 20px;
+}

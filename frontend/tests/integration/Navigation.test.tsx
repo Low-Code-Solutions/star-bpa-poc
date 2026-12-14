@@ -212,12 +212,12 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
       'Dashboard',
       'My tasks',
       'Tasks pending',
-      'Messages',
       'Time sheets',
       'Manpower',
       'Man-hours',
       'Projects',
-    ]); // BPA-147 CP5: Messages after My tasks (changed on purpose); BPA-148: Tasks pending after My tasks (changed on purpose)
+      'Messages',
+    ]); // Messages last (Ahsan, 14 Dec 2026, changed on purpose); BPA-148: Tasks pending after My tasks (changed on purpose)
   });
 
   // NOT MET in the running portal: there is no `leadership` user or group in personas.yaml (C9). The stub shows what the menu will be.
@@ -302,63 +302,63 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
 
   it('every persona sees the menu of the table, in order', async () => {
     const TABLE: Record<string, string[]> = {
-      'time-method-analyst': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
-      'project-engineer': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Projects'],
+      'time-method-analyst': ['Dashboard', 'My tasks', 'Tasks pending', 'Work Packs', 'Man-hours', 'Projects', 'Messages'],
+      'project-engineer': ['Dashboard', 'My tasks', 'Tasks pending', 'Work Packs', 'Projects', 'Messages'],
       'production-planner': [
         'Dashboard',
         'My tasks',
         'Tasks pending',
-        'Messages',
         'Work Packs',
         'Manpower',
         'Man-hours',
         'Projects',
+        'Messages',
       ],
       'production-team': [
         'Dashboard',
         'My tasks',
         'Tasks pending',
-        'Messages',
         'Work Packs',
         'Time sheets',
         'Manpower',
         'Projects',
+        'Messages',
       ],
-      'workpack-owner': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Work Packs', 'Man-hours', 'Projects'],
-      supervisor: ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
-      timekeeper: ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Time sheets', 'Manpower', 'Man-hours', 'Projects'],
+      'workpack-owner': ['Dashboard', 'My tasks', 'Tasks pending', 'Work Packs', 'Man-hours', 'Projects', 'Messages'],
+      supervisor: ['Dashboard', 'My tasks', 'Tasks pending', 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+      timekeeper: ['Dashboard', 'My tasks', 'Tasks pending', 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
       'production-supervisor': [
         'Dashboard',
         'My tasks',
         'Tasks pending',
-        'Messages',
         'Time sheets',
         'Manpower',
         'Man-hours',
         'Projects',
+        'Messages',
       ],
       'ppc-team': [
         'Dashboard',
         'My tasks',
         'Tasks pending',
-        'Messages',
         'Work Packs',
         'Time sheets',
         'Manpower',
         'Man-hours',
         'Projects',
+        'Messages',
       ],
       'project-manager': [
         'Dashboard',
         'My tasks',
         'Tasks pending',
-        'Messages',
         'Work Packs',
         'Manpower',
         'Man-hours',
         'Projects',
+        'Messages',
       ],
-      'cost-controller': ['Dashboard', 'My tasks', 'Tasks pending', 'Messages', 'Man-hours', 'Projects'],
+      'cost-controller': ['Dashboard', 'My tasks', 'Tasks pending', 'Man-hours', 'Projects', 'Messages'],
     };
     for (const [group, expected] of Object.entries(TABLE)) {
       await open('/', [group]);
