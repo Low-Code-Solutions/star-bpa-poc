@@ -43,13 +43,34 @@ const MODULES_OF: Record<string, ModuleKey[]> = {
 /** A persona whose group is not in the table still gets Dashboard, My tasks and Projects. */
 const FALLBACK: ModuleKey[] = ['projects'];
 
-/** Sub-pages that are an action of a parent page: who may open them (the template's tools; ASSUMPTION for Schedule: production-planner only, Q-S). */
+/**
+ * The actions of a parent page (the prototype's `TOOLS`, `PARENT` and each persona's `mods` in docs/ui-prototype/03-Personas-all.html; BPA-148, Ahsan, 14 Dec 2026): who gets the pill, on which parent page, and where it goes.
+ * An action shows only for a persona that has the parent in its menu, and the parent stays highlighted while it is open. `to` is absent where the portal has no page for the action yet (it is not drawn then;
+ * listed for Khitaba). ASSUMPTION: the prototype's per-persona lists are the rule (the U-D87 table is not in the repo, Q19). The sub-page guard (`canOpenSubPage`) is derived from this table, so it is the one place.
+ */
+export type ActionKey =
+  'create' | 'print' | 'schedule' | 'workerAssignments' | 'cbs' | 'journal' | 'fms' | 'weeks' | 'assignments' | 'upload';
+
+export type ActionDef = { key: ActionKey; parent: ModuleKey; label: string; to?: string; personas: string[] };
+
+const ACTIONS: ActionDef[] = [
+  { key: 'create', parent: 'wps', label: 'Create Work Pack', to: '/workpacks/new', personas: ['time-method-analyst'] }, // D52
+  { key: 'print', parent: 'wps', label: 'Print Work Packs', to: '/workpacks/print', personas: ['time-method-analyst'] },
+  { key: 'schedule', parent: 'wps', label: 'Schedule', to: '/workpacks/schedule', personas: ['production-planner'] },
+  { key: 'workerAssignments', parent: 'wps', label: 'Worker assignments', personas: ['production-team'] }, // no page yet: the upload is a row of My tasks
+  { key: 'cbs', parent: 'mh', label: 'CBS cost alerts', personas: ['project-manager'] }, // no page yet
+  { key: 'cbs', parent: 'mh', label: 'By CBS', personas: ['cost-controller'] }, // no page yet
+  { key: 'journal', parent: 'mh', label: 'Hour Journal', personas: ['ppc-team'] }, // no page yet
+  { key: 'fms', parent: 'mh', label: 'FMS files', personas: ['ppc-team'] }, // no page yet
+  { key: 'weeks', parent: 'projects', label: 'Weekly progress', personas: ['project-manager'] }, // no page yet
+  { key: 'assignments', parent: 'projects', label: 'Project assignments', to: '/projects/assignments', personas: ['ppc-team'] },
+  { key: 'upload', parent: 'sheets', label: 'Upload hours', personas: ['supervisor'] }, // no page yet: the upload is on Book daily hours
+];
+
+/** Sub-pages that have a route behind the guard: the actions that have a page, and the leadership project page (BPA-131, read only). */
 const SUB_PAGES: Record<string, string[]> = {
-  schedule: ['production-planner'],
-  create: ['time-method-analyst'], // BPA-148: Work Packs › Create Work Pack (D52)
-  print: ['time-method-analyst'], // BPA-148: Work Packs › Print Work Packs (the prototype gives the pill to this persona; ASSUMPTION)
-  assignments: ['ppc-team'],
-  project: ['leadership'], // BPA-131: a project on one page, read only
+  ...Object.fromEntries(ACTIONS.filter((a) => a.to).map((a) => [a.key, a.personas])),
+  project: ['leadership'],
 };
 
 function modulesOf(groups: string[]): ModuleKey[] {
@@ -77,6 +98,13 @@ export function canUseChat(groups: string[]): boolean {
 /** Whether a persona has this module (the route guard of the module pages). */
 export function canOpenModule(groups: string[], module: ModuleKey): boolean {
   return modulesOf(groups).includes(module);
+}
+
+/** The actions of a parent page this persona gets: only when the persona has the parent (the prototype's hasM). */
+export function actionsOf(groups: string[], parent: ModuleKey): ActionDef[] {
+  return modulesOf(groups).includes(parent)
+    ? ACTIONS.filter((a) => a.parent === parent && a.personas.some((p) => groups.includes(p)))
+    : [];
 }
 
 /** Whether a persona may open this sub-page (Work Packs › Schedule, Projects › Project assignments). */
