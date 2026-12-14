@@ -87,7 +87,7 @@ function open() {
   render(<App />);
 }
 const drawer = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Filters/ }));
   return screen.findByRole('dialog', { name: 'Filters' });
 };
 
@@ -136,7 +136,9 @@ describe('BPA-118 Leadership filters', () => {
   it('BPA118_doneOnAnUntouchedDrawerKeepsAHandPickedSelection', async () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: /^Projects:/ }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Projects' })).getByLabelText('PRJ-140'));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Projects' })).getByLabelText('Add PRJ-140 to the selection'),
+    );
     const dialog = await drawer();
     await within(dialog).findByLabelText('Module (1)');
     queries.length = 0;
@@ -145,7 +147,7 @@ describe('BPA-118 Leadership filters', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument());
     expect(queries.every((q) => q.getAll('project').join(',') === 'PRJ-139')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Projects: 1 of 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Projects: 1 of 2 ▾' })).toBeInTheDocument();
   });
 
   it('BPA118_clearAllRemovesTheChipsAndSelectsEveryProjectAgain', async () => {

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/common/Icon';
+import { ProjectPicker, type ProjectInfo } from '@/components/common/ProjectPicker';
 import { useAuth } from '@/context/AuthContext';
 import { isLeadership } from '@/features/navigation/navigation';
 import { useBusinessDate } from '@/features/reference-data';
@@ -161,5 +162,98 @@ export function LeadershipFilters() {
       ))}
       {open ? <FiltersDrawer onClose={() => setOpen(false)} /> : null}
     </>
+  );
+}
+
+/**
+ * BPA-148 (Ahsan, 14 Dec 2026): the Leadership Dashboard header as the prototype draws it (docs/ui-prototype/02-Leadership-dashboard.html): at the right of the title a date range pill with a calendar
+ * (its popover keeps the From / To fields and the quick picks), "Filters (n)" with a funnel (n = the chosen Facility Type, health and Yard Construction values) and the square download that opens the report drawer.
+ */
+export function LeadershipHeaderTools() {
+  const { from, to, setRange, attrs } = useDashboardFilters();
+  const [open, setOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: MouseEvent) => {
+      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [open]);
+  const count = attrs.facilityType.length + attrs.health.length + attrs.yardConstruction.length;
+  const dateError = from > to ? 'From date must not be after To date' : '';
+  return (
+    <>
+      <div className="range-pill" ref={root}>
+        <button
+          type="button"
+          className="range-pill__button"
+          aria-expanded={open}
+          aria-label="Dates"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Icon name="calendar" size={18} />
+          {`${from ? showDate(from) : '…'} – ${to ? showDate(to) : '…'}`}
+        </button>
+        {open ? (
+          <div role="dialog" aria-label="Date range" className="range-pill__panel">
+            <label>
+              From
+              <input type="date" value={from} onChange={(e) => e.target.value && setRange(e.target.value, to)} />
+            </label>
+            <label>
+              To
+              <input type="date" value={to} onChange={(e) => e.target.value && setRange(from, e.target.value)} />
+            </label>
+            {dateError ? <p role="alert">{dateError}</p> : null}
+            <QuickPicks />
+          </div>
+        ) : null}
+      </div>
+      <button type="button" className="range-pill__button" onClick={() => setFiltersOpen(true)}>
+        <Icon name="filter" size={18} />
+        {`Filters (${count})`}
+      </button>
+      <button type="button" className="export-button" aria-label="Export" title="Export" onClick={() => setExportOpen(true)}>
+        <Icon name="download" size={20} />
+      </button>
+      {filtersOpen ? <FiltersDrawer onClose={() => setFiltersOpen(false)} /> : null}
+      {exportOpen ? <ExportDrawer onClose={() => setExportOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** The row under the Leadership header: the Projects picker (name and stage per project, quick chips) at the left and the stage segment at the right; the chosen filter values show as chips. */
+export function LeadershipToolbar() {
+  const { allProjects, projects, setProjects, attrs } = useDashboardFilters();
+  const read = useDashboardProjects();
+  const info = useMemo(() => {
+    const m: Record<string, ProjectInfo> = {};
+    for (const p of read.data?.rows ?? []) m[p.projectRef] = { name: p.name, stage: p.stage, health: p.health };
+    return m;
+  }, [read.data]);
+  const chips = [
+    ...attrs.facilityType.map((v) => `Facility Type: ${v}`),
+    ...attrs.health.map((v) => `Project health: ${v}`),
+    ...attrs.yardConstruction.map((v) => `Yard Construction: ${v}`),
+  ];
+  return (
+    <div className="dash-toolbar">
+      <ProjectPicker
+        options={allProjects}
+        selected={projects}
+        info={info}
+        onChange={(next) => setProjects(next.length === allProjects.length ? null : next)}
+      />
+      {chips.map((c) => (
+        <span key={c} className="dash-chip">
+          {c}
+        </span>
+      ))}
+      <StageSegment />
+    </div>
   );
 }

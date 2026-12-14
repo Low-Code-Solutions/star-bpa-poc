@@ -152,7 +152,9 @@ describe('BPA-118 Leadership export', () => {
   it('BPA118_withNoProjectSelectedTheDownloadsAreDisabledAndSayWhy', async () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: /^Projects:/ }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Projects' })).getByRole('button', { name: 'Clear' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Projects' })).getByRole('button', { name: 'Deselect all' }),
+    );
     const dialog = await drawer();
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Select at least one project to download a report');

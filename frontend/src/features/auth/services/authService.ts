@@ -8,8 +8,17 @@ export async function fetchMe(api: Api): Promise<Me | null> {
   return data ?? null;
 }
 
-/** POST /api/v1/auth/login (S5): the backend checks the password with Camunda once and starts a session. */
+const hasCsrfCookie = () => document.cookie.split('; ').some((c) => c.startsWith('XSRF-TOKEN='));
+
+/**
+ * POST /api/v1/auth/login (S5): the backend checks the password with Camunda once and starts a session.
+ * BPA-148 (Ahsan, 14 Dec 2026): logout makes the backend delete the XSRF-TOKEN cookie (AuthController.logout) and the page does not read /me again, so the next login's POST went out with no token and the
+ * backend answered 403 (and set a fresh cookie, which is why the second try worked). A login with no token cookie now reads /me first, which sets it (S26).
+ */
 export async function login(api: Api, username: string, password: string): Promise<LoginResult> {
+  if (!hasCsrfCookie()) {
+    await api.GET('/api/v1/me');
+  }
   const { data, response } = await api.POST('/api/v1/auth/login', { body: { username, password } });
   return data ? { me: data } : { status: response.status };
 }

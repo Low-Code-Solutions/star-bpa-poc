@@ -352,7 +352,7 @@ describe('BPA-131 Leadership project on one page', () => {
     open('leadership', '/');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /^Projects:/ }));
-    await user.click(await screen.findByRole('checkbox', { name: 'PRJ-140' })); // a dashboard filter is set
+    await user.click(await screen.findByRole('checkbox', { name: 'Add PRJ-140 to the selection' })); // a dashboard filter is set
     const before = screen.getByRole('button', { name: /^Projects:/ }).textContent;
 
     await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Projects' }));
