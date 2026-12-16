@@ -15,10 +15,10 @@ export function useWorkPackForm(api: Api) {
   const today = useBusinessDate(api);
   const [activityRef, setActivityRef] = useState('');
   const [drawingRef, setDrawingRef] = useState('');
-  const [departmentRef, setDepartmentRef] = useState('');
+  const [departmentRef, setDepartmentRef] = useState('Fabrication'); // BPA-148: the default of the Create Work Pack screen; a saved Work Pack's own department replaces it
   const [completionDate, setCompletionDate] = useState('');
-  const [phases, setPhases] = useState<PhaseRow[]>([]);
-  const [materials, setMaterials] = useState<MaterialRow[]>([]);
+  const [phases, setPhases] = useState<PhaseRow[]>([{ phase: '', manhours: '' }]); // one blank line to fill (the Create Work Pack screen); a saved Work Pack's lines replace it
+  const [materials, setMaterials] = useState<MaterialRow[]>([{ materialRef: '', phase: '' }]);
   // BPA-78: the project the request was started for. Read-only: the Create task's read list has it, its write list does not, so variables() never sends it.
   const [projectRef, setProjectRef] = useState('');
 
@@ -30,7 +30,7 @@ export function useWorkPackForm(api: Api) {
     const text = (value: unknown) => (typeof value === 'string' ? value : '');
     setActivityRef(text(v.activityRef));
     setDrawingRef(text(v.drawingRef));
-    setDepartmentRef(text(v.departmentRef));
+    if (text(v.departmentRef)) setDepartmentRef(text(v.departmentRef));
     setCompletionDate(text(v.completionDate));
     setProjectRef(text(v.projectRef));
     if (Array.isArray(v.phases)) {

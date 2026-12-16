@@ -104,9 +104,11 @@ async function renderScreen(businessDate?: string, taskVariables?: Record<string
   return { ...backend, user, onDone };
 }
 
+// changed on purpose (Ahsan, 16 Dec 2026): the screen is the shared WorkPackForm, which starts with one blank phase line and one blank material line; a helper fills the blank line first and adds one only when none is left
 async function addPhase(user: User, phase: string, hours: string) {
-  await user.click(screen.getByRole('button', { name: 'Add phase' }));
-  const n = screen.getAllByLabelText(/^Phase \d+$/).length;
+  const blank = () => (screen.queryAllByLabelText(/^Phase \d+$/) as HTMLSelectElement[]).findIndex((r) => r.value === '');
+  if (blank() < 0) await user.click(screen.getByRole('button', { name: 'Add phase' }));
+  const n = blank() + 1;
   await user.selectOptions(screen.getByLabelText(`Phase ${n}`), phase);
   if (hours !== '') {
     await user.type(screen.getByLabelText(`Man hours ${n}`), hours);
@@ -114,11 +116,12 @@ async function addPhase(user: User, phase: string, hours: string) {
 }
 
 async function addMaterial(user: User, material: string, phase: string) {
-  await user.click(screen.getByRole('button', { name: 'Add material' }));
-  const n = screen.getAllByLabelText(/^Material \d+$/).length;
+  const blank = () => (screen.queryAllByLabelText(/^Material \d+$/) as HTMLSelectElement[]).findIndex((r) => r.value === '');
+  if (blank() < 0) await user.click(screen.getByRole('button', { name: 'Add material' }));
+  const n = blank() + 1;
   await user.selectOptions(screen.getByLabelText(`Material ${n}`), material);
   if (phase !== '') {
-    await user.selectOptions(screen.getByLabelText(`Material ${n} phase`), phase);
+    await user.selectOptions(screen.getByLabelText(`Phase for material ${n}`), phase);
   }
 }
 
@@ -129,7 +132,7 @@ function setDate(value: string) {
 
 /** The Scenario "Work Pack is created with estimates" data, with the activity given. */
 async function fillValid(user: User, activity = 'A-2201') {
-  await user.selectOptions(screen.getByLabelText('Project activity'), activity);
+  await user.selectOptions(screen.getByLabelText('Activity'), activity);
   await user.selectOptions(screen.getByLabelText('Drawing'), 'DWG-118');
   await user.selectOptions(screen.getByLabelText('Department'), 'Fabrication');
   setDate('2026-11-06');
@@ -150,8 +153,8 @@ function shownMessages(): string[] {
 
 function contextValue(term: string): string {
   const panel = screen.getByRole('region', { name: 'Activity context' });
-  const dt = within(panel).getByText(term, { selector: 'dt' });
-  return dt.nextElementSibling?.textContent ?? '';
+  const label = within(panel).getByText(term, { selector: 'span' }); // changed on purpose (16 Dec 2026): the Activity block is a card of labels over values
+  return label.nextElementSibling?.textContent ?? '';
 }
 
 describe('CreateWorkPack', () => {
@@ -169,19 +172,16 @@ describe('CreateWorkPack', () => {
   it('BPA6_contextPanelShowsActivityReadOnly', async () => {
     const { user } = await renderScreen();
 
-    await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
+    await user.selectOptions(screen.getByLabelText('Activity'), 'A-2201');
 
     expect(contextValue('Project')).toBe('PRJ-139');
     expect(contextValue('Job Code')).toBe('JC-139');
     expect(contextValue('WBS')).toBe('11031');
     expect(contextValue('Activity')).toBe('A-2201 Synthetic piping module M-01');
     expect(contextValue('FAC CRPO')).toBe('139');
-    expect(contextValue('FAC Type')).toBe('Module');
-    expect(contextValue('FAC Name')).toBe('M-01');
     expect(contextValue('Discipline')).toBe('Piping');
-    expect(contextValue('Baseline start')).toBe('01-Nov-2026');
-    expect(contextValue('Baseline end')).toBe('30-Nov-2026');
-    expect(contextValue('Budgeted units')).toBe('1200');
+    expect(contextValue('Baseline')).toBe('01-Nov-2026 – 30-Nov-2026');
+    expect(contextValue('Budgeted units')).toBe('1,200');
     // Read-only: the panel holds text, not inputs.
     expect(within(screen.getByRole('region', { name: 'Activity context' })).queryAllByRole('textbox')).toHaveLength(0);
   });
@@ -191,8 +191,7 @@ describe('CreateWorkPack', () => {
 
     await fillValid(user, 'A-2299');
 
-    expect(contextValue('Baseline start')).toBe('');
-    expect(contextValue('Baseline end')).toBe('');
+    expect(contextValue('Baseline')).toBe('');
     expect(contextValue('Budgeted units')).toBe('');
     await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(completions()).toHaveLength(1);
@@ -209,8 +208,8 @@ describe('CreateWorkPack', () => {
       expect.arrayContaining([
         'Project activity is required',
         'Drawing is required',
-        'At least one material is required',
-        'Department is required',
+        'Select a material for each material line', // changed on purpose: the screen starts with one blank material line and one blank phase line, and Fabrication is the default department
+        'Select a phase for each man-hour line',
         'Date to complete is required',
       ]),
     );
@@ -228,9 +227,7 @@ describe('CreateWorkPack', () => {
 
     await addPhase(user, 'Cutting', '150');
     await addPhase(user, 'Welding', '250');
-    await user.click(screen.getByRole('button', { name: 'Add material' }));
-
-    const options = within(screen.getByLabelText('Material 1 phase'))
+    const options = within(screen.getByLabelText('Phase for material 1'))
       .getAllByRole('option')
       .map((o) => o.textContent);
     expect(options.filter((o) => o !== '')).toEqual(['Cutting', 'Welding']);
@@ -356,20 +353,21 @@ describe('CreateWorkPack', () => {
   it('theActivityListShowsOnlyTheTasksProject', async () => {
     await renderScreen(undefined, { projectRef: 'PRJ-139' });
 
-    const select = screen.getByLabelText('Project activity');
+    const select = screen.getByLabelText('Activity');
     await waitFor(() => expect(within(select).queryByRole('option', { name: /A-2206/ })).not.toBeInTheDocument());
     expect(
       within(select)
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['', 'A-2201 Synthetic piping module M-01', 'A-2299 Synthetic activity without plan data']);
-    expect(screen.getByText('Project: PRJ-139')).toBeInTheDocument();
+    expect(screen.getByLabelText('Project')).toHaveValue('PRJ-139'); // changed on purpose: the project is the Project field, locked while the request is corrected
+    expect(screen.getByLabelText('Project')).toBeDisabled();
   });
 
   it('aTaskWithNoProjectShowsEveryActivity', async () => {
     await renderScreen();
 
-    const select = screen.getByLabelText('Project activity');
+    const select = screen.getByLabelText('Activity');
     expect(within(select).getByRole('option', { name: /A-2206/ })).toBeInTheDocument();
     expect(screen.queryByText(/^Project: /)).not.toBeInTheDocument();
   });

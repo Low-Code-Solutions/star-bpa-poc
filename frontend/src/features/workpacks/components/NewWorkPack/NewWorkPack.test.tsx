@@ -114,7 +114,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(field('Phase 1'), 'Cutting');
   await user.type(screen.getByLabelText('Man hours 1'), '120');
   await user.click(screen.getByRole('button', { name: 'Add phase' }));
-  await user.selectOptions(field('Phase 2'), 'E&I');
+  await user.selectOptions(field('Phase 2'), 'Engineering');
   await user.type(screen.getByLabelText('Man hours 2'), '40.5');
   await user.selectOptions(field('Material 1'), 'MAT-PIPE-06');
   await user.selectOptions(field('Phase for material 1'), 'Cutting');
@@ -142,21 +142,45 @@ describe('BPA-148 the Create Work Pack screen', () => {
     await screen.findByRole('option', { name: /DWG-118/ });
 
     expect(screen.getByRole('combobox', { name: /^Activity/ })).toBeDisabled();
-    expect(screen.getByText('Choose project and discipline first')).toBeInTheDocument();
+    // changed on purpose (Ahsan, 16 Dec 2026): Discipline lists every discipline with no project chosen; the Activity opens once a project or a discipline is chosen
+    expect(screen.getByText('Choose a project or discipline first')).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Discipline'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'Piping', 'Structural']);
     await user.selectOptions(screen.getByLabelText('Project'), 'PRJ-139');
     expect(
       within(screen.getByLabelText('Discipline'))
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['', 'Structural']); // only this project's disciplines
-    await user.selectOptions(screen.getByLabelText('Discipline'), 'Structural');
     expect(screen.getByRole('combobox', { name: /^Activity/ })).toBeEnabled();
+    await user.selectOptions(screen.getByLabelText('Discipline'), 'Structural');
     expect(
       within(screen.getByRole('combobox', { name: /^Activity/ })).getByRole('option', { name: /A-2201/ }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole('combobox', { name: /^Activity/ })).queryByRole('option', { name: /A-2301/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('BPA148_aDisciplineAloneNarrowsTheActivitiesAndAnActivityChoosesItsProject', async () => {
+    const user = open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+
+    await user.selectOptions(screen.getByLabelText('Discipline'), 'Piping');
+    const activity = screen.getByRole('combobox', { name: /^Activity/ });
+    expect(
+      within(activity)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'A-2301 Other project']);
+    await user.selectOptions(activity, 'A-2301');
+
+    expect(screen.getByLabelText('Project')).toHaveValue('PRJ-140'); // no project was chosen: the activity's project is taken
+    expect(await screen.findByText('Job Code')).toBeInTheDocument();
+    expect(screen.getByText('JC-140')).toBeInTheDocument();
   });
 
   it('BPA148_thereIsNoWorkPackIdFieldAndOnlyFabricationAndErectionAreOffered', async () => {
@@ -168,7 +192,7 @@ describe('BPA-148 the Create Work Pack screen', () => {
       within(screen.getByLabelText('Department'))
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['', 'Fabrication Fabrication', 'Erection Erection']);
+    ).toEqual(['Fabrication', 'Erection']); // changed on purpose: exactly these two, no blank and no Assembly
   });
 
   it('BPA148_onlyAProjectWithActivitiesIsOffered', async () => {
@@ -196,6 +220,41 @@ describe('BPA-148 the Create Work Pack screen', () => {
     ).toEqual(['', 'Welding', 'Finishing', 'E&I']);
     await user.click(screen.getByRole('button', { name: 'Remove phase 2' }));
     expect(screen.queryByLabelText('Phase 2')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove phase 1' })); // changed on purpose: every line has Remove, the first too
+    expect(screen.queryByLabelText('Phase 1')).not.toBeInTheDocument();
+  });
+
+  it('BPA148_aPhaseThatIsChosenIsOfferedOnlyOnceAcrossTheLines', async () => {
+    const user = open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+    await user.selectOptions(screen.getByLabelText('Phase 1'), 'Cutting');
+    await user.click(screen.getByRole('button', { name: 'Add phase' }));
+    await user.selectOptions(screen.getByLabelText('Phase 2'), 'Welding');
+
+    expect(
+      within(screen.getByLabelText('Phase 1'))
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['', 'Cutting', 'Finishing', 'E&I']); // Welding is taken by line 2
+  });
+
+  it('BPA148_addMaterialAddsALineWithRemove', async () => {
+    const user = open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+
+    await user.click(screen.getByRole('button', { name: 'Add material' }));
+    expect(screen.getByLabelText('Material 2')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove material 2' }));
+    expect(screen.queryByLabelText('Material 2')).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theEstimateBlockComesBeforeTheMaterialsBlock', async () => {
+    open();
+    await screen.findByRole('option', { name: /DWG-118/ });
+
+    const estimate = screen.getByRole('heading', { name: /Estimate by phase/ });
+    const materials = screen.getByRole('heading', { name: /^Materials/ });
+    expect(Boolean(estimate.compareDocumentPosition(materials) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
   it('BPA148_saveAsDraftStartsTheRequestAndCompletesTheCreateTask', async () => {
