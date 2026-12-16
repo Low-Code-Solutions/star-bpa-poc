@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import {
@@ -13,7 +14,7 @@ import {
 import type { Api } from '@/services/apiClient';
 import { PHASES } from '@/utils/constants';
 import { showDate } from '@/utils/dates';
-import { ChecksAside, type CheckItem } from '../ChecksAside';
+import { WorkPackForm, workPackChecks } from '../WorkPackForm';
 import type { WorkPackFormState } from '../../hooks/useWorkPackForm';
 import type { MaterialRow, PhaseRow } from '../../workpacks.types';
 
@@ -23,6 +24,7 @@ import type { MaterialRow, PhaseRow } from '../../workpacks.types';
  * date to complete. Field spec: docs/form-specs/Form_CreateWorkPack.form and Form_ConfirmWorkPack.form.
  */
 export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkPackFormState; variant?: 'create' | 'confirm' }) {
+  const [discipline, setDiscipline] = useState('');
   const activities = useActivities(api);
   const drawings = useDrawings(api);
   const materialList = useMaterials(api);
@@ -39,6 +41,8 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
     setPhases((rows) => rows.map((row, n) => (n === i ? { ...row, ...change } : row)));
   const setMaterial = (i: number, change: Partial<MaterialRow>) =>
     setMaterials((rows) => rows.map((row, n) => (n === i ? { ...row, ...change } : row)));
+
+  const correcting = variant === 'create'; // BPA-148 (16 Dec 2026): a Create Work Pack task that comes back for a correction is drawn by the same WorkPackForm as a new request
 
   const create = variant !== undefined; // the prototype's block layout (Create Work Pack and Confirm Work Pack)
   const title = (text: string) => (create ? <h3 className="block__title">{text}</h3> : null);
@@ -152,10 +156,46 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
     </Field>
   );
 
+  if (correcting) {
+    return (
+      <WorkPackForm
+        api={api}
+        projectRef={projectRef}
+        onProject={() => undefined}
+        projectLocked
+        discipline={discipline}
+        onDiscipline={setDiscipline}
+        activityRef={form.activityRef}
+        onActivity={setActivityRef}
+        drawingRef={form.drawingRef}
+        onDrawing={setDrawingRef}
+        departmentRef={form.departmentRef}
+        onDepartment={setDepartmentRef}
+        completionDate={form.completionDate}
+        onDate={setCompletionDate}
+        today={state.today}
+        phases={form.phases}
+        setPhases={setPhases}
+        materials={form.materials}
+        setMaterials={setMaterials}
+        checks={workPackChecks({
+          projectRef,
+          discipline,
+          activityRef: form.activityRef,
+          drawingRef: form.drawingRef,
+          phases: form.phases,
+          materials: form.materials,
+          completionDate: form.completionDate,
+          today: state.today,
+        })}
+      />
+    );
+  }
+
   if (create) {
     // BPA-146: the prototype's layout: the blocks on the left, the live "Checks" on the right. The Stories' fields and texts are unchanged.
     return (
-      <div className={variant === 'create' ? 'create-grid' : 'create-grid create-grid--single'}>
+      <div className="create-grid create-grid--single">
         <div className="create-grid__blocks">
           <section className="block">
             {title('Work Pack')}
@@ -169,7 +209,6 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
           <section className="block">{phasesGroup}</section>
           <section className="block">{materialsGroup}</section>
         </div>
-        {variant === 'create' ? <WorkPackChecks form={form} projectRef={projectRef} today={state.today} /> : null}
       </div>
     );
   }
@@ -186,48 +225,4 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
       {dateField}
     </>
   );
-}
-
-/**
- * The prototype's "Checks" aside of Create Work Pack (BPA-146): five live checks, each passed or not yet, with a line of detail. Display only: the screen's field checks and the save step decide
- * (09 S14); these read the same rules (man hours > 0, 2 decimals, at most 99,999.99; the date not before the business date).
- */
-function WorkPackChecks({ form, projectRef, today }: { form: WorkPackFormState['form']; projectRef: string; today?: string }) {
-  const hours = form.phases.map((p) => Number(p.manhours.trim() === '' ? NaN : p.manhours));
-  const hoursOk =
-    form.phases.length > 0 &&
-    form.phases.every(
-      (p, i) => p.phase !== '' && hours[i] > 0 && hours[i] <= 99999.99 && Math.round(hours[i] * 100) / 100 === hours[i],
-    );
-  const total = hours.filter((h) => !Number.isNaN(h)).reduce((sum, h) => sum + h, 0);
-  const materialsOk = form.materials.length > 0 && form.materials.every((m) => m.materialRef !== '' && m.phase !== '');
-  const dateOk = form.completionDate !== '' && (!today || form.completionDate >= today);
-  const state = (ok: boolean) => (ok ? 'pass' : 'fail') as 'pass' | 'fail';
-  const checks: CheckItem[] = [
-    { label: 'Assigned project', state: state(projectRef !== ''), detail: projectRef || 'No project on this request' },
-    {
-      label: 'Activity and drawing',
-      state: state(form.activityRef !== '' && form.drawingRef !== ''),
-      detail:
-        form.activityRef && form.drawingRef ? `${form.activityRef} · ${form.drawingRef}` : 'Choose an activity and a drawing',
-    },
-    {
-      label: 'Materials',
-      state: state(materialsOk),
-      detail: materialsOk
-        ? `${form.materials.length} ${form.materials.length === 1 ? 'material' : 'materials'}, each with a phase`
-        : 'Add a material with a phase',
-    },
-    {
-      label: 'Man hours',
-      state: state(hoursOk),
-      detail: hoursOk ? `Total ${total} h` : 'Enter man hours above 0 for every phase',
-    },
-    {
-      label: 'Date to complete',
-      state: state(dateOk),
-      detail: dateOk ? showDate(form.completionDate) : 'Choose a date, not before today',
-    },
-  ];
-  return <ChecksAside checks={checks} />;
 }

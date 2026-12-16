@@ -125,25 +125,28 @@ describe('TaskList', () => {
     render(<TaskList api={apiClient()} groups={['time-method-analyst']} />, START('PRJ-139'));
 
     await screen.findByRole('option', { name: /Fabrication/ });
-    await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
+    await user.selectOptions(screen.getByLabelText('Activity'), 'A-2201');
     await user.selectOptions(screen.getByLabelText('Drawing'), 'DWG-118');
     await user.selectOptions(screen.getByLabelText('Department'), 'Fabrication');
     fireEvent.change(screen.getByLabelText('Date to complete'), { target: { value: '2026-11-30' } });
-    for (const hours of ['150', '50']) {
-      await user.click(screen.getByRole('button', { name: 'Add phase' }));
-      const n = screen.getAllByLabelText(/^Phase \d+$/).length;
-      await user.selectOptions(screen.getByLabelText(`Phase ${n}`), 'Cutting');
-      await user.type(screen.getByLabelText(`Man hours ${n}`), hours);
+    // changed on purpose (Ahsan, 16 Dec 2026): a phase can be chosen once, so the screen cannot send "Cutting" twice; the fake save step still sends the task back with its canned message and what was entered
+    // the screen starts with one blank phase line and one blank material line
+    for (const [i, [phase, hours]] of [
+      ['Cutting', '150'],
+      ['Welding', '50'],
+    ].entries()) {
+      if (i > 0) await user.click(screen.getByRole('button', { name: 'Add phase' }));
+      await user.selectOptions(screen.getByLabelText(`Phase ${i + 1}`), phase);
+      await user.type(screen.getByLabelText(`Man hours ${i + 1}`), hours);
     }
-    await user.click(screen.getByRole('button', { name: 'Add material' }));
     await user.selectOptions(screen.getByLabelText('Material 1'), 'MAT-PIPE-06');
-    await user.selectOptions(screen.getByLabelText('Material 1 phase'), 'Cutting');
+    await user.selectOptions(screen.getByLabelText('Phase for material 1'), 'Cutting');
     await user.click(screen.getByRole('button', { name: 'Save as Draft' }));
 
     // The returned task opens by itself, showing the save step's message and what was entered.
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('Phase Cutting is listed twice')).toBeInTheDocument();
-    expect(screen.getByLabelText('Project activity')).toHaveValue('A-2201');
+    expect(screen.getByLabelText('Activity')).toHaveValue('A-2201');
     expect(screen.getByLabelText('Date to complete')).toHaveValue('2026-11-30');
     expect(screen.getByLabelText('Man hours 2')).toHaveValue(50);
     expect(completed.map((c) => c.key)).toEqual([FIRST]);
@@ -198,7 +201,7 @@ describe('TaskList', () => {
 
     expect(await screen.findByText('Project PRJ-142 is not assigned to you')).toBeInTheDocument();
     expect(started).toEqual([{ projectRef: 'PRJ-142' }]);
-    expect(screen.queryByLabelText('Project activity')).not.toBeInTheDocument(); // no Create Work Pack screen opened
+    expect(screen.queryByLabelText('Activity')).not.toBeInTheDocument(); // no Create Work Pack screen opened
   });
 
   it('noProjectMeansNoStart', async () => {

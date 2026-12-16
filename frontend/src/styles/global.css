@@ -3340,3 +3340,43 @@ input[readonly]:focus-visible {
   max-width: 12rem;
   flex: 0 0 auto;
 }
+
+/* BPA-148 (Ahsan, 16 Dec 2026): the Create Work Pack form, one layout for a new request and a correction: three fields to a line, all controls the same height and top-aligned, the Activity block as a white card of
+   labels over bold values in three columns, and a phase or material line with its Remove button level with the fields. */
+.fields-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.fields-grid--three .field,
+.phase-line .field {
+  min-width: 0;
+}
+.fields-grid--three select,
+.fields-grid--three input,
+.phase-line select,
+.phase-line input {
+  width: 100%;
+  min-height: 2.5rem;
+  box-sizing: border-box;
+}
+.kv-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kv-grid--three strong {
+  font-size: 15px;
+}
+@media (max-width: 900px) {
+  .fields-grid--three,
+  .kv-grid--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .fields-grid--three,
+  .kv-grid--three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.phase-line > .button {
+  min-height: 2.5rem;
+}

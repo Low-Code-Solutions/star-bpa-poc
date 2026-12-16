@@ -84,7 +84,7 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
 
   it('BPA146_theBlocksHaveThePrototypeTitles', async () => {
     await open();
-    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim()); // changed on purpose (16 Dec 2026): Estimate by phase comes before Materials, as on a new request
     expect(titles).toEqual([
       'Work Pack',
       'Activity · read only from D365 F&O',
@@ -96,7 +96,7 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
   it('BPA146_theActivityBlockSaysWhatToDoBeforeAnActivityIsChosen', async () => {
     const { user } = await open();
     expect(screen.getByText('Choose an activity to see its project, Job Code, WBS, FAC and baseline')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
+    await user.selectOptions(screen.getByLabelText('Activity'), 'A-2201');
     expect(screen.queryByText('Choose an activity to see its project, Job Code, WBS, FAC and baseline')).not.toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
         .map((li) => li.querySelector('strong')?.textContent),
     ).toEqual(['Assigned project', 'Activity and drawing', 'Materials', 'Man hours', 'Date to complete']);
     expect(state('Assigned project')).toBe('pass');
-    expect(detail('Assigned project')).toContain('PRJ-139');
+    expect(detail('Assigned project')).toContain('You are assigned to this project');
     for (const label of ['Activity and drawing', 'Materials', 'Man hours', 'Date to complete']) {
       expect(state(label)).toBe('fail');
     }
@@ -118,22 +118,20 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
 
   it('BPA146_theChecksTurnPassAsTheFormIsFilled', async () => {
     const { user } = await open();
-    await user.selectOptions(screen.getByLabelText('Project activity'), 'A-2201');
+    await user.selectOptions(screen.getByLabelText('Activity'), 'A-2201');
     expect(state('Activity and drawing')).toBe('fail');
     await user.selectOptions(screen.getByLabelText('Drawing'), 'DWG-118');
     expect(state('Activity and drawing')).toBe('pass');
 
-    await user.click(screen.getByRole('button', { name: 'Add phase' }));
     await user.selectOptions(screen.getByLabelText('Phase 1'), 'Cutting');
     expect(state('Man hours')).toBe('fail');
     await user.type(screen.getByLabelText('Man hours 1'), '150');
     expect(state('Man hours')).toBe('pass');
     expect(detail('Man hours')).toContain('150');
 
-    await user.click(screen.getByRole('button', { name: 'Add material' }));
     expect(state('Materials')).toBe('fail');
     await user.selectOptions(screen.getByLabelText('Material 1'), 'MAT-PIPE-06');
-    await user.selectOptions(screen.getByLabelText('Material 1 phase'), 'Cutting');
+    await user.selectOptions(screen.getByLabelText('Phase for material 1'), 'Cutting');
     expect(state('Materials')).toBe('pass');
 
     fireEvent.change(screen.getByLabelText('Date to complete'), { target: { value: '2026-10-20' } });
@@ -144,7 +142,6 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
 
   it('BPA146_aManHourOfZeroOrMoreThanTwoDecimalsFailsTheManHoursCheck', async () => {
     const { user } = await open();
-    await user.click(screen.getByRole('button', { name: 'Add phase' }));
     await user.selectOptions(screen.getByLabelText('Phase 1'), 'Cutting');
     await user.type(screen.getByLabelText('Man hours 1'), '0');
     expect(state('Man hours')).toBe('fail');
@@ -170,6 +167,6 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
       .getAllByRole('listitem')
       .map((li) => li.textContent);
     expect(items).toContain('Project activity is required');
-    expect(items).toContain('At least one material is required');
+    expect(items).toContain('Select a material for each material line'); // changed on purpose: one blank material line is on the screen from the start
   });
 });
