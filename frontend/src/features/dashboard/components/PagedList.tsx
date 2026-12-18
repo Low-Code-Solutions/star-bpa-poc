@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { QueryStatus } from '@/components/common/StateView';
@@ -21,6 +21,7 @@ export function PagedList({
   searchLabel,
   query,
   items,
+  tools,
 }: {
   region: string;
   tone: 'hours' | 'workers';
@@ -29,6 +30,8 @@ export function PagedList({
   searchLabel: string;
   query: Parameters<typeof QueryStatus>[0]['query'];
   items: PagedItem[] | undefined;
+  /** BPA-148: tool pills at the right of the search box (the Man-hours page of the PPC Team: Hour Journal, FMS files) */
+  tools?: ReactNode;
 }) {
   const [search, setSearch] = useState('');
   const [requested, setPage] = useState(0);
@@ -38,7 +41,7 @@ export function PagedList({
   const shown = matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   return (
     <section aria-label={region} className={`paged-list paged-list--${tone}`}>
-      <div className="paged-list__bar">
+      <div className={tools ? 'paged-list__bar paged-list__bar--tools' : 'paged-list__bar'}>
         <input
           type="search"
           aria-label={searchLabel}
@@ -49,6 +52,7 @@ export function PagedList({
             setPage(0);
           }}
         />
+        {tools}
       </div>
       <QueryStatus query={query} cards={1} />
       {items ? <ListTable label={tableLabel} columns={columns} rows={shown} empty={NOTHING} /> : null}

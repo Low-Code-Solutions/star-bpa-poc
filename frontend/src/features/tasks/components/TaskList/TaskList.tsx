@@ -3,20 +3,28 @@ import { useLocation, useNavigate } from 'react-router';
 import { Icon } from '@/components/common/Icon';
 import { ListTable, type ListRow } from '@/components/common/ListTable';
 import { PAGE_SIZE, Pager } from '@/components/common/Pager';
+import { ProjectPicker, type ProjectInfo } from '@/components/common/ProjectPicker';
 import { QueryState } from '@/components/common/StateView';
 import { Toast } from '@/components/common/Toast';
 import { appConfig } from '@/config/app.config';
 import { useAssignmentFileEntries } from '@/features/assignment-files';
+import { useMyProjects } from '@/features/projects';
 import { useStartWorkPack } from '@/features/workpacks/hooks/useStartWorkPack';
+import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
-import { showDate, showInstantDate } from '@/utils/dates';
 import { createdMessage } from '@/utils/handOff';
 import { getTask } from '../../services/taskService';
 import { useTrailBack } from '@/features/navigation/TrailContext';
 import { useTasks } from '../../hooks/useTasks';
 import { screenFor } from '../../taskScreens';
 import type { TaskSummary } from '../../tasks.types';
+import { fileRow, inDateRange, matchesSearch, taskRow, type TaskRow, type WorkPackFacts } from './taskRows';
+
+export type { TaskRow };
+
+/** The list text of the persona templates when a filter leaves no row (as the Work Packs list). */
+const NOTHING_MATCHES = 'Nothing matches your search or filters. Clear filters or widen the date range.';
 
 /** Pause between task-list reads while waiting for Camunda's search (BPA-25: eventually consistent). Tests shorten it. */
 export let RETRY_MS: number = appConfig.taskPolling.retryMs;
@@ -30,6 +38,15 @@ const DISPLAY_NAMES: Record<string, string> = {
   [USER_TASKS.signOffRelease]: 'Sign off Work Pack release',
 };
 
+/**
+ * BPA-148 (Ahsan, 18 Dec 2026): the PPC Team's My tasks has two tabs. "Approvals" holds the hours approval that reaches PPC at the end of the chain (Supervisor, Timekeeper, Production
+ * Supervisor, PPC); "FMS" holds the work PPC does with FMS: send the approved hours, upload the completion report and approve the completion %.
+ * ASSUMPTION: Approve completion % belongs to FMS because it follows the FMS completion report; no STAR document says which tab it is on.
+ */
+type TaskTab = 'approvals' | 'fms';
+const TAB_LABELS: Record<TaskTab, string> = { approvals: 'Approvals', fms: 'FMS' };
+const FMS_TASKS: string[] = [USER_TASKS.sendHoursToFms, USER_TASKS.uploadCompletionReport, USER_TASKS.approveCompletion];
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
 
 /**
@@ -39,9 +56,13 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, RETRY_MS));
 export function TaskList({
   api,
   groups = [],
+  range = null,
+  onRows,
 }: {
   api: Api;
   groups?: string[]; // BPA-146: the Start control moved to the Work Packs page; the groups decide the Production Team's section of Work Packs waiting for an assignment file
+  range?: { from: string; to: string } | null; // BPA-148: the date range of the page header; null narrows nothing
+  onRows?: (rows: TaskRow[]) => void; // BPA-148: the rows the filters leave, for the page's download
 }) {
   const query = useTasks(api);
   const files = useAssignmentFileEntries(api, groups); // BPA-146: the Production Team's Work Packs that wait for an assignment file are rows of the table (a hook, so before any return)
@@ -51,6 +72,68 @@ export function TaskList({
   const [open, setOpen] = useState<TaskSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [picked, setPicked] = useState<string[] | null>(null); // BPA-148: null = all projects
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<TaskTab>('approvals');
+  const tabbed = groups.includes('ppc-team');
+  const read = useWorkPackList(api, {});
+  const mine = useMyProjects(api); // the picker lists the user's projects even when no open task belongs to one (BPA-148, 16 Dec 2026)
+  const workPacks = useMemo(() => (Array.isArray(read.data) ? read.data : []), [read.data]);
+  const facts = useMemo(() => new Map<string, WorkPackFacts>(workPacks.map((r) => [r.workpackNumber, r])), [workPacks]);
+  const info = useMemo(() => {
+    const m: Record<string, ProjectInfo> = {};
+    for (const r of workPacks) if (r.projectName) m[r.projectRef] = { name: r.projectName };
+    return m;
+  }, [workPacks]);
+  // BPA-148 (Ahsan, 16 Dec 2026): every row carries what the filters, the search and the download need: its Work Pack's project and D365 references, its date and how long it has waited
+  const rows = useMemo(() => {
+    const now = Date.now();
+    const newest = [...tasks].sort((x, y) => Date.parse(y.creationDate) - Date.parse(x.creationDate)); // newest first (Ahsan, 8 Dec 2026)
+    const waiting = [...files.entries].sort(
+      (x, y) => y.plannedStartDate.localeCompare(x.plannedStartDate) || y.workpackNumber.localeCompare(x.workpackNumber),
+    ); // BPA-148 (Ahsan, 12 Dec 2026): the latest planned start first, not by number
+    return [
+      ...newest.map((t) =>
+        taskRow(t, DISPLAY_NAMES[t.elementId] ?? t.name, t.workpackNumber ? facts.get(t.workpackNumber) : undefined, now),
+      ),
+      ...waiting.map((f) => fileRow(f, facts.get(f.workpackNumber))),
+    ];
+  }, [tasks, files.entries, facts]);
+  const options = useMemo(
+    () =>
+      [
+        ...new Set([
+          ...(Array.isArray(mine.data) ? mine.data : []).map((p) => p.projectRef),
+          ...rows.map((r) => r.project).filter(Boolean),
+        ]),
+      ].sort(),
+    [mine.data, rows],
+  );
+  const q = search.trim().toLowerCase();
+  const tabOf = useMemo(() => {
+    const byKey = new Map(tasks.map((t) => [t.key, t.elementId]));
+    return (r: TaskRow): TaskTab => (FMS_TASKS.includes(byKey.get(r.key) ?? '') ? 'fms' : 'approvals');
+  }, [tasks]);
+  const matching = useMemo(
+    () => rows.filter((r) => (picked === null || picked.includes(r.project)) && inDateRange(r, range) && matchesSearch(r, q)),
+    [rows, picked, range, q],
+  );
+  const counts = useMemo(
+    () => ({
+      approvals: matching.filter((r) => tabOf(r) === 'approvals').length,
+      fms: matching.filter((r) => tabOf(r) === 'fms').length,
+    }),
+    [matching, tabOf],
+  );
+  const shown = useMemo(() => (tabbed ? matching.filter((r) => tabOf(r) === tab) : matching), [matching, tabbed, tab, tabOf]);
+  const sent = useRef('');
+  useEffect(() => {
+    const signature = shown.map((r) => r.key).join('|');
+    if (onRows && sent.current !== signature) {
+      sent.current = signature;
+      onRows(shown);
+    }
+  }, [shown, onRows]);
 
   // BPA-73: the Work Pack detail's "Open tasks" panel sends the user here with the task to open (navigation state); a task not in the user's list stays unopened.
   const navigate = useNavigate();
@@ -166,73 +249,64 @@ export function TaskList({
 
   // BPA-146 (Ahsan, 4 Dec 2026): ONE table like the other lists (the page header already says "My tasks", so no second heading): the open tasks and, for the Production Team, the Work Packs that
   // wait for an assignment file ("Submit Worker assignment"; there is no Camunda task for the file, so they are read from the Work Pack list). An empty list says so in one line inside the table
-  // instead of the big "No data for this selection" card (BPA-137's text speaks of filters and date ranges this page does not have). The loading and the error states are BPA-137's.
-  // newest first (Ahsan, 8 Dec 2026): the tasks by creation time, the Work Packs that wait for a file by Work Pack number (a later number is a newer Work Pack)
-  const newestFirst = [...tasks].sort((a, b) => Date.parse(b.creationDate) - Date.parse(a.creationDate));
-  const all: ListRow[] = [
-    ...newestFirst.map((t) => {
-      const name = DISPLAY_NAMES[t.elementId] ?? t.name;
-      const old = Date.now() - Date.parse(t.creationDate) > 2 * 24 * 60 * 60 * 1000;
-      return {
-        key: t.key,
-        cells: [
-          name,
-          t.workpackNumber ?? '–',
-          showInstantDate(t.creationDate),
-          old ? (
-            <span key="s" className="list-table__warn">
-              Waiting more than 48 h
-            </span>
-          ) : (
-            'Open'
-          ),
-        ],
-        action: (
+  // instead of the big "No data for this selection" card. The loading and the error states are BPA-137's.
+  // BPA-148 (Ahsan, 16 Dec 2026): as docs/ui-prototype draws My tasks: the Projects picker, a search, and the columns Task, Reference, Details and Waiting (hours since the task was created).
+  const taskByKey = new Map(tasks.map((t) => [t.key, t]));
+  const all: ListRow[] = shown.map((r) => {
+    const t = r.kind === 'task' ? taskByKey.get(r.key) : undefined;
+    const waiting =
+      r.level === 'none' ? (
+        r.waiting
+      ) : (
+        <span
+          key="s"
+          className={`list-table__wait list-table__wait--${r.level}${r.late ? ' list-table__warn' : ''}`}
+          title={
+            r.kind === 'task'
+              ? { ok: 'Waiting up to 24 h', soon: 'Waiting 24 to 48 h', late: 'Waiting more than 48 h' }[r.level]
+              : undefined
+          }
+        >
+          {r.waiting}
+        </span>
+      );
+    const name =
+      r.kind === 'file' ? (
+        <span key="n">
+          {r.name}
+          <small className="list-table__hint">{r.hint}</small>
+        </span>
+      ) : (
+        r.name
+      );
+    return {
+      key: r.key,
+      cells: [name, r.reference, r.details, waiting],
+      action:
+        r.kind === 'task' && t ? (
           <button
             type="button"
             className="row-action row-action--icon"
-            aria-label={`${name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`}
+            aria-label={`${r.name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`}
             title="Open"
             disabled={!screenFor(t.elementId)}
             onClick={() => setOpen(t)}
           >
             <Icon name="eye" size={18} strokeWidth={1.8} />
           </button>
-        ),
-      };
-    }),
-    ...[...files.entries]
-      .sort((a, b) => b.plannedStartDate.localeCompare(a.plannedStartDate) || b.workpackNumber.localeCompare(a.workpackNumber)) // BPA-148 (Ahsan, 12 Dec 2026): the latest planned start first (a Work Pack scheduled just now), not by number: the 76 demo Work Packs have higher numbers and buried a live one on the last page
-      .map((f) => ({
-        key: `file-${f.workpackNumber}`,
-        cells: [
-          <span key="n">
-            Submit Worker assignment
-            <small className="list-table__hint">{`Upload the Worker assignment file for ${f.workpackNumber}; planned start ${showDate(f.plannedStartDate)}`}</small>
-          </span>,
-          f.workpackNumber,
-          showDate(f.plannedStartDate),
-          f.overdue ? (
-            <span key="s" className="list-table__warn">
-              Overdue
-            </span>
-          ) : (
-            'Waiting for file'
-          ),
-        ],
-        action: (
+        ) : (
           <button
             type="button"
             className="row-action row-action--icon"
-            aria-label={`Submit Worker assignment ${f.workpackNumber}`}
+            aria-label={`Submit Worker assignment ${r.reference}`}
             title="Submit Worker assignment"
-            onClick={() => navigate(`/tasks/assignment/${f.workpackNumber}`)}
+            onClick={() => navigate(`/tasks/assignment/${r.reference}`)}
           >
             <Icon name="upload" size={18} strokeWidth={1.8} />
           </button>
         ),
-      })),
-  ];
+    };
+  });
   const at = Math.min(page, Math.max(0, Math.ceil(all.length / PAGE_SIZE) - 1));
 
   return (
@@ -241,11 +315,61 @@ export function TaskList({
       <QueryState query={query} isEmpty={() => false}>
         {() => (
           <>
+            <div className="list-picker">
+              <ProjectPicker
+                options={options}
+                info={info}
+                selected={picked ?? options}
+                onChange={(next) => {
+                  setPicked(next.length === options.length ? null : next);
+                  setPage(0);
+                }}
+              />
+            </div>
+            <div className="list-tools">
+              <input
+                type="search"
+                className="list-tools__search"
+                aria-label="Search tasks"
+                placeholder="Search tasks"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+              />
+            </div>
+            {tabbed ? (
+              <div role="tablist" aria-label="My tasks sections" className="tabs tasks__tabs">
+                {(['approvals', 'fms'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === t}
+                    onClick={() => {
+                      setTab(t);
+                      setPage(0);
+                    }}
+                  >
+                    {TAB_LABELS[t]} <span className="tasks__tab-count">{counts[t]}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <ListTable
               label="My tasks"
-              columns={['Task', 'Work Pack', 'Date', 'Status']}
+              columns={['Task', 'Reference', 'Details', 'Waiting']}
               rows={all.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE)}
-              empty="No open tasks. Tasks appear here when a Work Pack needs your action."
+              empty={
+                rows.length === 0
+                  ? 'No open tasks. Tasks appear here when a Work Pack needs your action.'
+                  : matching.length > 0
+                    ? tab === 'fms'
+                      ? 'No FMS tasks. They appear here when hours are ready to send to FMS or a completion report is due.'
+                      : 'No approvals waiting. Hours approvals appear here when the Production Supervisor has approved them.'
+                    : NOTHING_MATCHES
+              }
             />
             {files.isError ? (
               <p role="alert" className="notice notice--error">

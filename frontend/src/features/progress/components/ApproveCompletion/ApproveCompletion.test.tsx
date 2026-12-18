@@ -109,6 +109,43 @@ describe('ApproveCompletion', () => {
     vi.unstubAllGlobals();
   });
 
+  it('BPA148_theWorkPacksOfTheWeekAreInPagesOfTenWithASearchAndAChangedOnlySwitch', async () => {
+    const { user } = await renderScreen({
+      rows: Array.from({ length: 25 }, (_, i) => ({
+        workpackNumber: `WP-8${String(i + 1).padStart(5, '0')}`,
+        noReportRow: false,
+        reportedPct: 10 + (i % 2) * 10,
+        lastLockedPct: 10,
+        approvedHours: 5,
+        approvedPct: 10 + (i % 2) * 10,
+      })),
+    });
+    const list = screen.getByRole('region', { name: 'Work Packs of the week' });
+
+    expect(within(list).getAllByRole('button', { name: /^WP-8/ })).toHaveLength(10);
+    expect(within(list).getByText('25 Work Packs · 12 changed')).toBeInTheDocument();
+
+    await user.click(within(list).getByRole('button', { name: 'Next page' }));
+    expect(within(list).getByRole('button', { name: 'WP-800011' })).toBeInTheDocument();
+
+    await user.type(within(list).getByRole('searchbox', { name: 'Search Work Packs' }), '800025');
+    expect(within(list).getAllByRole('button', { name: /^WP-8/ })).toHaveLength(1);
+
+    await user.clear(within(list).getByRole('searchbox', { name: 'Search Work Packs' }));
+    await user.click(within(list).getByRole('checkbox', { name: 'Changed from last week only' }));
+    expect(within(list).getAllByRole('button', { name: /^WP-8/ })).toHaveLength(10);
+    expect(within(list).getByText('1–10 of 12')).toBeInTheDocument();
+  });
+
+  it('BPA148_theWorkPackDetailsAreFoldedAwayUnderTheCompletion', async () => {
+    await renderScreen();
+
+    const details = screen.getByText('Work Pack details · WP-000457').closest('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    const completion = screen.getByRole('region', { name: 'Completion' });
+    expect(completion.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('BPA60_theScreenShowsTheChosenWorkPackWithItsInformation', async () => {
     const { user } = await renderScreen();
 

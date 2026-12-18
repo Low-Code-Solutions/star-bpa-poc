@@ -97,4 +97,36 @@ describe('dashboard widgets', () => {
     expect(screen.getByText('Rental')).toBeInTheDocument();
     expect(screen.getByText('Welder')).toBeInTheDocument();
   });
+
+  it('BPA148_phaseBarsWithEarnedShowTheThirdBarAndOverOrUnderEarned', () => {
+    render(
+      <PhaseBars
+        rows={[
+          {
+            label: 'Cutting',
+            estimated: 300,
+            actual: 120,
+            estimatedText: '300 h',
+            actualText: '120 h',
+            earned: 100,
+            earnedText: '100 h',
+          },
+          {
+            label: 'Welding',
+            estimated: 200,
+            actual: 40,
+            estimatedText: '200 h',
+            actualText: '40 h',
+            earned: 90,
+            earnedText: '90 h',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Earned (locked)')).toBeInTheDocument();
+    expect(screen.getByText('100 h earned')).toBeInTheDocument();
+    expect(screen.getByText('20 h over earned')).toHaveClass('phase-row__diff--over');
+    expect(screen.getByText('50 h under earned')).not.toHaveClass('phase-row__diff--over');
+  });
 });

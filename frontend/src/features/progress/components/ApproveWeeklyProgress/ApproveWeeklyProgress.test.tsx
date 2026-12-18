@@ -65,9 +65,9 @@ const CBS = {
 };
 
 type Call = { method: string; path: string; body: unknown };
-type Options = { completeStatus?: number; completeDetail?: string; workpacks?: unknown };
+type Options = { completeStatus?: number; completeDetail?: string; workpacks?: unknown; earned?: unknown };
 
-function fakeBackend({ completeStatus = 204, completeDetail = '', workpacks = WORKPACKS }: Options = {}) {
+function fakeBackend({ completeStatus = 204, completeDetail = '', workpacks = WORKPACKS, earned = EARNED }: Options = {}) {
   const calls: Call[] = [];
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -93,7 +93,7 @@ function fakeBackend({ completeStatus = 204, completeDetail = '', workpacks = WO
       });
     }
     if (path === '/api/v1/progress-periods/2026-11-19/workpacks') return json(200, workpacks);
-    if (path === '/api/v1/progress-periods/2026-11-19/earned-manhours') return json(200, EARNED);
+    if (path === '/api/v1/progress-periods/2026-11-19/earned-manhours') return json(200, earned);
     if (path === '/api/v1/progress-periods/2026-11-19/cbs-actuals') return json(200, CBS);
     if (path === `/api/v1/tasks/${TASK}/complete`) {
       return completeStatus === 204 ? new Response(null, { status: 204 }) : json(completeStatus, { detail: completeDetail });
@@ -120,6 +120,56 @@ describe('ApproveWeeklyProgress', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('BPA148_theWorkPackProgressTableIsInPagesOfTen', async () => {
+    const rows = [
+      ...WORKPACKS.workpacks,
+      ...Array.from({ length: 23 }, (_, i) => ({
+        workpackNumber: `WP-0005${String(i).padStart(2, '0')}`,
+        noReportRow: false,
+        lastLockedPct: 10,
+        approvedHours: 5,
+        approvedPct: 20,
+      })),
+    ];
+    const { user } = await renderScreen({ workpacks: { ...WORKPACKS, workpacks: rows } });
+    const table = screen.getByRole('table', { name: 'Completion % of the week' });
+
+    expect(within(table).getAllByRole('row')).toHaveLength(11); // the head and ten Work Packs
+    expect(within(table).queryByText('WP-000510')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(within(table).getByText('WP-000508')).toBeInTheDocument();
+    expect(within(table).queryByText('WP-000457')).toBeNull();
+    expect(screen.getByText('11–20 of 25')).toBeInTheDocument();
+  });
+
+  it('BPA148_theEarnedManhoursByActivityTableIsInPagesOfTen', async () => {
+    const { user } = await renderScreen({
+      earned: {
+        weekEnding: '2026-11-19',
+        activities: Array.from({ length: 14 }, (_, i) => ({
+          activityRef: `A-${3000 + i}`,
+          activityName: `Activity ${i + 1}`,
+          actualPct: 50,
+          budgetedUnits: 100,
+          earnedManhours: 50,
+          lastLockedEarnedManhours: 45,
+          weekIncrease: 5,
+        })),
+      },
+    });
+    const table = await screen.findByRole('table', { name: 'Earned man-hours' });
+
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(11));
+    expect(within(table).queryByText(/A-3010/)).toBeNull();
+
+    await user.click(within(table.closest('section') as HTMLElement).getByRole('button', { name: 'Next page' }));
+
+    expect(within(table).getByText(/A-3010/)).toBeInTheDocument();
+    expect(within(table).queryByText(/A-3000/)).toBeNull();
   });
 
   it('BPA66_weekShowsAlertsAndRemarks', async () => {

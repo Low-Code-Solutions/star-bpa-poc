@@ -60,8 +60,8 @@ const ACTIONS: ActionDef[] = [
   { key: 'workerAssignments', parent: 'wps', label: 'Worker assignments', personas: ['production-team'] }, // no page yet: the upload is a row of My tasks
   { key: 'cbs', parent: 'mh', label: 'CBS cost alerts', personas: ['project-manager'] }, // no page yet
   { key: 'cbs', parent: 'mh', label: 'By CBS', personas: ['cost-controller'] }, // no page yet
-  { key: 'journal', parent: 'mh', label: 'Hour Journal', personas: ['ppc-team'] }, // no page yet
-  { key: 'fms', parent: 'mh', label: 'FMS files', personas: ['ppc-team'] }, // no page yet
+  { key: 'journal', parent: 'mh', label: 'Hour Journal', to: '/man-hours/hour-journal', personas: ['ppc-team'] }, // BPA-148
+  { key: 'fms', parent: 'mh', label: 'FMS files', to: '/man-hours/fms-files', personas: ['ppc-team'] }, // BPA-148
   { key: 'weeks', parent: 'projects', label: 'Weekly progress', personas: ['project-manager'] }, // no page yet
   { key: 'assignments', parent: 'projects', label: 'Project assignments', to: '/projects/assignments', personas: ['ppc-team'] },
   { key: 'upload', parent: 'sheets', label: 'Upload hours', personas: ['supervisor'] }, // no page yet: the upload is on Book daily hours
@@ -82,12 +82,17 @@ export function isLeadership(groups: string[]): boolean {
   return groups.includes('leadership');
 }
 
+/** BPA-148 (Ahsan, 18 Dec 2026): the Project Manager's menu has no Tasks pending item (the page itself stays on its route). */
+const NO_TASKS_PENDING = ['project-manager'];
+
 /** The menu of a session, in order. */
 export function menuFor(groups: string[]): MenuItem[] {
   const modules = modulesOf(groups).map((m) => MODULES[m]);
-  return isLeadership(groups)
-    ? [DASHBOARD, TASKS_PENDING, ...modules]
-    : [DASHBOARD, MY_TASKS, TASKS_PENDING, ...modules, MESSAGES];
+  if (isLeadership(groups)) {
+    return [DASHBOARD, TASKS_PENDING, ...modules];
+  }
+  const pending = groups.some((g) => NO_TASKS_PENDING.includes(g)) ? [] : [TASKS_PENDING];
+  return [DASHBOARD, MY_TASKS, ...pending, ...modules, MESSAGES];
 }
 
 /** Whether a persona may use chat (the Messages page): every one but a leadership-only user (ADR 0005; the backend's 403 is the real check). */

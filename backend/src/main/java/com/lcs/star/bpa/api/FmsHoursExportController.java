@@ -1,6 +1,11 @@
 package com.lcs.star.bpa.api;
 
 import com.lcs.star.bpa.api.generated.FmsHoursExportsApi;
+import com.lcs.star.bpa.api.generated.model.FmsHoursExportRow;
+import com.lcs.star.bpa.api.generated.model.FmsHoursExportRowCompletionReport;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import com.lcs.star.bpa.persistence.FmsHoursExportRepository;
 import com.lcs.star.bpa.persistence.FmsHoursExportRepository.StoredFile;
 import java.time.format.DateTimeFormatter;
@@ -28,6 +33,31 @@ public class FmsHoursExportController implements FmsHoursExportsApi {
 
     public FmsHoursExportController(FmsHoursExportRepository exports) {
         this.exports = exports;
+    }
+
+    /** {@code GET /api/v1/fms-hours-exports} (BPA-148): the FMS files list of the PPC Team; SecurityConfig lets only ppc-team through. */
+    @Override
+    public ResponseEntity<List<FmsHoursExportRow>> listFmsHoursExports() {
+        List<FmsHoursExportRow> rows = new ArrayList<>();
+        for (FmsHoursExportRepository.ListedFile f : exports.listAll()) {
+            FmsHoursExportRow row = new FmsHoursExportRow(f.id(), f.weekEnding(), f.periodMonth(), f.rowCount(), f.generatedAt().atOffset(ZoneOffset.UTC));
+            if (f.rejectedAt() == null && f.approvedHours() != null) {
+                row.setApprovedHours(f.approvedHours());
+            } else if (f.rejectedAt() == null) {
+                row.setApprovedHours(java.math.BigDecimal.ZERO);
+            }
+            row.setSentBy(f.sentBy());
+            row.setSentAt(f.sentAt() == null ? null : f.sentAt().atOffset(ZoneOffset.UTC));
+            row.setRejectedAt(f.rejectedAt() == null ? null : f.rejectedAt().atOffset(ZoneOffset.UTC));
+            row.setRejectedReason(f.rejectedReason());
+            if (f.reportFileName() != null) {
+                FmsHoursExportRowCompletionReport report = new FmsHoursExportRowCompletionReport(f.reportFileName(), f.reportReceivedAt().atOffset(ZoneOffset.UTC), f.rowsRead(), f.rowsNotRead());
+                report.setOutcome(f.reportOutcome());
+                row.setCompletionReport(report);
+            }
+            rows.add(row);
+        }
+        return ResponseEntity.ok(rows);
     }
 
     @Override

@@ -15,6 +15,8 @@ import { UsersPage } from '@/pages/UsersPage';
 import { WorkerDetailPage } from '@/pages/WorkerDetailPage';
 import { WorkPackDetailPage } from '@/pages/WorkPackDetailPage';
 import { SubmitAssignmentPage } from '@/pages/SubmitAssignmentPage';
+import { FmsFilesPage } from '@/pages/FmsFilesPage';
+import { HourJournalPage } from '@/pages/HourJournalPage';
 import { NewWorkPackPage } from '@/pages/NewWorkPackPage';
 import { PrintWorkPacksPage } from '@/pages/PrintWorkPacksPage';
 import { WorkPacksPage } from '@/pages/WorkPacksPage';
@@ -65,6 +67,12 @@ export function AppRoutes({ api }: { api: Api }) {
           </Route>
           <Route element={<ModuleRoute module="mh" />}>
             <Route path="man-hours" element={<ManhoursPage />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="journal" />}>
+            <Route path="man-hours/hour-journal" element={<HourJournalPage api={api} />} />
+          </Route>
+          <Route element={<ModuleRoute subPage="fms" />}>
+            <Route path="man-hours/fms-files" element={<FmsFilesPage api={api} />} />
           </Route>
           <Route path="projects" element={<ProjectsPage api={api} />} />
           <Route element={<ModuleRoute subPage="project" />}>

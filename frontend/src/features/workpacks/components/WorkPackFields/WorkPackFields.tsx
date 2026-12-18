@@ -57,7 +57,7 @@ export function WorkPackFields({ api, state, variant }: { api: Api; state: WorkP
   );
   const contextPanel = (
     <section aria-label="Activity context" className="context-panel">
-      {title('Activity · read only from D365 F&O')}
+      {title('Activity')}
       {create && !activity ? (
         <p className="block__hint">Choose an activity to see its project, Job Code, WBS, FAC and baseline</p>
       ) : null}

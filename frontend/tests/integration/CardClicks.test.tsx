@@ -128,6 +128,18 @@ describe('BPA-129 click a card', () => {
     expect(window.location.pathname).toBe('/tasks');
   });
 
+  it('BPA148_theNeedsAttentionCardShowsTheCountTheValueLineAndThePills', async () => {
+    open('ppc-team');
+    const attention = await screen.findByRole('region', { name: 'Needs attention' });
+    await waitFor(() => expect(attention.querySelector('.task-card--attn')).not.toBeNull());
+    const card = attention.querySelector('.task-card--attn') as HTMLElement;
+    expect(within(attention).getByText('Business value:')).toBeInTheDocument();
+    expect(attention.querySelector('.section-panel__count')).not.toBeNull();
+    expect(within(card).getByText(/High|Waiting/, { selector: '.pill' })).toBeInTheDocument();
+    expect(within(card).getByText('PPC', { selector: '.pill' })).toBeInTheDocument();
+    expect(card.querySelector('.task-card__meta')?.textContent).toMatch(/^Waiting \d+ h/);
+  });
+
   it('BPA129_waitingCardOpensTheFilteredList', async () => {
     open('project-manager');
     const user = userEvent.setup();
@@ -151,7 +163,13 @@ describe('BPA-129 click a card', () => {
     const cards = Array.from(document.querySelectorAll(CARDS));
     expect(cards.length).toBeGreaterThan(4);
     for (const c of cards) {
-      expect(c.querySelector('svg, img, [role="img"]')).toBeNull();
+      if (c.classList.contains('task-card--attn')) {
+        // changed on purpose (BPA-148, 17 Dec 2026): the Needs attention card of the prototype carries a clock; it is a picture only, never a button of its own
+        expect(c.querySelector('button, a, img, [role="img"]')).toBeNull();
+        c.querySelectorAll('svg').forEach((i) => expect(i).toHaveAttribute('aria-hidden', 'true'));
+      } else {
+        expect(c.querySelector('svg, img, [role="img"]')).toBeNull();
+      }
     }
 
     cleanup();

@@ -65,7 +65,7 @@ describe('BPA-146 the My tasks page', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Task', 'Work Pack', 'Date', 'Status', 'Action']);
+    ).toEqual(['Task', 'Reference', 'Details', 'Waiting', 'Action']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>
@@ -75,8 +75,8 @@ describe('BPA-146 the My tasks page', () => {
           .map((c) => c.textContent),
       ),
     ).toEqual([
-      ['Book hours', 'WP-000002', '18-Nov-2026'],
-      ['Sign off Work Pack release', 'WP-000009', '18-Nov-2026'], // the prototype's name for the task (CP3)
+      ['Book hours', 'WP-000002', 'Created 18-Nov-2026'],
+      ['Sign off Work Pack release', 'WP-000009', 'Created 18-Nov-2026'], // the prototype's name for the task (CP3)
     ]);
   });
 

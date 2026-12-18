@@ -51,13 +51,14 @@ const WORKERS = [
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-type Stubs = { hours?: () => Response; workers?: () => Response };
+type Stubs = { hours?: () => Response; workers?: () => Response; lockedWeek?: boolean };
 
 function open(group: string, path: string, stubs: Stubs = {}) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
-      const p = new URL(input.url).pathname;
+      const url = new URL(input.url);
+      const p = url.pathname;
       if (p === '/api/v1/me') {
         return json(200, { username: group, groups: [group] });
       }
@@ -67,11 +68,41 @@ function open(group: string, path: string, stubs: Stubs = {}) {
       if (p === '/api/v1/me/projects') {
         return json(200, [{ projectRef: 'PRJ-139' }]);
       }
+      if (p === '/api/v1/me/dashboard/work-pack-hours' && stubs.lockedWeek) {
+        // the open week holds no approved hours; the hours to the last Locked week do
+        const to = url.searchParams.get('from') === '2000-01-01';
+        return json(200, {
+          from: to ? '2000-01-01' : '2026-11-13',
+          to: to ? '2026-11-12' : '2026-11-19',
+          rows: [{ ...WORK_PACK_HOURS[0], earnedHours: 100, actualHours: to ? 120 : 0 }],
+        });
+      }
       if (p === '/api/v1/me/dashboard/work-pack-hours') {
         return stubs.hours ? stubs.hours() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORK_PACK_HOURS });
       }
       if (p === '/api/v1/me/dashboard/workers') {
         return stubs.workers ? stubs.workers() : json(200, { from: '2026-11-13', to: '2026-11-19', rows: WORKERS });
+      }
+      if (p === '/api/v1/me/dashboard/work' && stubs.lockedWeek) {
+        return json(200, {
+          from: '2026-11-13',
+          to: '2026-11-19',
+          progress: { lastWeekEnding: '2026-11-12', estimatedHours: 1500, earnedHours: 540 },
+        });
+      }
+      if (p === '/api/v1/me/dashboard/man-hours' && stubs.lockedWeek && url.searchParams.get('from') !== '2000-01-01') {
+        // the open week of the demo clock holds no approved hours
+        return json(200, {
+          from: '2026-11-13',
+          to: '2026-11-19',
+          workpacks: 2,
+          estimatedHours: 1500,
+          actualHours: 0,
+          phases: [
+            { phase: 'Cutting', estimatedHours: 800, actualHours: 0 },
+            { phase: 'Finishing', estimatedHours: 700, actualHours: 0 },
+          ],
+        });
       }
       if (p === '/api/v1/me/dashboard/man-hours') {
         return json(200, {
@@ -101,6 +132,9 @@ function open(group: string, path: string, stubs: Stubs = {}) {
           ],
         });
       }
+      if (p === '/api/v1/workpacks') {
+        return json(200, [{ workpackNumber: 'WP-000002', projectRef: 'PRJ-139', projectName: 'Deck module 139' }]);
+      }
       return json(200, []);
     }),
   );
@@ -118,6 +152,25 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('BPA148_theManHoursByPhaseReadsTheHoursToTheLastLockedWeekAndShowsEarned', async () => {
+    open('ppc-team', '/man-hours', { lockedWeek: true });
+    const phases = await region('Man-hours by phase');
+    // the selected week has no approved hours, the hours to the last Locked week do: Earned and Actual are stated, with the over / under line
+    expect(await within(phases).findByText('400 h earned')).toBeInTheDocument();
+    expect(within(phases).getByText('Earned (locked)')).toBeInTheDocument();
+    expect(within(phases).getByText('20 h over earned')).toHaveClass('phase-row__diff--over');
+    expect(within(phases).getByText('10 h under earned')).toBeInTheDocument();
+    expect(within(phases).queryByText('0 h actual')).not.toBeInTheDocument();
+  });
+
+  it('BPA148_theWorkPackTableReadsTheHoursToTheLastLockedWeekSoActualHasValues', async () => {
+    open('ppc-team', '/man-hours', { lockedWeek: true });
+    const table = await region('Work Pack hours');
+    const row = (await within(table).findByText(WORK_PACK_HOURS[0].workpackNumber)).closest('tr') as HTMLElement;
+    expect(within(row).getByText('120 h')).toBeInTheDocument(); // Actual, not 0 h
+    expect(within(row).getByText('+20 h')).toHaveClass('diff--over');
   });
 
   it('BPA136_manHoursPage', async () => {
@@ -138,6 +191,15 @@ describe('BPA-136 Manpower and Man-hours pages', () => {
     expect(within(row).getByText('Cutting, Welding')).toBeInTheDocument();
     expect(within(row).getByText('800 h')).toBeInTheDocument();
     expect(within(table).getByText('WP-000003')).toBeInTheDocument();
+  });
+
+  it('BPA_theManHoursRowsShowTheProjectNameAndAnEyeToTheWorkPack', async () => {
+    open('ppc-team', '/man-hours');
+    const table = await within(await region('Work Pack hours')).findByRole('table', { name: 'Man-hours' });
+    const row = (await within(table).findByText('WP-000002')).closest('tr') as HTMLElement;
+    expect(await within(row).findByText('Deck module 139')).toBeInTheDocument(); // the name, not the reference
+    expect(within(row).getByRole('link', { name: 'Open WP-000002' })).toHaveAttribute('href', '/workpacks/WP-000002');
+    expect(row.querySelector('strong')).toBeNull(); // plain text, as the prototype
   });
 
   it('BPA_theWorkPackTableShowsTheNewestWorkPackFirst', async () => {

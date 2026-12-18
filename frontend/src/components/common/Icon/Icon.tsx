@@ -7,6 +7,7 @@ export const ICON_PATHS = {
   alert: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v4M12 16h.01',
   tasks: 'M9 11l3 3 8-8M20 12v7H4V5h11',
   wp: 'M4 4h16v16H4zM4 10h16M10 10v10',
+  hourglass: 'M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4',
   clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
@@ -25,6 +26,9 @@ export const ICON_PATHS = {
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   filter: 'M3 5h18l-7 8v6l-4 2v-8z',
   upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  book: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11',
+  file: 'M6 3h9l4 4v14H6zM14 3v5h5',
+  close: 'M6 6l12 12M18 6L6 18',
   chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z',
 } as const;
 

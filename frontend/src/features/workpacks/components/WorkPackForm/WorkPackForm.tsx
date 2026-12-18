@@ -203,7 +203,7 @@ export function WorkPackForm(p: Props) {
 
         <section aria-label="Activity context" className="block context-panel">
           <h3 className="block__title">
-            <Icon name="wp" size={18} /> Activity · read only from D365 F&amp;O
+            <Icon name="wp" size={18} /> Activity
           </h3>
           {activity ? (
             <div className="kv-grid kv-grid--three">

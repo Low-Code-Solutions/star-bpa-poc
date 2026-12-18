@@ -90,6 +90,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/workpacks").authenticated()
                         // BPA-7 (D22): the Header is read by the PPC Team and the Analyst (groups ASSUMPTION in the story).
                         .requestMatchers(HttpMethod.GET, "/api/v1/hour-journal-headers").hasAnyAuthority(PPC_TEAM, TIME_METHOD_ANALYST)
+                        // BPA-148 (Build Lead, 17 Dec 2026): the Hour Journal list (one row per Work Pack) is the PPC Team's; every method, so HEAD cannot skip the rule.
+                        .requestMatchers("/api/v1/hour-journals").hasAuthority(PPC_TEAM)
                         // BPA-10: the Workpack print and the list the portal shows are read by the Analyst, the Planner and the
                         // Production Team (groups ASSUMPTION in the story); the backend answers 403 for anyone else (09 S6).
                         // Every method, not only GET: a HEAD request is served by the GET handler and must not skip the rule.
@@ -121,7 +123,7 @@ public class SecurityConfig {
                         // BPA-56, BPA-57: the Production Supervisor and the PPC Team read the submission too, but do not amend hours (Jira: "does not edit hours")
                         .requestMatchers("/api/v1/hours-submissions/**").hasAnyAuthority(TIMEKEEPER, PRODUCTION_SUPERVISOR, PPC_TEAM)
                         // BPA-58: only the PPC Team downloads the weekly FMS hours file (agreed 10 Nov 2026 (a))
-                        .requestMatchers("/api/v1/fms-hours-exports/**").hasAuthority(PPC_TEAM)
+                        .requestMatchers("/api/v1/fms-hours-exports", "/api/v1/fms-hours-exports/**").hasAuthority(PPC_TEAM) // BPA-148: the list too
                         // BPA-77: any logged-in group reads its own projects and the master data of one of them (the scope rule is ProjectScope, 403 for a project that is not the user's). Listed before the PPC Team's
                         // /api/v1/projects matcher below so that a later widening of that one to /** cannot lock the users out.
                         .requestMatchers("/api/v1/me/projects", "/api/v1/projects/*/master-data").authenticated()

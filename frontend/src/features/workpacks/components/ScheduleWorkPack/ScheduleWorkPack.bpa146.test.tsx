@@ -35,6 +35,17 @@ function stub(returned: string[] = []) {
           validationMessages: returned,
         });
       }
+      if (path === '/api/v1/activities') {
+        return json(200, [
+          {
+            activityRef: 'A-2201',
+            activityName: 'Synthetic piping module M-01',
+            wbsRef: '11031',
+            baselineStart: '2026-11-01',
+            baselineEnd: '2026-11-30',
+          },
+        ]);
+      }
       if (path === '/api/v1/workpacks/WP-000457/look-ahead') {
         return json(200, {
           workpackNumber: 'WP-000457',
@@ -89,10 +100,10 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
   it('BPA146_theBlocksHaveThePrototypeTitles', async () => {
     await open();
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim())).toEqual([
-      'Look-Ahead plan · read only',
+      'Look-Ahead plan',
       'Schedule',
       'Work Pack',
-      'Project and activity · read only from D365 F&O',
+      'Project and activity',
     ]);
   });
 
@@ -103,7 +114,7 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
       within(aside)
         .getAllByRole('listitem')
         .map((li) => li.querySelector('strong')?.textContent),
-    ).toEqual(['Work Pack released', 'Lead time', 'Dates valid', 'Date to complete']); // BPA-148: Lead time added as the prototype;
+    ).toEqual(['Work Pack released', 'Lead time', 'Dates valid', 'Project baseline', 'Date to complete']); // BPA-148: Lead time added as the prototype; Project baseline added 17 Dec 2026 (changed on purpose)
     expect(state('Work Pack released')).toBe('pass');
     expect(state('Dates valid')).toBe('fail');
     expect(state('Date to complete')).toBe('fail');
@@ -120,6 +131,29 @@ describe('BPA-146 Schedule Work Pack matches the prototype', () => {
     expect(state('Date to complete')).toBe('pass'); // the end on the date to complete passes
     enter('2026-11-04', '2026-11-07');
     expect(state('Date to complete')).toBe('warn'); // after it: a warning, not a block
+  });
+
+  it('BPA148_datesOutsideTheProjectBaselineFailTheCheckAndBlockTheSchedule', async () => {
+    // the baseline of A-2201 is 01 to 30 Nov 2026 (ASSUMPTION, 17 Dec 2026): the save step refuses with the same texts
+    const { user, onDone, bodies } = await open();
+    await screen.findByText(/Inside 01-Nov-2026 to 30-Nov-2026|The activity has no baseline/);
+    enter('2026-11-04', '2026-11-06');
+    await waitFor(() => expect(state('Project baseline')).toBe('pass'));
+    expect(screen.getByLabelText('Planned start')).toHaveAttribute('min', '2026-11-01');
+    expect(screen.getByLabelText('Planned end')).toHaveAttribute('max', '2026-11-30');
+    enter('2026-10-30', '2026-11-06');
+    expect(state('Project baseline')).toBe('fail');
+    expect(item('Project baseline')?.textContent).toContain('Date cannot be before the project baseline start (01 Nov 2026)');
+    enter('2026-11-04', '2026-12-02');
+    expect(item('Project baseline')?.textContent).toContain('Date cannot be after the project baseline end (30 Nov 2026)');
+    await user.click(screen.getByRole('button', { name: 'Schedule' }));
+    expect(bodies).toEqual([]);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('Date cannot be after the project baseline end (30 Nov 2026)', {
+        selector: '[role="alert"] *, [role="alert"]',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('BPA146_aReturnedTaskShowsTheSaveStepsMessageInTheDatesValidCheckUntilADateChanges', async () => {

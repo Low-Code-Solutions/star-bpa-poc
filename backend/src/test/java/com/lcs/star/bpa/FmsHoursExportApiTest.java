@@ -65,7 +65,7 @@ class FmsHoursExportApiTest {
     static final LocalDate W19 = LocalDate.of(2026, 11, 19);
     static final LocalDate W26 = LocalDate.of(2026, 11, 26);
     static final LocalDate W03 = LocalDate.of(2026, 12, 3);
-    static final List<String> HEADER = List.of("Type", "Date", "Badge No.", "Employment Type", "Project", "Activity", "Cost Centre", "CBS", "CBS Cost Centre", "Hrs");
+    static final List<String> HEADER = List.of("Type", "Date", "Badge No.", "Employment Type", "Project", "Activity", "Cost Centre", "CBS", "CBS Cost Centre", "Hrs", "Workpack number", "Estimated Hrs", "Booked Hrs", "Approved Hrs");
     static final String SENT = "Sent to FMS";
     static final String REJECTED = "Rejected by FMS";
 
@@ -149,7 +149,26 @@ class FmsHoursExportApiTest {
         List<List<String>> rows = download("ppc-team", exportOf(W19, null));
 
         assertThat(rows.get(0)).isEqualTo(HEADER);
-        assertThat(rows).contains(List.of("FMS", "16/11/2026", "E1021", "Direct", "PRJ-139", "A-2201", "STRP01", "CBS-139-PIP-01", "Fabrication", "8.00"));
+        // BPA-148 (16 Dec 2026): the Work Pack, the Worker's estimated hours on it and what he booked and had approved up to the week are the last four columns
+        String workpack = jdbc.queryForObject("SELECT w.workpack_number FROM bpa.digital_timesheet t JOIN bpa.workpack w ON w.id = t.workpack_id WHERE t.id = ?", String.class, fms.e1021());
+        BigDecimal estimated = jdbc.queryForObject("SELECT l.estimated_hours FROM bpa.digital_timesheet t JOIN bpa.hour_journal_line l ON l.id = t.journal_line_id WHERE t.id = ?", BigDecimal.class, fms.e1021());
+        assertThat(rows).contains(List.of("FMS", "16/11/2026", "E1021", "Direct", "PRJ-139", "A-2201", "STRP01", "CBS-139-PIP-01", "Fabrication", "8.00",
+                workpack, estimated.setScale(2).toPlainString(), "16.00", "8.00")); // booked: the Approved 8 h of 16 Nov and the Submitted 8 h of 17 Nov; approved: the 8 h
+    }
+
+    @Test
+    void BPA58_aRejectedLineIsNotInTheBookedFigure() {
+        cutOff(W19);
+
+        List<List<String>> rows = download("ppc-team", exportOf(W19, null));
+
+        // E1099 booked 7.5 h Approved on 16 Nov and 6 h Rejected on 17 Nov: the Rejected line is not booked hours
+        assertThat(rows).anySatisfy(r -> {
+            assertThat(r.get(2)).isEqualTo("E1099");
+            assertThat(r.get(1)).isEqualTo("16/11/2026");
+            assertThat(r.get(12)).isEqualTo("7.50");
+            assertThat(r.get(13)).isEqualTo("7.50");
+        });
     }
 
     @Test
@@ -219,6 +238,49 @@ class FmsHoursExportApiTest {
         Map<String, Object> row = jdbc.queryForMap("SELECT * FROM bpa.fms_hours_export WHERE id = ?", export);
         assertThat(row.get("sent_by")).isEqualTo("ppc-team");
         assertThat(((Timestamp) row.get("sent_at")).toInstant()).isEqualTo(clock.instant());
+    }
+
+    @Test
+    void BPA148_theFmsFilesListShowsTheWeekTheApprovedHoursAndTheHandOff() {
+        long instance = cutOff(W19);
+        UUID export = exportOf(W19, null);
+
+        var before = json(flow.loggedInAs("ppc-team").get("/api/v1/fms-hours-exports").body());
+        var file = java.util.stream.StreamSupport.stream(before.spliterator(), false).filter(r -> r.path("id").asText().equals(export.toString())).findFirst().orElseThrow();
+        assertThat(file.path("weekEnding").asText()).isEqualTo(W19.toString());
+        assertThat(file.path("rowCount").asInt()).isEqualTo(3);
+        assertThat(file.path("approvedHours").asDouble()).as("the hours of the lines that carry the file's stamp").isEqualTo(
+                jdbc.queryForObject("SELECT coalesce(sum(hours), 0) FROM bpa.digital_timesheet_line WHERE fms_hours_export_id = ?", Double.class, export));
+        assertThat(file.has("sentAt")).as("not handed off yet").isFalse();
+        assertThat(file.has("completionReport")).as("no completion report yet").isFalse();
+
+        completeSend("ppc-team", instance, List.of(handOff(export, SENT, null)));
+        var after = json(flow.loggedInAs("ppc-team").get("/api/v1/fms-hours-exports").body());
+        var sent = java.util.stream.StreamSupport.stream(after.spliterator(), false).filter(r -> r.path("id").asText().equals(export.toString())).findFirst().orElseThrow();
+        assertThat(sent.path("sentBy").asText()).isEqualTo("ppc-team");
+        assertThat(sent.has("sentAt")).isTrue();
+    }
+
+    @Test
+    void BPA148_aRejectedFileHasNoApprovedHoursAndShowsTheReason() {
+        long instance = cutOff(W19);
+        UUID export = exportOf(W19, null);
+        completeSend("ppc-team", instance, List.of(handOff(export, REJECTED, "Badge E1099 unknown in FMS")));
+
+        var rows = json(flow.loggedInAs("ppc-team").get("/api/v1/fms-hours-exports").body());
+        var file = java.util.stream.StreamSupport.stream(rows.spliterator(), false).filter(r -> r.path("id").asText().equals(export.toString())).findFirst().orElseThrow();
+
+        assertThat(file.path("rejectedReason").asText()).isEqualTo("Badge E1099 unknown in FMS");
+        assertThat(file.has("rejectedAt")).isTrue();
+        assertThat(file.has("approvedHours")).as("its lines were released for the next file").isFalse();
+    }
+
+    @Test
+    void BPA148_onlyPpcCanListTheFmsFiles() {
+        cutOff(W19);
+
+        assertThat(flow.loggedInAs("supervisor").get("/api/v1/fms-hours-exports").statusCode()).isEqualTo(403);
+        assertThat(flow.loggedInAs("ppc-team").get("/api/v1/fms-hours-exports").statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -437,7 +499,7 @@ class FmsHoursExportApiTest {
                 java.sql.Date.valueOf(weekEnding), month == null ? null : java.sql.Date.valueOf(month), month == null ? null : java.sql.Date.valueOf(month));
     }
 
-    /** The file as the user downloads it, read with the formatted value of every cell of the first ten columns (a blank cell reads ""). */
+    /** The file as the user downloads it, read with the formatted value of every cell of the first fourteen columns (a blank cell reads ""). */
     private List<List<String>> download(String user, UUID export) {
         HttpResponse<byte[]> response = flow.loggedInAs(user).getBytes("/api/v1/fms-hours-exports/" + export + "/file");
         assertThat(response.statusCode()).as("download as " + user).isEqualTo(200);
@@ -448,7 +510,7 @@ class FmsHoursExportApiTest {
             assertThat(sheet).as("sheet FMS Hours").isNotNull();
             for (Row row : sheet) {
                 List<String> values = new ArrayList<>();
-                for (int c = 0; c < 10; c++) {
+                for (int c = 0; c < 14; c++) {
                     Cell cell = row.getCell(c);
                     values.add(cell == null ? "" : formatter.formatCellValue(cell));
                 }

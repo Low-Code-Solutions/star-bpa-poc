@@ -96,6 +96,12 @@ The layout of the weekly FMS hours file (BPA-58; E2-08; FRD-10-1 §10.1.3.3). **
 | CBS | the time sheet's CBS code; blank when none (D40) | `digital_timesheet.cbs_code_ref` (D365 F&O CCR) |
 | CBS Cost Centre | the Work Pack's department (S3; ASSUMPTION until STAR confirms) | `workpack.department_ref` (D365 F&O) |
 | Hrs | the line's hours, a number shown to 2 decimals | `digital_timesheet_line.hours` |
+| Workpack number | the Work Pack the hours belong to (BPA-148, 16 Dec 2026, Ahsan) | `workpack.workpack_number` (POC; FMS in production, C2) |
+| Estimated Hrs | the Worker's estimated hours on that Work Pack; blank when the line has none (**ASSUMPTION**) | `hour_journal_line.estimated_hours` (the assignment file) |
+| Booked Hrs | the Worker's hours on the Work Pack up to the week ending, in any status but Rejected (**ASSUMPTION**) | `digital_timesheet_line.hours` |
+| Approved Hrs | those of them Approved: the actual hours (**ASSUMPTION**) | `digital_timesheet_line.hours`, status Approved |
+
+The last four columns are at the right of Hrs, so the first ten keep their place. Hrs is the line; the three figures after the Work Pack number are per Worker and Work Pack, the same on every row of that pair. No STAR document names them; the layout stays a working assumption until STAR sends its FMS upload template (open question: does FMS need the Work Pack number at all, since it links hours by Project and Activity?).
 
 - A line is exported once: it is stamped (`exported_at`, `fms_hours_export_id`) when the file is generated. A late approval goes in the next file. If PPC records "Rejected by FMS" with a reason, that file is kept and its lines are released into the next file (S4).
 - Dates and Hrs are the cell types above (Date is text, as in the demo file; Hrs is numeric with format `0.00`).

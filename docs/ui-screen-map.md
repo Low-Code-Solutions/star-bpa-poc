@@ -223,8 +223,8 @@ Contract paths are in `api/openapi.yaml`. Nothing is designed here: "missing" is
 | Time sheets block (Time sheets page) | `GET /api/v1/me/dashboard/time-sheets` | BPA-142 (2 Dec 2026): read from the backend (no "Demo data" chip): one row per time sheet line in the dates and projects, with its stage as the status (Draft, With Timekeeper, With Production Supervisor, With PPC Team, Returned, Approved; Rejected lines are not listed) and the Yard Supervisor of its Worker's yard (`yard` table, ASSUMPTION; a Worker with no yard shows "–" and the line is still listed). The Yard Supervisor filter is the portal's (BPA-130). The Time sheet column shows `TS-` and the first 8 characters of the line id |
 | Man-hours table | `GET /api/v1/progress-periods/{wk}/earned-manhours` | partial (per activity, not per Work Pack); BPA-140 (2 Dec 2026): the page's Work Pack table is read from `GET /api/v1/me/dashboard/work-pack-hours` (no "Demo data" chip); earned per Work Pack is the approved percentage of the estimate (ASSUMPTION) |
 | Weekly progress, CBS alerts | `/api/v1/progress-periods/{wk}/workpacks`, `…/cbs-actuals`, `POST …/reopen`, `GET /api/v1/me/variance-alerts` | exists |
-| Hour Journal | `GET /api/v1/hour-journal-headers`, `/hour-journal-lines` | exists (not used by the portal today) |
-| FMS files | `GET /api/v1/fms-hours-exports/{id}/file`, `POST /api/v1/completion-reports` | exists |
+| Hour Journal | `GET /api/v1/hour-journals` (BPA-148, one row per Work Pack; the per-Work Pack `hour-journal-headers` and `-lines` reads stay) | exists |
+| FMS files | `GET /api/v1/fms-hours-exports` (BPA-148, the list), `GET /api/v1/fms-hours-exports/{id}/file`; hand-off and report upload through the open tasks | exists |
 | Project assignments | `GET /api/v1/users`, `GET` and `POST` and `DELETE …/users/{u}/projects` | exists |
 | Notifications | `GET /api/v1/me/notifications`; mark as read | read exists, not used today; mark as read **missing** (BPA-132 parked) |
 

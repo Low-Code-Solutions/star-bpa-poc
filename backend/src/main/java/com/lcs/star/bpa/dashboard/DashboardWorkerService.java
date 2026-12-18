@@ -128,8 +128,12 @@ public class DashboardWorkerService {
             }
         }
         LocalDate today = LocalDate.ofInstant(clock.instant(), businessZone);
-        return new DashboardWorker(w.badgeNo(), w.name(), w.role(), DashboardWorker.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.department(), repository.onLeaveOn(w.id(), today),
+        DashboardWorker out = new DashboardWorker(w.badgeNo(), w.name(), w.role(), DashboardWorker.EmployeeTypeEnum.fromValue(w.agency() ? "Rental" : "Direct Hire"), w.department(), repository.onLeaveOn(w.id(), today),
                 hours, sheets);
+        if (w.yardSupervisor() != null) {
+            out.setYardSupervisor(w.yardSupervisor()); // BPA-148: the Worker page shows the Yard Supervisor as the prototype does
+        }
+        return out;
     }
 
     private static ErrorResponseException problem(HttpStatus status, String detail) {

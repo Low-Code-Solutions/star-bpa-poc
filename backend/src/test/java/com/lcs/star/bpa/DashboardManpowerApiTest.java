@@ -176,6 +176,18 @@ class DashboardManpowerApiTest {
     }
 
     @Test
+    void BPA148_theWorkerPageNamesTheYardSupervisorWhenTheYardHasOne() {
+        f.line("WP-910006", "E1021", "2026-11-14", "Cutting", 8, "Approved", null);
+        f.yard("Yard A", "E1301", "Yard Supervisor 004");
+        f.workLocation("E1021", "Yard A");
+
+        assertThat(ok("project-manager", WORKERS + "/E1021").path("yardSupervisor").asText()).isEqualTo("Yard Supervisor 004");
+
+        jdbc.execute("TRUNCATE bpa.yard");
+        assertThat(ok("project-manager", WORKERS + "/E1021").has("yardSupervisor")).as("no yard row: the field is absent").isFalse();
+    }
+
+    @Test
     void BPA141_anUnknownWorkerIs404() {
         HttpResponse<String> response = get("project-manager", WORKERS + "/E99999");
 

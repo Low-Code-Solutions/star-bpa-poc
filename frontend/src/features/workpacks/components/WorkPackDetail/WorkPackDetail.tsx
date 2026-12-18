@@ -16,8 +16,9 @@ import { PRINT_GROUPS } from '@/utils/constants';
 import { LifecycleBar } from '../LifecycleBar';
 import { OpenTasksPanel } from '../OpenTasksPanel';
 import { WorkPackPrintTab } from '../WorkPackPrintTab';
-import { EMPTY, HistoryTab, HoursSummary, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
+import { EMPTY, HistoryTab, HoursSummary, HoursSummaryPanel, HoursTab, OverviewTab, ProgressTab, WorkersTab, two } from './tabs';
 import { assignmentWord, stageOf } from './stage';
+import { InProgressSections } from './InProgressSections';
 
 const BASE_TABS = ['Overview', 'Workers', 'Hours', 'Progress', 'History'] as const;
 type Tab = (typeof BASE_TABS)[number] | 'Print' | 'Assignment file' | 'Chat';
@@ -71,6 +72,8 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
   }, [scrollTo, tab]);
   const query = useWorkPack(api, workpackNumber);
   const data = query.isError ? undefined : query.data; // BPA-137: never the old Work Pack under an error
+  // BPA-148 (Ahsan, 17 Dec 2026): a Work Pack In Progress also shows the prototype's page (InProgressSections) between the lifecycle bar and the tabs; the summary and the tabs of BPA-73 stay
+  const inProgress = !!data && 'detail' in data && data.detail.summary.status === 'In Progress';
   const open = (t: Tab) => {
     setTab(t);
     setScrollTo(t);
@@ -138,6 +141,7 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
             </section>
             <HoursSummary detail={data.detail} />
             <LifecycleBar status={data.detail.summary.status} />
+            {inProgress ? <InProgressSections api={api} workpackNumber={workpackNumber} detail={data.detail} /> : null}
             <div className="detail-card detail-card--tabs">
               <div role="tablist" aria-label="Work Pack sections" className="tabs">
                 {tabs.map((t) => (
@@ -178,7 +182,10 @@ export function WorkPackDetail({ api, workpackNumber }: { api: Api; workpackNumb
               </div>
             </div>
           </div>
-          <OpenTasksPanel api={api} workpackNumber={workpackNumber} />
+          <div className="work-pack-detail__side">
+            <OpenTasksPanel api={api} workpackNumber={workpackNumber} />
+            <HoursSummaryPanel detail={data.detail} />
+          </div>
         </div>
       ) : null}
     </section>

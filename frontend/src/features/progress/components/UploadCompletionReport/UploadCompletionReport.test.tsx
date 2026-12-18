@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@tests/test-utils';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@tests/test-utils';
 import userEvent from '@testing-library/user-event';
 import { apiClient } from '@/services/apiClient';
 import { UploadCompletionReport } from './UploadCompletionReport';
@@ -97,6 +97,49 @@ describe('UploadCompletionReport', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('BPA148_aFileDroppedOnTheBoxIsChosenAndTheTwoButtonsShareALine', async () => {
+    await renderScreen();
+    const box = screen.getByText(/Drag and drop the completion report here/).closest('.dropzone') as HTMLElement;
+    const file = new File(['bytes'], 'dropped-report.xlsx');
+
+    fireEvent.drop(box, { dataTransfer: { files: [file] } });
+
+    expect(screen.getByText('dropped-report.xlsx')).toBeInTheDocument();
+    const upload = screen.getByRole('button', { name: 'Upload report' });
+    const complete = screen.getByRole('button', { name: 'Complete task' });
+    expect(upload.parentElement).toBe(complete.parentElement);
+    expect(complete).toHaveClass('button--primary');
+    expect(upload).not.toHaveClass('button--primary');
+  });
+
+  it('BPA148_aChosenFileIsASmallCardWithACrossThatClearsIt', async () => {
+    const { user } = await renderScreen();
+    await user.upload(screen.getByLabelText('Completion report file'), new File(['bytes'], 'wk47.xlsx'));
+
+    const card = screen.getByRole('listitem');
+    expect(within(card).getByText('wk47.xlsx')).toBeInTheDocument();
+    expect(within(card).getByText('Ready to upload')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove wk47.xlsx' }));
+
+    expect(screen.queryByRole('listitem')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Upload report' }));
+    expect(await screen.findByText('File is required')).toBeInTheDocument();
+  });
+
+  it('BPA148_anUploadedFileCardSaysCompletedAndItsCrossTakesTheUploadBack', async () => {
+    const { user } = await renderScreen();
+    await chooseAndUpload(user);
+
+    expect(await screen.findByText('Completed')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove fms-completion-wk47.xlsx' }));
+
+    expect(screen.queryByText('Completed')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    expect(await screen.findByText('Completion report is required')).toBeInTheDocument();
   });
 
   it('BPA59_theResultShowsEveryRowWithItsOutcome', async () => {

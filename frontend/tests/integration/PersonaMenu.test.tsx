@@ -40,7 +40,7 @@ const MENU_OF: Record<string, string[]> = {
   'workpack-owner': [...COMMON, 'Work Packs', 'Man-hours', 'Projects', 'Messages'],
   'project-engineer': [...COMMON, 'Work Packs', 'Projects', 'Messages'],
   'production-planner': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
-  'project-manager': [...COMMON, 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
+  'project-manager': ['Dashboard', 'My tasks', 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'], // no Tasks pending (Ahsan, 18 Dec 2026)
   'production-team': [...COMMON, 'Work Packs', 'Time sheets', 'Manpower', 'Projects', 'Messages'],
   supervisor: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
   timekeeper: [...COMMON, 'Time sheets', 'Manpower', 'Man-hours', 'Projects', 'Messages'],

@@ -25,6 +25,14 @@ public class WorkPackScheduleRepository {
         this.clock = clock;
     }
 
+    /** The baseline dates {start, end} of the Work Pack's activity (P6 through D365 PMS); an element is null when the activity has none. */
+    public LocalDate[] baselineOf(UUID workpackId) {
+        return jdbc.query("""
+                SELECT a.baseline_start, a.baseline_end FROM bpa.workpack w JOIN bpa.activity a ON a.activity_ref = w.activity_ref
+                WHERE w.id = ?""", (rs, n) -> new LocalDate[] {rs.getObject("baseline_start", LocalDate.class), rs.getObject("baseline_end", LocalDate.class)},
+                workpackId).stream().findFirst().orElse(new LocalDate[] {null, null});
+    }
+
     /** True when the Work Pack already has its schedule (so a retried job changes nothing). */
     public boolean exists(UUID workpackId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(

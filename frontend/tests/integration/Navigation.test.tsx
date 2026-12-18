@@ -348,16 +348,7 @@ describe('Menu and breadcrumbs (BPA-126)', () => {
         'Projects',
         'Messages',
       ],
-      'project-manager': [
-        'Dashboard',
-        'My tasks',
-        'Tasks pending',
-        'Work Packs',
-        'Manpower',
-        'Man-hours',
-        'Projects',
-        'Messages',
-      ],
+      'project-manager': ['Dashboard', 'My tasks', 'Work Packs', 'Manpower', 'Man-hours', 'Projects', 'Messages'],
       'cost-controller': ['Dashboard', 'My tasks', 'Tasks pending', 'Man-hours', 'Projects', 'Messages'],
     };
     for (const [group, expected] of Object.entries(TABLE)) {
