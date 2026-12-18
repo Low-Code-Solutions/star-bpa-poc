@@ -203,20 +203,20 @@ class WorkPackApiTest {
         SoftAssertions rowsCheck = new SoftAssertions();
 
         clock.set(Instant.parse("2026-10-21T06:00:00Z"));
-        Outcome past = submit(analyst, with(validWorkPack(), "completionDate", "2026-10-20"));
+        Outcome past = submit(analyst, with(unplanned(), "completionDate", "2026-10-20"));
         rowsCheck.assertThat(past.saved()).as("20 Oct at 21 Oct 06:00 UTC").isFalse();
         rowsCheck.assertThat(past.validationMessages()).containsExactly("Date to complete cannot be in the past");
 
-        Outcome today = submit(analyst, with(validWorkPack(), "completionDate", "2026-10-21"));
+        Outcome today = submit(analyst, with(unplanned(), "completionDate", "2026-10-21"));
         rowsCheck.assertThat(today.saved()).as("21 Oct at 21 Oct 06:00 UTC: " + today).isTrue();
 
         clock.set(Instant.parse("2026-10-20T21:30:00Z")); // 21 Oct 2026 00:30 in Riyadh
-        Outcome riyadhMidnight = submit(analyst, with(validWorkPack(), "completionDate", "2026-10-21"));
+        Outcome riyadhMidnight = submit(analyst, with(unplanned(), "completionDate", "2026-10-21"));
         rowsCheck.assertThat(riyadhMidnight.saved()).as("21 Oct at 20 Oct 21:30 UTC: " + riyadhMidnight).isTrue();
 
         // Added after review (said in the PR, L15): at the same instant 20 Oct is already past in Riyadh, though not in UTC.
         // Without this row a UTC implementation would pass the three AC rows.
-        Outcome utcToday = submit(analyst, with(validWorkPack(), "completionDate", "2026-10-20"));
+        Outcome utcToday = submit(analyst, with(unplanned(), "completionDate", "2026-10-20"));
         rowsCheck.assertThat(utcToday.saved()).as("20 Oct at 20 Oct 21:30 UTC").isFalse();
         rowsCheck.assertThat(utcToday.validationMessages()).containsExactly("Date to complete cannot be in the past");
 
@@ -253,7 +253,7 @@ class WorkPackApiTest {
         // The AC's key 2251799813685501 is illustrative. A key from partition 2's range is used instead, because the
         // single-partition test Camunda numbers its own instances from 2251799813685249 and could reach the AC's value.
         long instance = 4503599627370497L;
-        Map<String, Object> firstRun = with(validWorkPack(), "completionDate", "2026-10-21");
+        Map<String, Object> firstRun = with(unplanned(), "completionDate", "2026-10-21");
         JobClient client = Mockito.mock(JobClient.class, Mockito.RETURNS_DEEP_STUBS);
 
         saveWorkPack.handle(client, job(1L, instance, "ServiceTask_SaveWorkPack", firstRun));
@@ -495,6 +495,11 @@ class WorkPackApiTest {
 
     private static Map<String, Object> material(String materialRef, String phase) {
         return Map.of("materialRef", materialRef, "phase", phase);
+    }
+
+    /** BPA-148: the valid Work Pack on A-2299, an activity with no plan data, so the baseline rule does not apply (the date tests run at 20 and 21 Oct 2026, before every seeded baseline). */
+    private static Map<String, Object> unplanned() {
+        return with(validWorkPack(), "activityRef", "A-2299");
     }
 
     private static Map<String, Object> with(Map<String, Object> variables, String name, Object value) {

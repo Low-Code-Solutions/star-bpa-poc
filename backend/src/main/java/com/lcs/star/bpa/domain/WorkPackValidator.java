@@ -2,6 +2,8 @@ package com.lcs.star.bpa.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -34,6 +36,11 @@ public final class WorkPackValidator {
         /** BPA-78: the project an activity belongs to (activity to WBS to project); null when the activity is unknown. */
         default String activityProject(String activityRef) {
             return null;
+        }
+
+        /** BPA-148: {start, end} of the activity's project baseline; an element is null when the activity has none (that side is not checked). */
+        default LocalDate[] activityBaseline(String activityRef) {
+            return new LocalDate[] {null, null};
         }
     }
 
@@ -116,6 +123,20 @@ public final class WorkPackValidator {
         // Date to complete: not before today in Asia/Riyadh (D20, D28).
         if (input.completionDate() != null && input.completionDate().isBefore(today)) {
             messages.add("Date to complete cannot be in the past");
+        }
+
+        // BPA-148 (18 Dec 2026; ASSUMPTION, no STAR document words it): the Date to complete lies inside the baseline of the activity, as the planned dates of Schedule Work Pack do.
+        if (input.completionDate() != null && !blank(input.activityRef()) && known.activity(input.activityRef())) {
+            LocalDate[] baseline = known.activityBaseline(input.activityRef());
+            DateTimeFormatter shown = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
+            if (baseline != null && baseline.length == 2) {
+                if (baseline[0] != null && input.completionDate().isBefore(baseline[0])) {
+                    messages.add("Date to complete cannot be before the project baseline start (" + shown.format(baseline[0]) + ")");
+                }
+                if (baseline[1] != null && input.completionDate().isAfter(baseline[1])) {
+                    messages.add("Date to complete cannot be after the project baseline end (" + shown.format(baseline[1]) + ")");
+                }
+            }
         }
 
         // References must exist in the POC master data (ASSUMPTION texts; the foreign keys are the backstop).

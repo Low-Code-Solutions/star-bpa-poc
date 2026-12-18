@@ -4,12 +4,13 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { ErrorMessage } from '@/components/common/ErrorMessage';
 import { appConfig } from '@/config/app.config';
-import { useBusinessDate } from '@/features/reference-data';
+import { useActivities, useBusinessDate } from '@/features/reference-data';
 import { completeTask, getTask, listTasks } from '@/features/tasks/services/taskService';
 import type { Api } from '@/services/apiClient';
 import { USER_TASKS } from '@/utils/constants';
 import { createdMessage } from '@/utils/handOff';
 import { fieldMessages } from '../../fieldMessages';
+import { baselineOf } from '../../hooks/useWorkPackForm';
 import { startWorkPack } from '../../services/workpackService';
 import type { MaterialRow, PhaseRow } from '../../workpacks.types';
 import { WorkPackForm, workPackChecks } from '../WorkPackForm';
@@ -26,6 +27,7 @@ export function NewWorkPack({ api }: { api: Api }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const today = useBusinessDate(api);
+  const activityList = useActivities(api);
 
   const [projectRef, setProjectRef] = useState('');
   const [discipline, setDiscipline] = useState('');
@@ -52,11 +54,21 @@ export function NewWorkPack({ api }: { api: Api }) {
   );
   const problems = [
     ...(projectRef ? [] : ['Choose one of your assigned projects']),
-    ...fieldMessages(form, today).filter((m) => m !== 'Assign Manhour to each phase'),
+    ...fieldMessages(form, today, baselineOf(activityList, activityRef)).filter((m) => m !== 'Assign Manhour to each phase'),
     ...(phaseRows.length === 0 ? ['Assign Manhour to each phase'] : []),
     ...(duplicate ? ['The same material cannot be listed twice in one phase'] : []),
   ];
-  const checks = workPackChecks({ projectRef, discipline, activityRef, drawingRef, phases, materials, completionDate, today });
+  const checks = workPackChecks({
+    projectRef,
+    discipline,
+    activityRef,
+    drawingRef,
+    phases,
+    materials,
+    completionDate,
+    today,
+    baseline: baselineOf(activityList, activityRef),
+  });
 
   function setProject(next: string) {
     setProjectRef(next);

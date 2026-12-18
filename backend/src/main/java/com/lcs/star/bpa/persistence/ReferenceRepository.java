@@ -83,6 +83,13 @@ public class ReferenceRepository {
         return found.isEmpty() ? null : found.get(0);
     }
 
+    /** BPA-148: {baseline_start, baseline_end} of an activity (P6 via D365 PMS, seeded copy); elements null when absent. */
+    public java.time.LocalDate[] activityBaseline(String activityRef) {
+        List<java.time.LocalDate[]> found = jdbc.query("SELECT baseline_start, baseline_end FROM bpa.activity WHERE activity_ref = ?",
+                (rs, n) -> new java.time.LocalDate[] {rs.getObject("baseline_start", java.time.LocalDate.class), rs.getObject("baseline_end", java.time.LocalDate.class)}, activityRef);
+        return found.isEmpty() ? new java.time.LocalDate[] {null, null} : found.get(0);
+    }
+
     public boolean departmentExists(String departmentRef) {
         return exists("SELECT count(*) FROM bpa.department WHERE department_ref = ?", departmentRef);
     }

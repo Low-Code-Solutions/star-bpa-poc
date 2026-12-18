@@ -307,7 +307,7 @@ class ConfirmWorkPackApiTest {
                 List.of(new WorkPackInput.Phase("Cutting", new BigDecimal("150")), new WorkPackInput.Phase("Welding", new BigDecimal("250"))),
                 List.of(new WorkPackInput.Material("MAT-PIPE-06", "Cutting"))), "time-method-analyst");
         Map<String, Object> variables = new LinkedHashMap<>();
-        variables.put("activityRef", "A-2201");
+        variables.put("activityRef", "A-2299"); // BPA-148: no plan data, so the baseline rule does not apply at 21 Oct
         variables.put("drawingRef", "DWG-118");
         variables.put("departmentRef", "Fabrication");
         variables.put("completionDate", "2026-10-21"); // today in Riyadh at 21 Oct 06:00 UTC

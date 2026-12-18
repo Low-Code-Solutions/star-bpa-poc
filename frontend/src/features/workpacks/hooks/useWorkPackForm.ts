@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useBusinessDate } from '@/features/reference-data';
+import { useActivities, useBusinessDate } from '@/features/reference-data';
 import type { Task } from '@/features/tasks/tasks.types';
 import type { Api } from '@/services/apiClient';
 import { fieldMessages } from '../fieldMessages';
@@ -13,6 +13,7 @@ import type { CreateWorkPackForm, MaterialRow, PhaseRow } from '../workpacks.typ
  */
 export function useWorkPackForm(api: Api) {
   const today = useBusinessDate(api);
+  const activities = useActivities(api);
   const [activityRef, setActivityRef] = useState('');
   const [drawingRef, setDrawingRef] = useState('');
   const [departmentRef, setDepartmentRef] = useState('Fabrication'); // BPA-148: the default of the Create Work Pack screen; a saved Work Pack's own department replaces it
@@ -74,9 +75,18 @@ export function useWorkPackForm(api: Api) {
     setMaterials,
     prefill,
     today,
-    check: () => fieldMessages(form, today),
+    check: () => fieldMessages(form, today, baselineOf(activities, activityRef)),
     variables,
   };
+}
+
+/** The baseline of an activity in the reference list (BPA-148). */
+export function baselineOf(
+  activities: { activityRef: string; baselineStart?: string; baselineEnd?: string }[],
+  activityRef: string,
+) {
+  const a = activities.find((x) => x.activityRef === activityRef);
+  return a ? { start: a.baselineStart, end: a.baselineEnd } : undefined;
 }
 
 export type WorkPackFormState = ReturnType<typeof useWorkPackForm>;

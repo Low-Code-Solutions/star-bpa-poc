@@ -53,8 +53,8 @@ function fakeBackend(businessDate: string = todayInRiyadh(), taskVariables: Reco
             facType: 'Module',
             facName: 'M-01',
             discipline: 'Piping',
-            baselineStart: '2026-11-01',
-            baselineEnd: '2026-11-30',
+            baselineStart: '2026-01-01',
+            baselineEnd: '2027-12-31',
             budgetedUnits: 1200,
           },
           {
@@ -180,7 +180,7 @@ describe('CreateWorkPack', () => {
     expect(contextValue('Activity')).toBe('A-2201 Synthetic piping module M-01');
     expect(contextValue('FAC CRPO')).toBe('139');
     expect(contextValue('Discipline')).toBe('Piping');
-    expect(contextValue('Baseline')).toBe('01-Nov-2026 – 30-Nov-2026');
+    expect(contextValue('Baseline')).toBe('01-Jan-2026 – 31-Dec-2027');
     expect(contextValue('Budgeted units')).toBe('1,200');
     // Read-only: the panel holds text, not inputs.
     expect(within(screen.getByRole('region', { name: 'Activity context' })).queryAllByRole('textbox')).toHaveLength(0);
