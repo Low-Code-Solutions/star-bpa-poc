@@ -126,7 +126,9 @@ class PrototypeDatasetJourneyTest {
         variables.put("phases", List.of(Map.of("phase", "Cutting", "manhours", 150)));
         variables.put("materials", List.of(Map.of("materialRef", material, "phase", "Cutting")));
         variables.put("departmentRef", "Fabrication");
-        variables.put("completionDate", "2026-12-30");
+        // BPA-148: the Date to complete lies inside the activity baseline, so the last baseline day is used.
+        String completion = jdbc.queryForObject("SELECT coalesce(baseline_end, DATE '2026-12-30')::text FROM bpa.activity WHERE activity_ref = ?", String.class, activity);
+        variables.put("completionDate", completion);
         HttpResponse<String> done = analyst.post("/api/v1/tasks/" + create + "/complete", toJson(Map.of("variables", variables)));
         assertThat(done.statusCode()).as("complete Create: " + done.body()).isEqualTo(204);
         awaitOpenTask(instance, CONFIRM);

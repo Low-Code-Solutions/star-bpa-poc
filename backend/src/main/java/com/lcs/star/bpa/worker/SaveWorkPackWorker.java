@@ -193,6 +193,11 @@ public class SaveWorkPackWorker {
             }
 
             @Override
+            public LocalDate[] activityBaseline(String activityRef) {
+                return references.activityBaseline(activityRef);
+            }
+
+            @Override
             public boolean department(String departmentRef) {
                 return references.departmentExists(departmentRef);
             }

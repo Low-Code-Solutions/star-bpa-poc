@@ -13,6 +13,7 @@ import {
 import { useMyProjects } from '@/features/projects';
 import type { Api } from '@/services/apiClient';
 import { showDate } from '@/utils/dates';
+import { completionBaselineMessage } from '../../fieldMessages';
 import { useWorkPackList } from '../../hooks/useWorkPackList';
 import type { MaterialRow, PhaseRow } from '../../workpacks.types';
 import { ChecksAside, type CheckItem } from '../ChecksAside';
@@ -349,6 +350,7 @@ export function workPackChecks(f: {
   materials: MaterialRow[];
   completionDate: string;
   today?: string;
+  baseline?: { start?: string | null; end?: string | null };
 }): CheckItem[] {
   const check = (ok: boolean) => (ok ? 'pass' : 'fail') as 'pass' | 'fail';
   const phaseRows = f.phases.filter((r) => r.phase !== '' || r.manhours.trim() !== '');
@@ -364,7 +366,8 @@ export function workPackChecks(f: {
   const phaseWithHours = (phase: string) => phaseRows.some((r) => r.phase === phase && r.manhours.trim() !== '');
   const materialsOk =
     rows.length > 0 && !duplicate && rows.every((m) => m.materialRef !== '' && m.phase !== '' && phaseWithHours(m.phase));
-  const dateOk = f.completionDate !== '' && (!f.today || f.completionDate >= f.today);
+  const outside = completionBaselineMessage(f.completionDate, f.baseline);
+  const dateOk = f.completionDate !== '' && (!f.today || f.completionDate >= f.today) && !outside;
   return [
     {
       label: 'Assigned project',
@@ -394,7 +397,11 @@ export function workPackChecks(f: {
       state: check(hoursOk),
       detail: hoursOk ? `Total ${total} h` : 'Every phase > 0, at most 2 decimals, up to 99,999.99',
     },
-    { label: 'Date to complete', state: check(dateOk), detail: dateOk ? showDate(f.completionDate) : 'Today or later' },
+    {
+      label: 'Date to complete',
+      state: check(dateOk),
+      detail: dateOk ? showDate(f.completionDate) : outside ? 'Inside the project baseline' : 'Today or later',
+    },
   ];
 }
 

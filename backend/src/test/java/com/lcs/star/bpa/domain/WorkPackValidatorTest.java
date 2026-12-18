@@ -52,6 +52,59 @@ class WorkPackValidatorTest {
                 List.of(new WorkPackInput.Phase("Cutting", new BigDecimal("150"))), List.of(new WorkPackInput.Material("MAT-PIPE-06", "Cutting")), projectRef);
     }
 
+    /** BPA-148 (18 Dec 2026): the activity's baseline is 1 Dec 2026 to 31 Jan 2027 (ASSUMPTION: the Date to complete lies inside the activity's baseline, as the planned dates do). */
+    private static final WorkPackValidator.KnownRefs WITH_BASELINE = new WorkPackValidator.KnownRefs() {
+        @Override
+        public boolean activity(String activityRef) {
+            return true;
+        }
+
+        @Override
+        public boolean drawing(String drawingRef) {
+            return true;
+        }
+
+        @Override
+        public boolean material(String materialRef) {
+            return true;
+        }
+
+        @Override
+        public boolean department(String departmentRef) {
+            return true;
+        }
+
+        @Override
+        public LocalDate[] activityBaseline(String activityRef) {
+            return new LocalDate[] {LocalDate.parse("2026-12-01"), LocalDate.parse("2027-01-31")};
+        }
+    };
+
+    private static WorkPackInput completingOn(String date) {
+        return new WorkPackInput("A-2301", "DWG-118", "Fabrication", LocalDate.parse(date),
+                List.of(new WorkPackInput.Phase("Cutting", new BigDecimal("150"))), List.of(new WorkPackInput.Material("MAT-PIPE-06", "Cutting")), null);
+    }
+
+    @Test
+    void BPA148_aDateToCompleteAfterTheBaselineEndIsRefused() {
+        List<String> messages = WorkPackValidator.validate(completingOn("2027-02-15"), LocalDate.parse("2026-12-18"), WITH_BASELINE);
+
+        assertThat(messages).containsExactly("Date to complete cannot be after the project baseline end (31 Jan 2027)");
+    }
+
+    @Test
+    void BPA148_aDateToCompleteBeforeTheBaselineStartIsRefused() {
+        List<String> messages = WorkPackValidator.validate(completingOn("2026-11-20"), LocalDate.parse("2026-11-01"), WITH_BASELINE);
+
+        assertThat(messages).containsExactly("Date to complete cannot be before the project baseline start (01 Dec 2026)");
+    }
+
+    @Test
+    void BPA148_aDateToCompleteInsideTheBaselineIsAccepted() {
+        assertThat(WorkPackValidator.validate(completingOn("2027-01-15"), LocalDate.parse("2026-12-18"), WITH_BASELINE)).isEmpty();
+        assertThat(WorkPackValidator.validate(completingOn("2027-01-31"), LocalDate.parse("2026-12-18"), WITH_BASELINE)).isEmpty();
+    }
+
     @Test
     void anActivityOfAnotherProjectIsRefused() {
         List<String> messages = WorkPackValidator.validate(input("A-2206", "PRJ-139"), TODAY, KNOWN);
