@@ -102,6 +102,9 @@ function open(group: string, path: string, stubs: Stubs = {}, state?: unknown) {
           ],
         });
       }
+      if (p === '/api/v1/workpacks') {
+        return json(200, [{ workpackNumber: 'WP-000002', projectRef: 'PRJ-139', projectName: 'Deck module 139' }]);
+      }
       return json(200, []);
     }),
   );
@@ -141,7 +144,8 @@ describe('BPA-133 Worker detail', () => {
     expect(within(tiles).getByText('40 h')).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Hours in approval' })).getByText('20 h')).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Work Packs' })).getByText('2')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Leave' })).toBeInTheDocument();
+    // BPA-148 (changed on purpose): the fourth tile counts the time-sheet lines; Leave moved into the Worker block
+    expect(within(screen.getByRole('group', { name: 'Time-sheet lines' })).getByText('3')).toBeInTheDocument();
 
     const table = screen.getByRole('table', { name: 'Hours by Work Pack and phase' });
     const head = within(table)
@@ -155,11 +159,65 @@ describe('BPA-133 Worker detail', () => {
   });
 
   it('BPA133_workerOnLeave', async () => {
+    // BPA-148 (changed on purpose): Leave is a fact of the Worker block, as in the prototype, no longer a tile
     open('ppc-team', '/manpower/E10406');
-    expect(within(await screen.findByRole('group', { name: 'Leave' })).getByText('On approved leave today')).toBeInTheDocument();
+    const block = await screen.findByRole('region', { name: /Worker/ });
+    expect(within(block).getByText('Leave')).toBeInTheDocument();
+    expect(within(block).getByText('On approved leave today')).toBeInTheDocument();
     cleanup();
     open('ppc-team', '/manpower/E10402');
-    expect(within(await screen.findByRole('group', { name: 'Leave' })).getByText('None today')).toBeInTheDocument();
+    expect(await within(await screen.findByRole('region', { name: /Worker/ })).findByText('None today')).toBeInTheDocument();
+  });
+
+  it('BPA148_theTimeSheetColumnShowsTSAndTheFirstEightCharactersOfALineId', async () => {
+    const uuid = 'ebaa027a-fe15-4c75-afa2-d71182a184e4';
+    open('ppc-team', '/manpower/E10402', {
+      worker: () => json(200, { ...WORKER, timeSheets: [{ ...WORKER.timeSheets[0], id: uuid }] }),
+    });
+    const table = await screen.findByRole('table', { name: 'Time sheets' });
+    expect(within(table).getByText('TS-EBAA027A')).toBeInTheDocument();
+    expect(within(table).queryByText(uuid)).not.toBeInTheDocument();
+  });
+
+  it('BPA148_bothTablesOfTheWorkerPageAreInPagesOfTen', async () => {
+    const hours = Array.from({ length: 12 }, (_, i) => ({
+      workpackNumber: `WP-8${String(i).padStart(5, '0')}`,
+      projectRef: 'PRJ-139',
+      phase: 'Cutting',
+      approvedHours: 8,
+      inApprovalHours: 0,
+    }));
+    const timeSheets = Array.from({ length: 25 }, (_, i) => ({
+      ...WORKER.timeSheets[0],
+      id: `TS-${1000 + i}`,
+    }));
+    open('ppc-team', '/manpower/E10402', { worker: () => json(200, { ...WORKER, hours, timeSheets }) });
+    const user = userEvent.setup();
+
+    const sheets = await screen.findByRole('region', { name: 'Time sheets' });
+    expect(within(within(sheets).getByRole('table', { name: 'Time sheets' })).getAllByRole('row')).toHaveLength(1 + 10);
+    expect(within(sheets).getByText('1–10 of 25')).toBeInTheDocument();
+    await user.click(within(sheets).getByRole('button', { name: 'Next page' }));
+    expect(within(sheets).getByText('11–20 of 25')).toBeInTheDocument();
+    expect(within(sheets).getByText('TS-1010')).toBeInTheDocument();
+
+    const wps = screen.getByRole('region', { name: 'Hours by Work Pack and phase' });
+    expect(within(within(wps).getByRole('table')).getAllByRole('row')).toHaveLength(1 + 10);
+    expect(within(wps).getByText('1–10 of 12')).toBeInTheDocument();
+    await user.click(within(wps).getByRole('button', { name: 'Page 2' }));
+    expect(within(wps).getByText('11–12 of 12')).toBeInTheDocument();
+    expect(within(within(wps).getByRole('table')).getAllByRole('row')).toHaveLength(1 + 2);
+  });
+
+  it('BPA148_theWorkerBlockShowsTheYardSupervisorAndTheHoursTableTheProjectName', async () => {
+    open('ppc-team', '/manpower/E10402', {
+      worker: () => json(200, { ...WORKER, yardSupervisor: 'Yard Supervisor 004' }),
+    });
+    const block = await screen.findByRole('region', { name: /Worker/ });
+    expect(within(block).getByText('Yard Supervisor')).toBeInTheDocument();
+    expect(within(block).getByText('Yard Supervisor 004')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Hours by Work Pack and phase' });
+    await waitFor(() => expect(within(table).getAllByText('Deck module 139').length).toBeGreaterThan(0));
   });
 
   it('BPA133_noHoursInMyProjects', async () => {
@@ -174,7 +232,7 @@ describe('BPA-133 Worker detail', () => {
   it('BPA133_theBlocksSayDemoDataAndShowTheWorker', async () => {
     open('ppc-team', '/manpower/E10402');
 
-    const block = await screen.findByRole('region', { name: /Worker · read only from myPeople/ });
+    const block = await screen.findByRole('region', { name: /Worker/ });
     // BPA-141 (changed): the Worker page is read from the backend, so no block says "Demo data" any more
     expect(within(block).queryByText('Demo data')).not.toBeInTheDocument();
     for (const [label, value] of [
@@ -205,7 +263,7 @@ describe('BPA-133 Worker detail', () => {
     const row = within(table).getByText('TS-0003').closest('tr') as HTMLElement;
     expect(within(row).getByText('With Timekeeper')).toBeInTheDocument();
     expect(within(row).getByText('12 h')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Work Packs' })).getByText('3 time-sheet lines')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Time-sheet lines' })).getByText('3')).toBeInTheDocument(); // BPA-148 (changed on purpose): its own tile now
   });
 
   it('BPA133_aFailingReadShowsTryAgainAndRetries', async () => {

@@ -1,12 +1,17 @@
+import { useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { KpiTile } from '@/components/common/KpiTile';
 import { ListTable } from '@/components/common/ListTable';
 import { PageHeader } from '@/components/common/PageHeader';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { SectionPanel } from '@/components/common/SectionPanel';
 import { EmptyState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
+import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
+import { apiClient } from '@/services/apiClient';
 import { useTrail, type TrailItem } from '@/features/navigation/TrailContext';
 import { showDate } from '@/utils/dates';
+import { shortId } from '@/utils/timeSheetId';
 import { useDashboardWorker } from '../hooks/useDashboardReads';
 import { personaGroup } from '../sections';
 
@@ -27,9 +32,39 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
   const from = (useLocation().state as { from?: TrailItem | TrailItem[] } | null)?.from; // BPA-131: a list, e.g. Projects › a project
   useTrail([...(from ? [from].flat() : [{ label: 'Manpower', to: '/manpower' }]), { label: worker?.name ?? badgeNo }]);
 
+  // BPA-148 (Ahsan, 17 Dec 2026): ten rows a page in the two tables; the page is kept inside the rows if they shrink under a later read
+  const [hoursPage, setHoursPage] = useState(0);
+  const [sheetsPage, setSheetsPage] = useState(0);
+  const pageOf = <T,>(rows: T[], requested: number) => {
+    const page = Math.min(requested, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1));
+    return { page, shown: rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) };
+  };
+  const hoursRows = pageOf(worker?.hours ?? [], hoursPage);
+  const sheetRows = pageOf(worker?.timeSheets ?? [], sheetsPage);
   const approved = worker?.hours.reduce((sum, h) => sum + h.approvedHours, 0) ?? 0;
   const inApproval = worker?.hours.reduce((sum, h) => sum + h.inApprovalHours, 0) ?? 0;
   const workPacks = new Set(worker?.hours.map((h) => h.workpackNumber)).size;
+  // BPA-148 (Ahsan, 17 Dec 2026): the Project column shows the project name as the prototype does, from the Work Pack list the user already reads (the reference when no name is known)
+  const names = useWorkPackList(
+    useMemo(() => apiClient(), []),
+    {},
+  );
+  const projectName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const w of Array.isArray(names.data) ? names.data : []) if (w.projectName) m.set(w.projectRef, w.projectName);
+    return m;
+  }, [names.data]);
+  const facts: Array<[string, string]> = worker
+    ? [
+        ['Badge No.', worker.badgeNo],
+        ['Name', worker.name],
+        ['Position', worker.position],
+        ['Employee Type', worker.employeeType],
+        ['Department', worker.department],
+        ...(worker.yardSupervisor ? ([['Yard Supervisor', worker.yardSupervisor]] as Array<[string, string]>) : []),
+        ['Leave', worker.onLeave ? 'On approved leave today' : 'None today'],
+      ]
+    : [];
   return (
     <>
       <PageHeader
@@ -42,66 +77,59 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
         <EmptyState title="Worker not found" text="No Worker with this Badge No. is in your projects." />
       ) : null}
       {worker ? (
-        <div className="dashboard-sections worker-detail">
-          <SectionPanel id="wd-summary" title="Hours summary" icon="clock">
-            <div className="kpi-grid">
-              <KpiTile label="Approved hours" dot="#2E9A5E" value={`${approved} h`} sub="Signed off by the PPC Team" />
-              <KpiTile
-                label="Hours in approval"
-                dot="#B88A00"
-                value={`${inApproval} h`}
-                sub="With Timekeeper, Production Supervisor or PPC Team"
+        <div className="worker-detail">
+          <div className="dashboard-sections worker-detail__main">
+            <SectionPanel id="wd-worker" title="Worker" icon="user">
+              <dl className="worker-facts">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="worker-facts__item">
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </SectionPanel>
+            <SectionPanel id="wd-hours" title="Hours by Work Pack and phase" icon="clock">
+              <ListTable
+                label="Hours by Work Pack and phase"
+                columns={['Work Pack', 'Project', 'Phase', 'Approved', 'In approval']}
+                rows={hoursRows.shown.map((h) => ({
+                  key: `${h.workpackNumber}|${h.phase}`,
+                  cells: [
+                    h.workpackNumber,
+                    projectName.get(h.projectRef) ?? h.projectRef,
+                    h.phase,
+                    `${h.approvedHours} h`,
+                    `${h.inApprovalHours} h`,
+                  ],
+                }))}
+                empty={NO_HOURS}
               />
-              <KpiTile
-                label="Work Packs"
-                dot="#289CC1"
-                value={String(workPacks)}
-                sub={`${worker.timeSheets.length} time-sheet lines`}
+              <Pager page={hoursRows.page} total={worker.hours.length} onChange={setHoursPage} />
+            </SectionPanel>
+            <SectionPanel id="wd-sheets" title="Time sheets" icon="wp">
+              <ListTable
+                label="Time sheets"
+                columns={['Time sheet', 'Work date', 'Work Pack', 'Phase', 'Hours', 'Status']}
+                rows={sheetRows.shown.map((t) => ({
+                  key: t.id,
+                  cells: [shortId(t.id), showDate(t.workDate), t.workpackNumber, t.phase, `${t.hours} h`, t.status],
+                }))}
+                empty={NO_SHEETS}
               />
-              <KpiTile
-                label="Leave"
-                dot="#8E6CC9"
-                value={worker.onLeave ? 'On approved leave today' : 'None today'}
-                sub="From myPeople"
-              />
-            </div>
-          </SectionPanel>
-          <SectionPanel id="wd-worker" title="Worker · read only from myPeople" icon="user">
-            <dl className="worker-facts">
-              <dt>Badge No.</dt>
-              <dd>{worker.badgeNo}</dd>
-              <dt>Name</dt>
-              <dd>{worker.name}</dd>
-              <dt>Position</dt>
-              <dd>{worker.position}</dd>
-              <dt>Employee Type</dt>
-              <dd>{worker.employeeType}</dd>
-              <dt>Department</dt>
-              <dd>{worker.department}</dd>
-            </dl>
-          </SectionPanel>
-          <SectionPanel id="wd-hours" title="Hours by Work Pack and phase" icon="chart">
-            <ListTable
-              label="Hours by Work Pack and phase"
-              columns={['Work Pack', 'Project', 'Phase', 'Approved', 'In approval']}
-              rows={worker.hours.map((h) => ({
-                key: `${h.workpackNumber}|${h.phase}`,
-                cells: [h.workpackNumber, h.projectRef, h.phase, `${h.approvedHours} h`, `${h.inApprovalHours} h`],
-              }))}
-              empty={NO_HOURS}
-            />
-          </SectionPanel>
-          <SectionPanel id="wd-sheets" title="Time sheets" icon="clock">
-            <ListTable
-              label="Time sheets"
-              columns={['Time sheet', 'Work date', 'Work Pack', 'Phase', 'Hours', 'Status']}
-              rows={worker.timeSheets.map((t) => ({
-                key: t.id,
-                cells: [t.id, showDate(t.workDate), t.workpackNumber, t.phase, `${t.hours} h`, t.status],
-              }))}
-              empty={NO_SHEETS}
-            />
-          </SectionPanel>
+              <Pager page={sheetRows.page} total={worker.timeSheets.length} onChange={setSheetsPage} />
+            </SectionPanel>
+          </div>
+          <div className="dashboard-sections worker-detail__side">
+            <SectionPanel id="wd-summary" title="Hours summary" icon="hourglass">
+              <div className="kpi-stack">
+                <KpiTile label="Approved hours" dot="#D0D5DD" value={`${approved} h`} />
+                <KpiTile label="Hours in approval" dot="#289CC1" value={`${inApproval} h`} />
+                <KpiTile label="Work Packs" dot="#1D2939" value={String(workPacks)} />
+                <KpiTile label="Time-sheet lines" dot="#B88A00" value={String(worker.timeSheets.length)} />
+              </div>
+            </SectionPanel>
+          </div>
         </div>
       ) : null}
     </>

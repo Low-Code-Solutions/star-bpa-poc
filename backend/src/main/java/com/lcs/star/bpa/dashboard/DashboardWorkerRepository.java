@@ -23,7 +23,7 @@ class DashboardWorkerRepository {
     record WorkerRow(String badgeNo, String name, String role, boolean agency, int workpacks, BigDecimal hours, boolean onLeave, String department, String yardSupervisor) {
     }
 
-    record Worker(UUID id, String badgeNo, String name, String role, boolean agency, String department) {
+    record Worker(UUID id, String badgeNo, String name, String role, boolean agency, String department, String yardSupervisor) {
     }
 
     record HoursRow(String workpackNumber, String projectRef, String phase, BigDecimal approved, BigDecimal inApproval) {
@@ -102,9 +102,9 @@ class DashboardWorkerRepository {
     }
 
     Optional<Worker> worker(String badgeNo) {
-        return jdbc.query("SELECT id, employee_ref, name, role, agency_flag, department_ref FROM bpa.worker WHERE employee_ref = :ref", new MapSqlParameterSource("ref", badgeNo),
+        return jdbc.query("SELECT k.id, k.employee_ref, k.name, k.role, k.agency_flag, k.department_ref, y.supervisor_name FROM bpa.worker k LEFT JOIN bpa.yard y ON y.work_location = k.work_location WHERE k.employee_ref = :ref", new MapSqlParameterSource("ref", badgeNo),
                 (rs, i) -> new Worker(rs.getObject("id", UUID.class), rs.getString("employee_ref"), rs.getString("name"), rs.getString("role"), rs.getBoolean("agency_flag"),
-                        rs.getString("department_ref"))).stream().findFirst();
+                        rs.getString("department_ref"), rs.getString("supervisor_name"))).stream().findFirst();
     }
 
     /** True when the Worker has a line of any status in the projects (the contract's rule for the 403 of the detail). */

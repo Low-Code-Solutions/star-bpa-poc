@@ -69,4 +69,35 @@ class ScheduleValidatorTest {
         // D26: an end after the date to complete is a notice on the screen; the save succeeds.
         assertThat(check("2026-11-03", "2026-11-12")).isEmpty();
     }
+
+    // The project baseline (the Work Pack's activity, P6 through D365 PMS): both dates inside it, or the text. ASSUMPTION texts (the user's rule of 17 Dec 2026; no STAR document words it).
+    private static List<String> inBaseline(String start, String end, String baselineStart, String baselineEnd) {
+        return ScheduleValidator.validate(LocalDate.parse(start), LocalDate.parse(end), TODAY, 7,
+                baselineStart == null ? null : LocalDate.parse(baselineStart), baselineEnd == null ? null : LocalDate.parse(baselineEnd));
+    }
+
+    @Test
+    void aStartBeforeTheBaselineStartIsRejected() {
+        assertThat(inBaseline("2026-11-02", "2026-11-20", "2026-11-03", "2026-12-31"))
+                .containsExactly("Date cannot be before the project baseline start (03 Nov 2026)");
+        assertThat(inBaseline("2026-11-03", "2026-11-20", "2026-11-03", "2026-12-31")).isEmpty();
+    }
+
+    @Test
+    void anEndAfterTheBaselineEndIsRejected() {
+        assertThat(inBaseline("2026-11-10", "2027-01-01", "2026-11-03", "2026-12-31"))
+                .containsExactly("Date cannot be after the project baseline end (31 Dec 2026)");
+        assertThat(inBaseline("2026-11-10", "2026-12-31", "2026-11-03", "2026-12-31")).isEmpty();
+    }
+
+    @Test
+    void bothDatesOutsideGiveBothTextsOnceEach() {
+        assertThat(inBaseline("2026-11-02", "2027-01-01", "2026-11-03", "2026-12-31")).containsExactly(
+                "Date cannot be before the project baseline start (03 Nov 2026)", "Date cannot be after the project baseline end (31 Dec 2026)");
+    }
+
+    @Test
+    void anActivityWithoutABaselineIsNotChecked() {
+        assertThat(inBaseline("2026-11-02", "2027-01-01", null, null)).isEmpty();
+    }
 }

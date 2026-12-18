@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
  * checked before anything else about the dates, so a retry after midnight cannot loop the task back. Invalid dates throw the BPMN
  * error {@code SCHEDULE_INVALID} with {@code validationMessages} (G2, D56), so the task returns showing them; the rules are
  * {@link ScheduleValidator}'s, with today from the injected clock in Asia/Riyadh (D28, 09 S9) and the lead time from
- * {@code app.lead-time-days} (D9, data model §6.2). Who: {@code completedBy} (D63), never the service user; a missing one, an
+ * {@code app.lead-time-days} (D9, data model §6.2), and both dates must lie inside the baseline of the Work Pack's activity (17 Dec 2026, ASSUMPTION). Who: {@code completedBy} (D63), never the service user; a missing one, an
  * unknown Work Pack and a Work Pack that is not Released (the release gate, D25) are faults, not business rejections: the job
  * fails, retries, then ends as an incident (S7).
  */
@@ -80,7 +80,8 @@ public class SaveWorkPackScheduleWorker {
         boolean startUnreadable = messages.contains(BAD_START);
         boolean endUnreadable = messages.contains(BAD_END);
         LocalDate today = LocalDate.ofInstant(clock.instant(), businessZone);
-        for (String message : ScheduleValidator.validate(start, end, today, leadTimeDays)) {
+        LocalDate[] baseline = schedules.baselineOf(workPack.id());
+        for (String message : ScheduleValidator.validate(start, end, today, leadTimeDays, baseline[0], baseline[1])) {
             boolean duplicate = (startUnreadable && ScheduleValidator.START_REQUIRED.equals(message))
                     || (endUnreadable && ScheduleValidator.END_REQUIRED.equals(message));
             if (!duplicate) {

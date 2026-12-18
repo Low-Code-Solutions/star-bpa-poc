@@ -3,6 +3,8 @@ import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 
 /** The bar lists of the dashboard sections (BPA-127; BPA-136 extends them), drawn with CSS only, each with its text. */
 
+const NUM = new Intl.NumberFormat('en-US');
+
 export type Segment = { label: string; count: number; color: string };
 
 /** One stacked share bar per project ("Work Pack status by project"), ten projects a page (BPA-148): segments in the status colours, the percentage shown from 9 %, a tooltip "<status>: <n> (<x>%)", the total at the right. */
@@ -58,11 +60,18 @@ export type PhaseBar = {
   actual: number;
   estimatedText: string;
   actualText: string;
+  /** BPA-148: the Earned (locked) hours of the phase; absent when no week is Locked (then the row shows the actual only) */
+  earned?: number;
+  earnedText?: string;
 };
 
-/** One row per phase with two bars (Estimated, Actual (approved)) and the actual hours. No Earned bar: no source splits the earned hours by phase (BPA-140). */
+/**
+ * One row per phase with the bars Estimated, Earned (locked) and Actual (approved) and, at the right, the earned hours and "n h over earned" (red) or "n h under earned" (green), as the prototype and the
+ * Leadership page draw it (BPA-148). Without Earned (no Locked week) the row has the two bars and "n h actual", as before.
+ */
 export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
-  const max = Math.max(1, ...rows.flatMap((r) => [r.estimated, r.actual]));
+  const withEarned = rows.some((r) => r.earned !== undefined);
+  const max = Math.max(1, ...rows.flatMap((r) => [r.estimated, r.actual, r.earned ?? 0]));
   const width = (v: number) => `${Math.max(1, Math.round((v / max) * 100))}%`;
   return (
     <div className="phase-bars">
@@ -71,6 +80,12 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
           <i style={{ background: '#d0d5dd' }} aria-hidden="true" />
           Estimated
         </span>
+        {withEarned ? (
+          <span>
+            <i style={{ background: '#289cc1' }} aria-hidden="true" />
+            Earned (locked)
+          </span>
+        ) : null}
         <span>
           <i style={{ background: '#1d2939' }} aria-hidden="true" />
           Actual (approved)
@@ -81,10 +96,23 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
           <strong>{r.label}</strong>
           <span className="phase-row__bars">
             <span title={`Estimated ${r.estimatedText}`} style={{ width: width(r.estimated), background: '#d0d5dd' }} />
+            {r.earned !== undefined ? (
+              <span title={`Earned ${r.earnedText}`} style={{ width: width(r.earned), background: '#289cc1' }} />
+            ) : null}
             <span title={`Actual ${r.actualText}`} style={{ width: width(r.actual), background: '#1d2939' }} />
           </span>
           <span className="phase-row__text">
-            <span>{`${r.actualText} actual`}</span>
+            {r.earned !== undefined ? (
+              <>
+                <span>{`${r.earnedText} earned`}</span>
+                <span className={r.actual > r.earned ? 'phase-row__diff phase-row__diff--over' : 'phase-row__diff'}>
+                  {`${NUM.format(Math.round(Math.abs(r.actual - r.earned)))} h ${r.actual > r.earned ? 'over' : 'under'} earned`}
+                </span>
+                <span className="visually-hidden">{`${r.actualText} actual`}</span>
+              </>
+            ) : (
+              <span>{`${r.actualText} actual`}</span>
+            )}
           </span>
         </div>
       ))}

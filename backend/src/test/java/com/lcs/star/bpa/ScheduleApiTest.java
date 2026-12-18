@@ -112,10 +112,13 @@ class ScheduleApiTest {
     @BeforeEach
     void today() {
         clock.set(TODAY);
+        // changed on purpose (17 Dec 2026): the lead-time tests use dates from 27 Oct, before the baseline of A-2201 (1 to 30 Nov); the project baseline rule has its own test below, so here the baseline is wide
+        setBaseline("2026-10-01", "2026-12-31");
     }
 
     @AfterEach
     void restoreSeed() {
+        setBaseline("2026-11-01", "2026-11-30"); // the seed of A-2201
         touched.forEach((drawing, seed) -> {
             jdbc.update("DELETE FROM bpa.lookahead_item WHERE design_dwg_ref = ?", drawing);
             jdbc.update("DELETE FROM bpa.drawing_revision WHERE drawing_ref = ?", drawing);
@@ -194,6 +197,42 @@ class ScheduleApiTest {
         assertThat(third.saved()).isFalse();
         assertThat(third.messages()).as("lead time first, so no \"end before start\" message").containsExactly(TOO_EARLY);
         assertThat(scheduleRows(endTooEarly)).isZero();
+    }
+
+    private void setBaseline(String start, String end) {
+        jdbc.update("UPDATE bpa.activity SET baseline_start = ?::date, baseline_end = ?::date WHERE activity_ref = 'A-2201'", start, end);
+    }
+
+    /**
+     * The user's rule of 17 Dec 2026 (ASSUMPTION texts): the planned start and end lie inside the baseline of the Work Pack's activity, here A-2201 from 1 to 30 Nov 2026
+     * (the project baseline); a date before or after it is refused with its own text, one inside is saved.
+     */
+    @Test
+    void BPA148_plannedDatesOutsideTheProjectBaselineAreRejected() {
+        setBaseline("2026-11-01", "2026-11-30");
+        TestBrowser planner = loggedInAs("production-planner");
+
+        Scheduling before = atSchedule("DWG-118");
+        Outcome early = submit(planner, before, "2026-10-29", "2026-11-10");
+        assertThat(early.saved()).isFalse();
+        assertThat(early.messages()).containsExactly("Date cannot be before the project baseline start (01 Nov 2026)");
+        assertThat(scheduleRows(before)).isZero();
+
+        Scheduling after = atSchedule("DWG-118");
+        Outcome late = submit(planner, after, "2026-11-10", "2026-12-02");
+        assertThat(late.saved()).isFalse();
+        assertThat(late.messages()).containsExactly("Date cannot be after the project baseline end (30 Nov 2026)");
+        assertThat(scheduleRows(after)).isZero();
+    }
+
+    @Test
+    void BPA148_plannedDatesOnTheBaselineEdgesAreSaved() {
+        setBaseline("2026-11-01", "2026-11-30");
+        Scheduling wp = atSchedule("DWG-118");
+
+        Outcome outcome = submit(loggedInAs("production-planner"), wp, "2026-11-01", "2026-11-30");
+
+        assertThat(outcome.saved()).as("both edges are inside the baseline").isTrue();
     }
 
     @Test

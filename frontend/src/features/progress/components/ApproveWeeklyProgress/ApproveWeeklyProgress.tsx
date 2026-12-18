@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { Icon } from '@/components/common/Icon';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { ChecksAside, type CheckItem } from '@/features/workpacks/components/ChecksAside';
 import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
@@ -42,6 +43,8 @@ const isoWeek = (iso: string) => {
 export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScreenProps) {
   const [weekEnding, setWeekEnding] = useState('');
   const [choice, setChoice] = useState<WeekChoice>(EMPTY);
+  const [page, setPage] = useState(0); // the Work Pack progress table: ten rows a page
+  const [activityPage, setActivityPage] = useState(0); // Earned man-hours by activity: ten rows a page
   // the button pressed (read at the submit that follows the click, so a ref, not state)
   const decision = useRef<WeekChoice['decision']>('');
   const enabled = weekEnding !== '';
@@ -54,7 +57,9 @@ export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScr
   const cbs = useQuery({ queryKey: ['cbs-actuals', weekEnding], queryFn: () => getCbsActuals(api, weekEnding), enabled });
   const list = useWorkPackList(api, {});
   const workpacks = week.data?.workpacks ?? [];
+  const at = Math.min(page, Math.max(0, Math.ceil(workpacks.length / PAGE_SIZE) - 1));
   const activities = earned.data?.activities ?? [];
+  const activityAt = Math.min(activityPage, Math.max(0, Math.ceil(activities.length / PAGE_SIZE) - 1));
   const alerted = (cbs.data?.cbs ?? []).filter((row) => row.alert || row.costAlert || (row.remark ?? '') !== '');
   const info = new Map((list.data ?? []).map((w) => [w.workpackNumber, w]));
   const first = workpacks.length > 0 ? info.get(workpacks[0].workpackNumber) : undefined;
@@ -157,7 +162,7 @@ export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScr
                 </tr>
               </thead>
               <tbody>
-                {workpacks.map((row) => {
+                {workpacks.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((row) => {
                   const wp = info.get(row.workpackNumber);
                   return (
                     <tr key={row.workpackNumber}>
@@ -171,6 +176,7 @@ export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScr
                 })}
               </tbody>
             </table>
+            <Pager page={at} total={workpacks.length} onChange={setPage} />
           </section>
           {workpacks
             .filter((row) => (row.unsentLines ?? []).length > 0)
@@ -216,7 +222,7 @@ export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScr
                 </tr>
               </thead>
               <tbody>
-                {activities.map((row) => (
+                {activities.slice(activityAt * PAGE_SIZE, (activityAt + 1) * PAGE_SIZE).map((row) => (
                   <tr key={row.activityRef}>
                     <td>{`${row.activityRef} ${row.activityName}`}</td>
                     {row.budgetedUnits === undefined || row.budgetedUnits === 0 ? (
@@ -232,6 +238,7 @@ export function ApproveWeeklyProgress({ api, taskKey, onDone, onClose }: TaskScr
                 ))}
               </tbody>
             </table>
+            <Pager page={activityAt} total={activities.length} onChange={setActivityPage} />
           </section>
           <section aria-label="CBS alerts and remarks" className="block">
             <h3 className="block__title">

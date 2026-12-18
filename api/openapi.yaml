@@ -42,6 +42,8 @@ tags:
     description: Project Hour Journal Headers, simulating D365 (BPA-7; 07 §10)
   - name: hour-journal-lines
     description: Project Hour Journal Lines, simulating D365 (BPA-14; 07 §10)
+  - name: hour-journals
+    description: The Hour Journal list of the PPC Team, one row per Work Pack (BPA-148; the prototype's Hour Journal screen)
   - name: look-ahead
     description: Look-Ahead PPC plan dates for the Schedule Work Pack screen (BPA-11; D48; S20)
   - name: prints
@@ -805,6 +807,31 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/WorkPackNotFound'
+  /api/v1/hour-journals:
+    get:
+      tags: [hour-journals]
+      operationId: listHourJournals
+      x-groups: [ppc-team]
+      summary: The Hour Journal list, one row per Work Pack
+      description: |
+        BPA-148 (Ahsan, Build Lead, 17 Dec 2026; the prototype's Hour Journal screen, not in a Jira story). One row per Work Pack that has a Project Hour Journal Header, limited to the
+        projects of the user (ProjectScope), highest Work Pack number first: the estimated man-hours of the Header, whether it is locked (true once the Work Pack is Released, D8) and how many
+        Lines (one per assigned Worker, D39) it has. Group ppc-team only (ASSUMPTION: the prototype shows the screen to the PPC Team).
+      x-assumption: true
+      x-assumption-note: the endpoint, its shape and its group are not stated by a Jira story
+      responses:
+        '200':
+          description: The rows (an empty list when the user has no project)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HourJournalRow'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/v1/workpacks/{workpackNumber}/print:
     parameters:
       - $ref: '#/components/parameters/WorkpackNumberPath'
@@ -1759,6 +1786,31 @@ paths:
               example: { status: 409, title: Conflict, detail: Reopening a locked week is not allowed }
         '503':
           $ref: '#/components/responses/EngineUnavailable'
+  /api/v1/fms-hours-exports:
+    get:
+      tags: [fms-hours-exports]
+      operationId: listFmsHoursExports
+      x-groups: [ppc-team]
+      summary: The weekly FMS hours files with their hand-off and completion report
+      description: |
+        BPA-148 (Ahsan, Build Lead, 17 Dec 2026; the prototype's FMS files screen, not in a Jira story). One row per file (a week can have a file per month, S5), newest week first: the approved
+        hours in the file (the lines stamped with it), the hand-off to FMS PPC recorded (Sent, or Rejected by FMS with the reason) and the completion report uploaded for the week, with how many
+        of its rows were read. Group ppc-team only (as the download).
+      x-assumption: true
+      x-assumption-note: the endpoint and its shape are not stated by a Jira story
+      responses:
+        '200':
+          description: The files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FmsHoursExportRow'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/v1/fms-hours-exports/{fmsHoursExportId}/file:
     parameters:
       - name: fmsHoursExportId
@@ -3240,6 +3292,10 @@ components:
           allOf:
             - $ref: '#/components/schemas/WorkpackNumber'
           description: Process variable workpackNumber; absent on the Create Work Pack task, before the save step numbers it
+        weekEnding:
+          type: string
+          format: date
+          description: Process variable weekEnding (yyyy-MM-dd); present on the tasks of the weekly progress process (Send hours to FMS, Upload completion report, and so on), which have no Work Pack. BPA-148 (Ahsan, 16 Dec 2026), so My tasks can show the week in Reference.
         creationDate:
           type: string
           format: date-time
@@ -3794,6 +3850,81 @@ components:
         locked:
           type: boolean
           description: true once the Work Pack is signed off and Released (BPA-9, D8)
+    HourJournalRow:
+      type: object
+      description: One Work Pack of the Hour Journal list (BPA-148)
+      required: [workpackNumber, projectRef, estimatedManhours, locked, lineCount, status]
+      properties:
+        workpackNumber:
+          $ref: '#/components/schemas/WorkpackNumber'
+        projectRef:
+          type: string
+          example: PRJ-139
+        estimatedManhours:
+          type: number
+          description: The Header's estimated man-hours (the sum of the phases)
+          example: 400
+        locked:
+          type: boolean
+          description: The Header is locked once the Work Pack is signed off and Released (D8)
+        lineCount:
+          type: integer
+          description: The Lines of the Header, one per assigned Worker (D39)
+        status:
+          type: string
+          enum: [Draft, Released, In Progress, Completed]
+    FmsHoursExportRow:
+      type: object
+      description: One weekly FMS hours file (fms_hours_export) with its hand-off and the week's completion report (BPA-148)
+      required: [id, weekEnding, periodMonth, rowCount, generatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        weekEnding:
+          type: string
+          format: date
+        periodMonth:
+          type: string
+          format: date
+          description: The first day of the month of the file (a week that crosses a month has a file per month)
+        rowCount:
+          type: integer
+        approvedHours:
+          type: number
+          description: The hours of the lines stamped with this file; absent for a file FMS rejected (its lines were released for the next file, so no line carries its stamp any more)
+        generatedAt:
+          type: string
+          format: date-time
+        sentBy:
+          type: string
+          description: Who recorded the hand-off as Sent; absent until recorded
+        sentAt:
+          type: string
+          format: date-time
+        rejectedAt:
+          type: string
+          format: date-time
+          description: Present when FMS rejected the file (the lines go in the next file)
+        rejectedReason:
+          type: string
+        completionReport:
+          type: object
+          description: The latest completion report uploaded for the week; absent until one is
+          required: [fileName, receivedAt, rowsRead, rowsNotRead]
+          properties:
+            fileName:
+              type: string
+            receivedAt:
+              type: string
+              format: date-time
+            outcome:
+              type: string
+              description: The report's own outcome (Accepted, Invalid; ASSUMPTION values of BPA-59); absent while undecided
+            rowsRead:
+              type: integer
+            rowsNotRead:
+              type: integer
     HourJournalLine:
       type: object
       description: hour_journal_line (data model §5.6), joined to worker
@@ -5363,6 +5494,9 @@ components:
         onLeave:
           type: boolean
           description: Approved leave covers today (Asia/Riyadh)
+        yardSupervisor:
+          type: string
+          description: The supervisor of the Worker's yard (yard.supervisor_name); absent when the yard has no supervisor row (BPA-148, Build Lead, 17 Dec 2026)
         hours:
           type: array
           items:

@@ -166,7 +166,7 @@ export function SignOffRelease({ api, taskKey, onDone, onClose }: TaskScreenProp
           </section>
           <section className="block">
             <h3 className="block__title">
-              <Icon name="folder" size={18} /> Project and activity · read only from D365 F&amp;O
+              <Icon name="folder" size={18} /> Project and activity
             </h3>
             <div className="kv-grid">
               {fact('Project', `${activity?.projectRef ?? ''}${context?.projectName ? ` ${context.projectName}` : ''}`.trim())}
@@ -177,7 +177,7 @@ export function SignOffRelease({ api, taskKey, onDone, onClose }: TaskScreenProp
           </section>
           <section className="block">
             <h3 className="block__title">
-              <Icon name="cube" size={18} /> Materials and reservations · read only from D365 F&amp;O
+              <Icon name="cube" size={18} /> Materials and reservations
             </h3>
             <table className="block-table" aria-label="Materials">
               <thead>

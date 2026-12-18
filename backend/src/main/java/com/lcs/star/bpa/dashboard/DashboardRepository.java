@@ -176,12 +176,16 @@ class DashboardRepository {
         return result;
     }
 
-    /** BPA-148 (ASSUMPTION): earned hours by phase at a Locked week = Σ approved percentage / 100 x the Work Pack's man-hours of the phase. */
+    /**
+     * BPA-148 (ASSUMPTION): earned hours by phase at a Locked week = Σ approved percentage / 100 x the Work Pack's man-hours of the phase. The percentage is the Work Pack's latest row at or before
+     * that week: a Completed Work Pack has no row in the weeks after it reached its percentage, and keeps it (Ahsan, 17 Dec 2026).
+     */
     Map<String, BigDecimal> earnedByPhase(List<String> projects, LocalDate weekEnding) {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         jdbc.query("SELECT p.phase, sum(coalesce(wp.approved_pct, 0) / 100 * p.manhours) AS h FROM bpa.workpack_phase p JOIN bpa.workpack w ON w.id = p.workpack_id" + SCOPE
-                + "JOIN bpa.workpack_progress wp ON wp.workpack_id = w.id JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id "
-                + "WHERE pp.week_ending = :week AND w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) GROUP BY p.phase", params(projects).addValue("week", weekEnding), rs -> {
+                + "JOIN bpa.workpack_progress wp ON wp.id = (SELECT x.id FROM bpa.workpack_progress x JOIN bpa.progress_period xp ON xp.id = x.progress_period_id "
+                + "WHERE x.workpack_id = w.id AND xp.week_ending <= :week ORDER BY xp.week_ending DESC LIMIT 1) "
+                + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) GROUP BY p.phase", params(projects).addValue("week", weekEnding), rs -> {
                     result.put(rs.getString("phase"), rs.getBigDecimal("h"));
                 });
         return result;
@@ -234,13 +238,14 @@ class DashboardRepository {
     record WorkPackRow(String number, String project, String phases, BigDecimal estimated, BigDecimal actual, BigDecimal approvedPct, String status, LocalDate plannedStart, LocalDate plannedEnd) {
     }
 
+    /** Each row's percentage is the Work Pack's latest one at or before the Locked week (a Completed Work Pack has no row in later weeks, BPA-148). */
     List<WorkPackRow> workPackRows(List<String> projects, LocalDate from, LocalDate to, LocalDate weekEnding) {
         return jdbc.query("SELECT w.workpack_number, b.project_ref, "
                 + "coalesce((SELECT string_agg(p.phase, ',' ORDER BY CASE p.phase WHEN 'Engineering' THEN 1 WHEN 'Cutting' THEN 2 WHEN 'Welding' THEN 3 ELSE 4 END) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), '') AS phases, "
                 + "coalesce((SELECT sum(p.manhours) FROM bpa.workpack_phase p WHERE p.workpack_id = w.id), 0) AS estimated, "
                 + "coalesce((SELECT sum(l.hours) FROM bpa.digital_timesheet_line l JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id WHERE t.workpack_id = w.id AND l.status = 'Approved' "
                 + "AND l.work_date BETWEEN :from AND :to), 0) AS actual, "
-                + "(SELECT wp.approved_pct FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id WHERE wp.workpack_id = w.id AND pp.week_ending = :week) AS pct, w.status, "
+                + "(SELECT wp.approved_pct FROM bpa.workpack_progress wp JOIN bpa.progress_period pp ON pp.id = wp.progress_period_id WHERE wp.workpack_id = w.id AND pp.week_ending <= :week ORDER BY pp.week_ending DESC LIMIT 1) AS pct, w.status, "
                 + "(SELECT k.planned_start_date FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) AS planned_start, (SELECT k.planned_end_date FROM bpa.workpack_schedule k WHERE k.workpack_id = w.id) AS planned_end "
                 + "FROM bpa.workpack w" + SCOPE + "WHERE w.status IN ('Released', 'In Progress', 'Completed') AND b.project_ref IN (:projects) ORDER BY w.workpack_number",
                 params(projects).addValue("from", from).addValue("to", to).addValue("week", weekEnding),

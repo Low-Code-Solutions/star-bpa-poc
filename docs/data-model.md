@@ -1278,6 +1278,7 @@ Never updated once its period is Locked (FRD-21 §21.9.1 "stored weeks are never
 #### Addendum 2 (S4, S5; 10 Nov 2026)
 - `fms_hours_export`: add `period_month` date NOT NULL (first day of the month); unique key becomes (`progress_period_id`, `period_month`) (S5). Add `fms_rejected_at` timestamptz NULL and `fms_rejected_reason` text NULL (S4; CHECK both null or both set). SOR: POC database.
 - No new column for S2/S3: Employment Type comes from `worker.agency_flag` (myPeople), CBS Cost Centre from `workpack.department_ref` (D365 F&O).
+- BPA-148 (16 Dec 2026, Ahsan): four more file columns, no new table or column: Workpack number (`workpack.workpack_number`), Estimated Hrs (`hour_journal_line.estimated_hours`), Booked Hrs and Approved Hrs (sums of `digital_timesheet_line.hours` per Worker and Work Pack up to the week ending, without Rejected and Approved only). ASSUMPTION: no STAR document names them.
 
 #### Addendum 3 (FRD options, 10 Nov 2026)
 - (PARKED with BPA-71, D2: not in V2) `hours_approval` (E2-22): `id`; `hours_submission_id` uuid NOT NULL FK (was written `timesheet_submission_id`; the table is `hours_submission`, §2.1); `stage` text NOT NULL CHECK (LineManager, HrManager); `decision` text NOT NULL CHECK (Approved, Returned, Rejected); `reason` text NULL (required for Returned/Rejected); `decided_by`, `decided_at`; audit columns. UNIQUE (submission, stage, round). SOR: POC database.

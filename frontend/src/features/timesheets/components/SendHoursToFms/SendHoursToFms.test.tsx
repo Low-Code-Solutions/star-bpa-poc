@@ -97,6 +97,23 @@ describe('SendHoursToFms', () => {
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
   });
 
+  it('BPA148_theScreenTellsWhatToDoAndCountsTheFilesRowsAndMarks', async () => {
+    const { user } = await renderScreen({
+      files: [
+        { id: NOVEMBER, periodMonth: '2026-11-01', rowCount: 39819 },
+        { id: DECEMBER, periodMonth: '2026-12-01', rowCount: 1 },
+      ],
+    });
+
+    expect(screen.getByText(/upload it to FMS by hand/)).toBeInTheDocument();
+    expect(screen.getByText('2 files · 39,820 rows · 0 of 2 marked')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'November 2026' })).getByText('39,819 rows')).toBeInTheDocument();
+
+    await user.click(within(screen.getByRole('group', { name: 'December 2026' })).getByRole('radio', { name: 'Sent to FMS' }));
+
+    expect(screen.getByText('2 files · 39,820 rows · 1 of 2 marked')).toBeInTheDocument();
+  });
+
   it('BPA58_sentCompletesWithTheOutcomeOfEachFile', async () => {
     const { user, calls, onDone } = await renderScreen();
 

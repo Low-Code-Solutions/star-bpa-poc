@@ -142,6 +142,20 @@ describe('BPA-146 the Work Pack detail matches the prototype', () => {
     expect(tile('Waiting for approval')).toContain('4.00'); // the Submitted line; Draft and Rejected are in neither
   });
 
+  it('BPA148_theHoursSummaryWidgetSitsUnderOpenTasksOnTheRight', async () => {
+    open();
+    const side = (await screen.findByRole('complementary', { name: 'Hours summary side panel' })) as HTMLElement;
+    const row = (label: string) => within(side).getByText(label).closest('.hours-side__row')?.textContent;
+    expect(row('Estimated')).toContain('200.50 h');
+    expect(row('Earned')).toContain('150 h');
+    expect(row('Approved actual')).toContain('14.50 h');
+    expect(row('Waiting for approval')).toContain('4 h');
+    // the widget follows the Open tasks panel in the same column
+    const openTasks = screen.getByRole('complementary', { name: 'Open tasks' });
+    expect(openTasks.parentElement).toBe(side.parentElement);
+    expect(openTasks.compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('BPA146_theHoursSummaryHasZerosWhenNothingIsBooked', async () => {
     open(withSummary({ earnedManhours: null }, {}), 'ppc-team');
     // no lines: the Approved and Waiting tiles read 0.00, the Earned tile the dash of an empty cell
@@ -152,6 +166,57 @@ describe('BPA-146 the Work Pack detail matches the prototype', () => {
     expect(tile('Approved actual')).toContain('0.00');
     expect(tile('Waiting for approval')).toContain('0.00');
     expect(tile('Earned')).toContain('–');
+  });
+
+  it('BPA148_anInProgressWorkPackShowsTheHourJournalLinesAndTheTimeSheetsWithBookedAndApprovedHours', async () => {
+    const workers = [
+      {
+        badgeNo: 'E1',
+        workerName: 'A. Rahman',
+        role: 'Fitter',
+        designation: 'Grade 3',
+        estimatedHours: 20,
+        hoursLoadedNotRemoved: false,
+      },
+      {
+        badgeNo: 'E2',
+        workerName: 'K. Khan',
+        role: 'Welder',
+        designation: 'Grade 2',
+        estimatedHours: 20,
+        hoursLoadedNotRemoved: false,
+      },
+    ];
+    open({ ...DETAIL, workers });
+    const journal = await screen.findByRole('table', { name: 'Hour Journal lines table' });
+    const e1 = within(journal).getByText('E1').closest('tr') as HTMLElement;
+    expect(
+      within(e1)
+        .getAllByRole('cell')
+        .map((x) => x.textContent),
+    ).toEqual(['E1', 'A. Rahman', 'Fitter', 'Grade 3', '14.50 h', '14.50 h']);
+    const e2 = within(journal).getByText('E2').closest('tr') as HTMLElement;
+    // booked is the Submitted 4 and the Draft 2; nothing of E2 is approved yet
+    expect(
+      within(e2)
+        .getAllByRole('cell')
+        .map((x) => x.textContent),
+    ).toEqual(['E2', 'K. Khan', 'Welder', 'Grade 2', '6 h', '0 h']);
+    const sheets = screen.getByRole('table', { name: 'Time sheets table' });
+    expect(within(sheets).getByText('Waiting for approval · Timekeeper')).toBeInTheDocument();
+    expect(within(sheets).getByText('Booked')).toBeInTheDocument();
+    const phases = screen.getByRole('table', { name: 'Phases' });
+    expect(
+      within(within(phases).getByText('Cutting').closest('tr') as HTMLElement)
+        .getAllByRole('cell')
+        .map((x) => x.textContent),
+    ).toEqual(['Cutting', '80 h', '24 h', '14.50 h']); // earned = 30 % of 80
+  });
+
+  it('BPA148_aWorkPackThatIsNotInProgressHasNoHourJournalBlock', async () => {
+    open(withSummary({ status: 'Released' }));
+    await screen.findByRole('region', { name: 'Hours summary' });
+    expect(screen.queryByRole('table', { name: 'Hour Journal lines table' })).toBeNull();
   });
 
   it('BPA146_theSummaryIsACardOfFactsInAGridWithTheStageAcrossTheWidth', async () => {

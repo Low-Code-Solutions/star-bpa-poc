@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/common/Button';
 import { Field } from '@/components/common/Field';
 import { Icon } from '@/components/common/Icon';
+import { PAGE_SIZE, Pager } from '@/components/common/Pager';
 import { WorkPackBlocks } from '@/features/timesheets/components/HoursReview';
 import { ChecksAside, type CheckItem } from '@/features/workpacks/components/ChecksAside';
 import { useWorkPack } from '@/features/workpacks/hooks/useWorkPack';
@@ -46,6 +47,9 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
   const [notice, setNotice] = useState('');
   const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [chosen, setChosen] = useState('');
+  const [search, setSearch] = useState('');
+  const [changedOnly, setChangedOnly] = useState(false);
+  const [page, setPage] = useState(0);
   const week = useQuery({
     queryKey: ['progress-week', weekEnding],
     queryFn: () => getProgressWeek(api, weekEnding),
@@ -73,6 +77,11 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
   const weekNo = weekEnding !== '' ? isoWeek(weekEnding) : undefined;
   const entry = row ? entryOf(row, edits[row.workpackNumber]) : undefined;
   const pct = entry ? Number(entry.pctText) : 0;
+  const changed = (r: (typeof rows)[number]) => Number(entryOf(r, edits[r.workpackNumber]).pctText) !== r.lastLockedPct;
+  const q = search.trim().toLowerCase();
+  const listed = rows.filter((r) => (!changedOnly || changed(r)) && (q === '' || r.workpackNumber.toLowerCase().includes(q)));
+  const at = Math.min(page, Math.max(0, Math.ceil(listed.length / PAGE_SIZE) - 1));
+  const changedCount = rows.filter(changed).length;
   const asked = rows.some((r) => needsReason(r, entryOf(r, edits[r.workpackNumber]).pctText));
   const subtitle = [
     rows.length === 1 ? row?.workpackNumber : rows.length > 1 ? `${rows.length} Work Packs` : undefined,
@@ -151,7 +160,32 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
               <h3 className="block__title">
                 <Icon name="wp" size={18} /> {`Work Packs of the week · week ending ${showDate(weekEnding)}`}
               </h3>
-              <table className="block-table">
+              <div className="approve-list__tools">
+                <input
+                  type="search"
+                  className="list-tools__search"
+                  aria-label="Search Work Packs"
+                  placeholder="Search Work Pack"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(0);
+                  }}
+                />
+                <label className="approve-list__only">
+                  <input
+                    type="checkbox"
+                    checked={changedOnly}
+                    onChange={(e) => {
+                      setChangedOnly(e.target.checked);
+                      setPage(0);
+                    }}
+                  />
+                  Changed from last week only
+                </label>
+                <span className="approve-list__count">{`${rows.length} Work Packs · ${changedCount} changed`}</span>
+              </div>
+              <table className="block-table approve-list">
                 <thead>
                   <tr>
                     <th scope="col">Work Pack</th>
@@ -162,12 +196,13 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => {
+                  {listed.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((r) => {
                     const e = entryOf(r, edits[r.workpackNumber]);
                     return (
                       <tr key={r.workpackNumber} aria-current={r.workpackNumber === row?.workpackNumber ? 'true' : undefined}>
                         <td>
                           <Button
+                            className="approve-list__pick"
                             aria-pressed={r.workpackNumber === row?.workpackNumber}
                             onClick={() => setChosen(r.workpackNumber)}
                           >
@@ -191,34 +226,21 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
                       </tr>
                     );
                   })}
+                  {listed.length === 0 && (
+                    <tr>
+                      <td colSpan={5}>No Work Pack matches your search.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
+              <Pager page={at} total={listed.length} onChange={setPage} />
             </section>
           )}
-          {row && <WorkPackBlocks api={api} workpackNumber={row.workpackNumber} />}
           {row && entry && (
             <>
-              <section aria-label="For information" className="block">
-                <h3 className="block__title">
-                  <Icon name="alert" size={18} /> For information
-                </h3>
-                <div className="kv-grid">
-                  {fact(
-                    'Progress basis',
-                    week.data?.basis === 'Hours'
-                      ? 'Hours · pre-filled from approved hours'
-                      : 'Physical · pre-filled from the FMS completion report',
-                  )}
-                  {fact('Reported by production', pctText(row.reportedByProductionPct))}
-                  {fact('Hours-based %', pctText(row.hoursBasedPct))}
-                  {fact('FMS actual hours', hoursText(row.fmsActualHours))}
-                  {fact('Approved hours', hoursText(row.approvedHours))}
-                  {fact('Previous week', weekNo !== undefined ? `Week ${weekNo - 1} locked` : '')}
-                </div>
-              </section>
               <section aria-label="Completion" className="block">
                 <h3 className="block__title">
-                  <Icon name="tasks" size={18} /> Completion
+                  <Icon name="tasks" size={18} /> {`Completion · ${row.workpackNumber}`}
                 </h3>
                 <div className="kv-grid kv-grid--fields">
                   <Field label={`Last week (Week ${weekNo !== undefined ? weekNo - 1 : '–'})`}>
@@ -261,7 +283,31 @@ export function ApproveCompletion({ api, taskKey, onDone, onClose }: TaskScreenP
                 </div>
                 {row.retractionDeclinedReason !== undefined && <p>{`Retraction declined: ${row.retractionDeclinedReason}`}</p>}
               </section>
+              <section aria-label="For information" className="block">
+                <h3 className="block__title">
+                  <Icon name="alert" size={18} /> For information
+                </h3>
+                <div className="kv-grid">
+                  {fact(
+                    'Progress basis',
+                    week.data?.basis === 'Hours'
+                      ? 'Hours · pre-filled from approved hours'
+                      : 'Physical · pre-filled from the FMS completion report',
+                  )}
+                  {fact('Reported by production', pctText(row.reportedByProductionPct))}
+                  {fact('Hours-based %', pctText(row.hoursBasedPct))}
+                  {fact('FMS actual hours', hoursText(row.fmsActualHours))}
+                  {fact('Approved hours', hoursText(row.approvedHours))}
+                  {fact('Previous week', weekNo !== undefined ? `Week ${weekNo - 1} locked` : '')}
+                </div>
+              </section>
             </>
+          )}
+          {row && (
+            <details className="approve-details">
+              <summary>{`Work Pack details · ${row.workpackNumber}`}</summary>
+              <WorkPackBlocks api={api} workpackNumber={row.workpackNumber} />
+            </details>
           )}
         </div>
         {checks.length > 0 ? <ChecksAside checks={checks} /> : null}

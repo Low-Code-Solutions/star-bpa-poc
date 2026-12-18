@@ -75,13 +75,17 @@ async function renderScreen(options: Options = {}) {
   vi.stubGlobal('fetch', backend.fetchMock);
   const user = userEvent.setup();
   const onDone = vi.fn();
-  render(<ReviewActualManhours api={apiClient()} taskKey={TASK} onDone={onDone} />);
+  render(<ReviewActualManhours api={apiClient()} taskKey={TASK} onDone={onDone} onClose={vi.fn()} />);
   await screen.findByText('Week ending 19-Nov-2026');
-  await screen.findByText('CBS-139-PIP-01');
+  await screen.findAllByRole('textbox');
   return { ...backend, user, onDone };
 }
 
-const rowOf = (cbs: string) => screen.getByText(cbs).closest('tr') as HTMLElement;
+// BPA-148: the screen is drawn as the prototype's (changed on purpose): hours as "1,200 h", a Cost check card and Remarks fields; the rows are read in their own card
+const rowOf = (cbs: string, card = 'Actual man-hours by CBS') =>
+  within(screen.getByRole('region', { name: card }))
+    .getByText(cbs)
+    .closest('tr') as HTMLElement;
 
 describe('ReviewActualManhours', () => {
   afterEach(() => {
@@ -89,23 +93,84 @@ describe('ReviewActualManhours', () => {
     vi.unstubAllGlobals();
   });
 
+  it('BPA148_theScreenHasTheChecksAndARemarkFieldOnEveryCbsRow', async () => {
+    await renderScreen();
+
+    expect(screen.getByRole('heading', { name: 'Review actual man-hours by CBS' })).toBeInTheDocument();
+    const checks = screen.getByRole('complementary', { name: 'Checks' });
+    expect(within(checks).getByText('Alerts sent')).toBeInTheDocument();
+    expect(within(checks).getByText('1 alerted CBS without a remark')).toBeInTheDocument();
+    expect(within(checks).getByText('1 CBS with negative ETC')).toBeInTheDocument();
+    expect(screen.getByLabelText('Remark for CBS-139-PIP-01')).toHaveAttribute('placeholder', 'Required');
+    expect(screen.getByLabelText('Remark for CBS-140-STR-01')).toHaveAttribute('placeholder', 'Optional');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('BPA148_bothTablesAreInPagesOfTenAndARemarkStaysWhenPaging', async () => {
+    const many = {
+      weekEnding: '2026-11-19',
+      noCbsManhours: 0,
+      cbs: Array.from({ length: 25 }, (_, i) => ({
+        cbsCodeRef: `CBS-${String(i + 1).padStart(3, '0')}`,
+        actualManhours: 100,
+        currentForecastManhours: 120,
+        etc: 20,
+        variancePct: -17,
+        result: 'WITHIN',
+        alert: false,
+        actualCost: 1000,
+        revisedBudgetCost: 2000,
+        costVariancePct: -50,
+        costResult: 'WITHIN',
+      })),
+    };
+    const { user, calls } = await renderScreen({ week: many });
+    const hoursCard = screen.getByRole('region', { name: 'Actual man-hours by CBS' });
+    const costCard = screen.getByRole('region', { name: 'Cost check' });
+
+    expect(within(hoursCard).getAllByRole('textbox')).toHaveLength(10);
+    expect(within(costCard).getAllByRole('textbox')).toHaveLength(10);
+    await user.type(screen.getByLabelText('Remark for CBS-001'), 'Checked with FMS');
+    expect(screen.getByLabelText('Cost remark for CBS-001')).toHaveValue('Checked with FMS'); // one remark for a CBS, in both tables
+
+    await user.click(within(hoursCard).getByRole('button', { name: 'Next page' }));
+    expect(within(hoursCard).getByText('CBS-011')).toBeInTheDocument();
+    expect(within(hoursCard).queryByText('CBS-001')).toBeNull();
+    expect(within(costCard).getByText('CBS-001')).toBeInTheDocument(); // the Cost check pages on its own
+
+    await user.click(within(hoursCard).getByRole('button', { name: 'Previous page' }));
+    expect(screen.getByLabelText('Remark for CBS-001')).toHaveValue('Checked with FMS'); // the remark did not vanish
+
+    await user.click(screen.getByRole('button', { name: 'Complete review' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(true));
+    const sent = (
+      calls.find((c) => c.path.endsWith('/complete'))?.body as {
+        variables: { cbsReviews: { cbsCodeRef: string; remark: string }[] };
+      }
+    ).variables.cbsReviews;
+    expect(sent).toHaveLength(25); // every CBS of every page, each with its own CBS code
+    expect(sent.find((r) => r.cbsCodeRef === 'CBS-001')?.remark).toBe('Checked with FMS');
+    expect(new Set(sent.map((r) => r.cbsCodeRef)).size).toBe(25);
+  });
+
   it('BPA64_negativeEtcIsHighlighted', async () => {
     await renderScreen();
 
     const first = rowOf('CBS-139-PIP-01');
-    expect(within(first).getByText('1200.00')).toBeInTheDocument();
-    expect(within(first).getByText('1000.00')).toBeInTheDocument();
-    expect(within(first).getByText('20.00')).toBeInTheDocument();
-    expect(within(first).getByText('-200.00')).toHaveClass('sign-table__cell--negative');
+    expect(within(first).getByText('1,200 h')).toBeInTheDocument();
+    expect(within(first).getByText('1,000 h')).toBeInTheDocument();
+    expect(within(first).getByText('+20%')).toBeInTheDocument();
+    expect(within(first).getByText('-200 h')).toHaveClass('sign-table__cell--negative');
+    expect(within(first).getByText('Man-hour alert')).toBeInTheDocument();
     expect(rowOf('CBS-140-STR-01').querySelector('.sign-table__cell--negative')).toBeNull();
     expect(screen.getByText('No CBS')).toBeInTheDocument();
-    expect(screen.getByText('40.00')).toBeInTheDocument();
+    expect(screen.getByText('40 h')).toBeInTheDocument();
   });
 
   it('BPA64_alertedCbsNeedsARemark', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Complete review' }));
 
     expect(await screen.findByText('A remark is required for CBS-139-PIP-01 (alert raised)')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
@@ -116,7 +181,7 @@ describe('ReviewActualManhours', () => {
     const { user, calls, onDone } = await renderScreen();
 
     await user.type(screen.getByLabelText('Remark for CBS-139-PIP-01'), 'Rework on spools');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Complete review' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls.find((c) => c.path === `/api/v1/tasks/${TASK}/complete`)?.body).toEqual({
@@ -155,15 +220,16 @@ describe('ReviewActualManhours', () => {
     };
     const { user, calls, onDone } = await renderScreen({ week });
 
-    const row = rowOf('CBS-139-PIP-01');
+    const row = rowOf('CBS-139-PIP-01', 'Cost check');
     expect(within(row).getByText('300000.00')).toBeInTheDocument();
     expect(within(row).getByText('250000.00')).toBeInTheDocument();
     expect(within(row).getByText('20.00')).toBeInTheDocument();
     expect(within(row).getByText('OVER_10_PCT')).toBeInTheDocument();
-    expect(within(row).getAllByRole('textbox')).toHaveLength(1); // the cost cells are read-only: only the remark can be typed
+    expect(within(row).getAllByRole('textbox')).toHaveLength(1); // the cost figures are read-only: only the remark (the same one as in the man-hours table) can be typed
+    expect(rowOf('CBS-139-PIP-01').textContent).toContain('Cost alert');
     expect(screen.getByLabelText('Remark for CBS-139-PIP-01')).toHaveAttribute('placeholder', 'Required');
 
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Complete review' }));
 
     expect(await screen.findByText('A remark is required for CBS-139-PIP-01 (alert raised)')).toBeInTheDocument();
     expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
@@ -175,7 +241,7 @@ describe('ReviewActualManhours', () => {
     const { user, onDone } = await renderScreen({ completeStatus: 400, completeDetail: detail });
 
     await user.type(screen.getByLabelText('Remark for CBS-139-PIP-01'), 'x');
-    await user.click(screen.getByRole('button', { name: 'Complete task' }));
+    await user.click(screen.getByRole('button', { name: 'Complete review' }));
 
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();

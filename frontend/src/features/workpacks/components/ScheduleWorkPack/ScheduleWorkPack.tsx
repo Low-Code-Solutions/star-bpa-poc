@@ -10,7 +10,7 @@ import { ChecksAside, type CheckItem } from '../ChecksAside';
 import { useReleaseContext } from '../../hooks/useReleaseContext';
 import { useWorkPack } from '../../hooks/useWorkPack';
 import { useLookAhead } from '../../hooks/useLookAhead';
-import { scheduleMessages } from '../../scheduleMessages';
+import { baselineMessages, scheduleMessages } from '../../scheduleMessages';
 
 type Details = { activityRef: string; drawingRef: string; departmentRef: string; completionDate: string };
 
@@ -82,6 +82,9 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
   const endState: CheckItem['state'] = plannedEnd === '' ? 'fail' : lateEnd ? 'warn' : 'pass';
   const refused = returned !== null && returned.start === plannedStart && returned.end === plannedEnd;
   const datesValid = !refused && plannedStart !== '' && plannedEnd !== '' && plannedEnd >= plannedStart;
+  // the project baseline: the baseline of the Work Pack's activity (17 Dec 2026, ASSUMPTION); the save step checks it again
+  const baseline = activities.find((a) => a.activityRef === details.activityRef);
+  const baselineProblems = baselineMessages(plannedStart, plannedEnd, baseline?.baselineStart, baseline?.baselineEnd);
   const earliest = businessDate ? plusDays(businessDate, LEAD_TIME_DAYS) : '';
   const checks: CheckItem[] = [
     { label: 'Work Pack released', state: 'pass', detail: summary?.status ?? 'Released' },
@@ -98,6 +101,16 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
         : refused
           ? returned.messages.join(' · ')
           : 'Enter a start and an end, the end not before the start',
+    },
+    {
+      label: 'Project baseline',
+      state: !baseline?.baselineStart && !baseline?.baselineEnd ? 'pass' : baselineProblems.length ? 'fail' : 'pass',
+      detail:
+        baseline?.baselineStart && baseline.baselineEnd
+          ? baselineProblems.length
+            ? baselineProblems.join(' · ')
+            : `Inside ${showDate(baseline.baselineStart)} to ${showDate(baseline.baselineEnd)}`
+          : 'The activity has no baseline',
     },
     {
       label: 'Date to complete',
@@ -131,14 +144,14 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
       onDone={onDone}
       doneMessage={() => handOffMessage(`${workpackNumber} scheduled from ${showDate(plannedStart)}.`, 'production-team')}
       onLoaded={loaded}
-      check={() => scheduleMessages(plannedStart, plannedEnd)}
+      check={() => scheduleMessages(plannedStart, plannedEnd, baseline?.baselineStart, baseline?.baselineEnd)}
       variables={() => ({ plannedStartDate: plannedStart, plannedEndDate: plannedEnd })}
     >
       <div className="create-grid">
         <div className="create-grid__blocks">
           <section className="block">
             <h3 className="block__title">
-              <Icon name="wp" size={18} /> Look-Ahead plan · read only
+              <Icon name="wp" size={18} /> Look-Ahead plan
             </h3>
             <div className="kv-grid" {...(hasDates ? { role: 'region', 'aria-label': 'Look-Ahead PPC plan dates' } : {})}>
               {lookAhead && hasDates ? (
@@ -161,10 +174,22 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
             </h3>
             <div className="kv-grid">
               <Field label="Planned start">
-                <input type="date" value={plannedStart} onChange={(e) => setPlannedStart(e.target.value)} />
+                <input
+                  type="date"
+                  value={plannedStart}
+                  min={baseline?.baselineStart ?? undefined}
+                  max={baseline?.baselineEnd ?? undefined}
+                  onChange={(e) => setPlannedStart(e.target.value)}
+                />
               </Field>
               <Field label="Planned end">
-                <input type="date" value={plannedEnd} onChange={(e) => setPlannedEnd(e.target.value)} />
+                <input
+                  type="date"
+                  value={plannedEnd}
+                  min={baseline?.baselineStart ?? undefined}
+                  max={baseline?.baselineEnd ?? undefined}
+                  onChange={(e) => setPlannedEnd(e.target.value)}
+                />
               </Field>
             </div>
             {lateEnd && (
@@ -189,7 +214,7 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
           </section>
           <section className="block">
             <h3 className="block__title">
-              <Icon name="folder" size={18} /> Project and activity · read only from D365 F&amp;O
+              <Icon name="folder" size={18} /> Project and activity
             </h3>
             <div className="kv-grid">
               {fact('Project', `${activity?.projectRef ?? ''}${context?.projectName ? ` ${context.projectName}` : ''}`.trim())}
@@ -210,7 +235,7 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
           {context ? (
             <section className="block">
               <h3 className="block__title">
-                <Icon name="folder" size={18} /> Drawing revisions · read only from D365 Document Control
+                <Icon name="folder" size={18} /> Drawing revisions
               </h3>
               <table className="block-table" aria-label="Drawing revisions">
                 <thead>
@@ -243,7 +268,7 @@ export function ScheduleWorkPack({ api, taskKey, onDone, onClose }: TaskScreenPr
           {overview ? (
             <section className="block">
               <h3 className="block__title">
-                <Icon name="cube" size={18} /> Materials and reservations · read only from D365 F&amp;O
+                <Icon name="cube" size={18} /> Materials and reservations
               </h3>
               <table className="block-table" aria-label="Materials and reservations">
                 <thead>

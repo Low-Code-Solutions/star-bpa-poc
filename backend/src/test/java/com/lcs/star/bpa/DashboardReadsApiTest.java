@@ -327,6 +327,22 @@ class DashboardReadsApiTest {
     }
 
     @Test
+    void BPA148_aWorkPackKeepsItsLastApprovedPercentInLaterLockedWeeksThatHaveNoRowForIt() {
+        workPacks();
+        onlyPrj139("production-planner");
+        f.period("2026-11-05", "Locked");
+        f.period("2026-11-12", "Locked");
+        f.progress("WP-910006", "2026-11-05", 50.0, 30); // a Completed Work Pack has no row in the weeks after it reached its percentage
+        f.progress("WP-910007", "2026-11-05", 20.0, 0);
+        f.progress("WP-910007", "2026-11-12", 40.0, 20);
+
+        JsonNode wph = ok("production-planner", WPH + "?" + RANGE);
+
+        assertThat(row(wph, "WP-910006").path("earnedHours").asDouble()).as("50 % of 160 h, carried to the last Locked week").isEqualTo(80.0);
+        assertThat(row(wph, "WP-910007").path("earnedHours").asDouble()).as("its own row of the last Locked week wins: 40 % of 160 h").isEqualTo(64.0);
+    }
+
+    @Test
     void BPA140_aUserWithNoProjectGetsZeroFiguresNotAnError() {
         workPacks();
         jdbc.update("DELETE FROM bpa.user_project WHERE username = 'production-planner'");

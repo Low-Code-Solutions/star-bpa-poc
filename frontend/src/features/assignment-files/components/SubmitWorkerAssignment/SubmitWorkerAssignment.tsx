@@ -147,7 +147,7 @@ export function SubmitWorkerAssignment({
           </section>
           <section className="block">
             <h3 className="block__title">
-              <Icon name="folder" size={18} /> Project and activity · read only from D365 F&amp;O
+              <Icon name="folder" size={18} /> Project and activity
             </h3>
             <div className="kv-grid">
               {fact('Project', `${summary?.projectRef ?? ''}${context?.projectName ? ` ${context.projectName}` : ''}`.trim())}
@@ -168,7 +168,7 @@ export function SubmitWorkerAssignment({
           {context ? (
             <section className="block">
               <h3 className="block__title">
-                <Icon name="folder" size={18} /> Drawing revisions · read only from D365 Document Control
+                <Icon name="folder" size={18} /> Drawing revisions
               </h3>
               <table className="block-table" aria-label="Drawing revisions">
                 <thead>
@@ -201,7 +201,7 @@ export function SubmitWorkerAssignment({
           {overview ? (
             <section className="block">
               <h3 className="block__title">
-                <Icon name="cube" size={18} /> Materials and reservations · read only from D365 F&amp;O
+                <Icon name="cube" size={18} /> Materials and reservations
               </h3>
               <table className="block-table" aria-label="Materials and reservations">
                 <thead>

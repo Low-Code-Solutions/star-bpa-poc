@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { showDate } from '@/utils/dates';
 import { Field } from '@/components/common/Field';
+import { Icon } from '@/components/common/Icon';
 import { TaskScreenShell } from '@/features/tasks/components/TaskScreenShell';
 import type { Task, TaskScreenProps } from '@/features/tasks/tasks.types';
 import { saveBlob } from '@/utils/download';
@@ -95,37 +96,67 @@ export function SendHoursToFms({ api, taskKey, onDone }: TaskScreenProps) {
         }),
       })}
     >
-      {weekEnding !== '' && <p>{`Week ending ${dateLabel(weekEnding)}`}</p>}
+      {weekEnding !== '' && <p className="fms-send__week">{`Week ending ${dateLabel(weekEnding)}`}</p>}
+      <p className="fms-send__hint">
+        Download each file, upload it to FMS by hand, then mark every file Sent to FMS or Rejected by FMS. A rejected file needs a
+        reason.
+      </p>
+      {files.length > 0 && (
+        <p className="fms-send__summary">
+          {`${files.length === 1 ? '1 file' : `${files.length} files`} · ${files.reduce((n, f) => n + f.rowCount, 0).toLocaleString('en-US')} rows · ${files.filter((f) => choiceOf(f.id).outcome !== '').length} of ${files.length} marked`}
+        </p>
+      )}
       {downloadFailed && <p role="alert">The file could not be downloaded</p>}
-      {files.map((file) => {
-        const choice = choiceOf(file.id);
-        return (
-          <fieldset key={file.id} className="choices">
-            <legend>{monthLabel(file.periodMonth)}</legend>
-            <p>{file.rowCount === 1 ? '1 row' : `${file.rowCount} rows`}</p>
-            <button type="button" onClick={() => void download(file)}>
-              Download
-            </button>
-            {(['Sent to FMS', 'Rejected by FMS'] as const).map((outcome) => (
-              <label key={outcome}>
-                <input
-                  type="radio"
-                  name={`fmsOutcome-${file.id}`}
-                  value={outcome}
-                  checked={choice.outcome === outcome}
-                  onChange={() => setChoice(file.id, { outcome })}
-                />
-                {outcome}
-              </label>
-            ))}
-            {choice.outcome === 'Rejected by FMS' && (
-              <Field label="Reason">
-                <textarea value={choice.reason} onChange={(e) => setChoice(file.id, { reason: e.target.value })} rows={3} />
-              </Field>
-            )}
-          </fieldset>
-        );
-      })}
+      <div className="fms-cards">
+        {files.map((file) => {
+          const choice = choiceOf(file.id);
+          return (
+            <fieldset key={file.id} className="choices fms-file">
+              <legend>{monthLabel(file.periodMonth)}</legend>
+              <p className="fms-file__rows">{file.rowCount === 1 ? '1 row' : `${file.rowCount.toLocaleString('en-US')} rows`}</p>
+              <button
+                type="button"
+                className="fms-file__download"
+                aria-label="Download"
+                title="Download file"
+                onClick={() => void download(file)}
+              >
+                <Icon name="download" size={18} strokeWidth={2} />
+              </button>
+              <div className="fms-file__choices">
+                {(['Sent to FMS', 'Rejected by FMS'] as const).map((outcome) => (
+                  <label
+                    key={outcome}
+                    className={`fms-file__choice${choice.outcome === outcome ? ` fms-file__choice--${outcome === 'Sent to FMS' ? 'sent' : 'rejected'}` : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`fmsOutcome-${file.id}`}
+                      value={outcome}
+                      checked={choice.outcome === outcome}
+                      onChange={() => setChoice(file.id, { outcome })}
+                    />
+                    {outcome}
+                  </label>
+                ))}
+              </div>
+              {choice.outcome === 'Rejected by FMS' && (
+                <div className="fms-file__reason">
+                  <Field label="Reason">
+                    <textarea
+                      value={choice.reason}
+                      onChange={(e) => setChoice(file.id, { reason: e.target.value })}
+                      rows={3}
+                      maxLength={250}
+                    />
+                  </Field>
+                  <small>{`${choice.reason.length} of 250 characters`}</small>
+                </div>
+              )}
+            </fieldset>
+          );
+        })}
+      </div>
     </TaskScreenShell>
   );
 }

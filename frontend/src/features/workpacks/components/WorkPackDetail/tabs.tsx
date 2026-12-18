@@ -314,6 +314,41 @@ export function HistoryTab({ api, workpackNumber }: { api: Api; workpackNumber: 
   );
 }
 
+const hoursText = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(2)} h`;
+
+/**
+ * The "Hours summary" side widget of the prototype (BPA-148, Ahsan, 17 Dec 2026), under "Open tasks": Estimated, Earned (with the approved %), Approved actual and Waiting for approval,
+ * each with a coloured dot. Same figures as the tiles above (HoursSummary); it only adds the side view.
+ */
+export function HoursSummaryPanel({ detail }: { detail: WorkPackDetail }) {
+  const sum = (status: string) =>
+    detail.hours.lines.filter((l) => l.status === status).reduce((total, l) => total + Number(l.hours), 0);
+  const estimated = detail.overview.phases.reduce((total, p) => total + Number(p.manhours), 0);
+  const earned = Number(detail.summary.earnedManhours ?? 0);
+  const rows: Array<[string, string, string]> = [
+    ['Estimated', 'grey', hoursText(estimated)],
+    ['Earned', 'blue', `${hoursText(earned)} · ${Math.round(Number(detail.summary.approvedPct ?? 0))}%`],
+    ['Approved actual', 'dark', hoursText(sum('Approved'))],
+    ['Waiting for approval', 'amber', hoursText(sum('Submitted'))],
+  ];
+  return (
+    <aside aria-label="Hours summary side panel" className="hours-side">
+      <h3 className="hours-side__title">Hours summary</h3>
+      <dl className="hours-side__list">
+        {rows.map(([label, tone, value]) => (
+          <div key={label} className="hours-side__row">
+            <dt>
+              <span className={`hours-side__dot hours-side__dot--${tone}`} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  );
+}
+
 /**
  * The "Hours summary" tiles of the prototype (BPA-146): the man-hours estimated (the phases), the Earned man-hours of the activity, the approved actual hours (the Approved lines) and the hours that
  * wait for approval (the Submitted lines). Draft, Returned and Rejected lines are in neither of the last two.

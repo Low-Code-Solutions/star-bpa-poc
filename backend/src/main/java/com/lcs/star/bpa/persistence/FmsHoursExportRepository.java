@@ -45,6 +45,30 @@ public class FmsHoursExportRepository {
     public record WaitingLine(UUID lineId, FmsRow row) {
     }
 
+    /** A file of the FMS files list (BPA-148): the hand-off and the week's latest completion report with its rows read and not read. */
+    public record ListedFile(UUID id, LocalDate weekEnding, LocalDate periodMonth, int rowCount, java.math.BigDecimal approvedHours, Instant generatedAt, String sentBy, Instant sentAt,
+            Instant rejectedAt, String rejectedReason, String reportFileName, Instant reportReceivedAt, String reportOutcome, int rowsRead, int rowsNotRead) {
+    }
+
+    /** Every file, newest week first; the approved hours are those of the lines that carry the file's stamp (none for a rejected file, whose lines were released). */
+    public List<ListedFile> listAll() {
+        return jdbc.query("""
+                SELECT e.id, p.week_ending, e.period_month, e.row_count, e.generated_at, e.sent_by, e.sent_at, e.fms_rejected_at, e.fms_rejected_reason,
+                       (SELECT sum(l.hours) FROM bpa.digital_timesheet_line l WHERE l.fms_hours_export_id = e.id) AS hours,
+                       r.id AS report_id, r.file_name, r.received_at, r.outcome,
+                       (SELECT count(*) FROM bpa.completion_report_row x WHERE x.completion_report_id = r.id AND x.outcome = 'Read') AS rows_read,
+                       (SELECT count(*) FROM bpa.completion_report_row x WHERE x.completion_report_id = r.id AND x.outcome <> 'Read') AS rows_not_read
+                FROM bpa.fms_hours_export e JOIN bpa.progress_period p ON p.id = e.progress_period_id
+                LEFT JOIN LATERAL (SELECT c.* FROM bpa.completion_report c WHERE c.progress_period_id = e.progress_period_id ORDER BY c.received_at DESC LIMIT 1) r ON true
+                ORDER BY p.week_ending DESC, e.period_month DESC""",
+                (rs, n) -> new ListedFile(rs.getObject("id", UUID.class), rs.getDate("week_ending").toLocalDate(), rs.getDate("period_month").toLocalDate(), rs.getInt("row_count"),
+                        rs.getBigDecimal("hours"), rs.getTimestamp("generated_at").toInstant(), rs.getString("sent_by"),
+                        rs.getTimestamp("sent_at") == null ? null : rs.getTimestamp("sent_at").toInstant(),
+                        rs.getTimestamp("fms_rejected_at") == null ? null : rs.getTimestamp("fms_rejected_at").toInstant(), rs.getString("fms_rejected_reason"),
+                        rs.getString("file_name"), rs.getTimestamp("received_at") == null ? null : rs.getTimestamp("received_at").toInstant(), rs.getString("outcome"),
+                        rs.getInt("rows_read"), rs.getInt("rows_not_read")));
+    }
+
     public List<Export> ofPeriod(UUID periodId) {
         return jdbc.query("SELECT id, period_month, row_count FROM bpa.fms_hours_export WHERE progress_period_id = ? ORDER BY period_month",
                 (rs, n) -> new Export(rs.getObject("id", UUID.class), rs.getDate("period_month").toLocalDate(), rs.getInt("row_count")), periodId);
@@ -58,18 +82,22 @@ public class FmsHoursExportRepository {
     public List<WaitingLine> waitingUpTo(LocalDate weekEnding) {
         return jdbc.query("""
                 SELECT l.id, l.work_date, w.employee_ref, w.agency_flag, t.project_ref, t.activity_ref, w.cost_centre_ref, t.cbs_code_ref,
-                       p.department_ref, l.hours
+                       p.department_ref, l.hours, p.workpack_number, jl.estimated_hours,
+                       (SELECT coalesce(sum(b.hours), 0) FROM bpa.digital_timesheet_line b WHERE b.digital_timesheet_id = t.id AND b.status <> 'Rejected' AND b.work_date <= ?) AS booked_hours,
+                       (SELECT coalesce(sum(a.hours), 0) FROM bpa.digital_timesheet_line a WHERE a.digital_timesheet_id = t.id AND a.status = 'Approved' AND a.work_date <= ?) AS approved_hours
                 FROM bpa.digital_timesheet_line l
                 JOIN bpa.digital_timesheet t ON t.id = l.digital_timesheet_id
                 JOIN bpa.worker w ON w.id = t.worker_id
                 JOIN bpa.workpack p ON p.id = t.workpack_id
+                LEFT JOIN bpa.hour_journal_line jl ON jl.id = t.journal_line_id
                 WHERE l.status = 'Approved' AND l.fms_hours_export_id IS NULL AND l.work_date <= ?
                 ORDER BY l.work_date, w.employee_ref, t.project_ref, t.activity_ref, l.id
                 FOR UPDATE OF l""",
                 (rs, n) -> new WaitingLine(rs.getObject("id", UUID.class), new FmsRow(rs.getDate("work_date").toLocalDate(), rs.getString("employee_ref"),
                         rs.getBoolean("agency_flag"), rs.getString("project_ref"), rs.getString("activity_ref"), rs.getString("cost_centre_ref"),
-                        rs.getString("cbs_code_ref"), rs.getString("department_ref"), rs.getBigDecimal("hours"))),
-                Date.valueOf(weekEnding));
+                        rs.getString("cbs_code_ref"), rs.getString("department_ref"), rs.getBigDecimal("hours"), rs.getString("workpack_number"),
+                        rs.getBigDecimal("estimated_hours"), rs.getBigDecimal("booked_hours"), rs.getBigDecimal("approved_hours"))),
+                Date.valueOf(weekEnding), Date.valueOf(weekEnding), Date.valueOf(weekEnding));
     }
 
     /** Stores one file of the period. The (period, month) key is unique (S5); a duplicate is a fault, not a second file. */

@@ -138,9 +138,9 @@ describe('BPA-146 Confirm Work Pack matches the prototype', () => {
     await open();
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim())).toEqual([
       'Work Pack',
-      'Project and activity · read only from D365 F&O',
-      'Drawing revisions · read only from D365 Document Control',
-      'Materials and reservations · read only from D365 F&O',
+      'Project and activity',
+      'Drawing revisions',
+      'Materials and reservations',
       'Estimate by phase',
     ]);
   });

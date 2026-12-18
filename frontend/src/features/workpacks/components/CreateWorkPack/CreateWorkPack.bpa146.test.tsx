@@ -85,12 +85,7 @@ describe('BPA-146 Create Work Pack matches the prototype', () => {
   it('BPA146_theBlocksHaveThePrototypeTitles', async () => {
     await open();
     const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim()); // changed on purpose (16 Dec 2026): Estimate by phase comes before Materials, as on a new request
-    expect(titles).toEqual([
-      'Work Pack',
-      'Activity · read only from D365 F&O',
-      'Estimate by phase (man-hours)',
-      'Materials (one phase per material)',
-    ]);
+    expect(titles).toEqual(['Work Pack', 'Activity', 'Estimate by phase (man-hours)', 'Materials (one phase per material)']);
   });
 
   it('BPA146_theActivityBlockSaysWhatToDoBeforeAnActivityIsChosen', async () => {

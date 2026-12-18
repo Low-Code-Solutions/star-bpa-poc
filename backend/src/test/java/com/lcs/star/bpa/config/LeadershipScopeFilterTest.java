@@ -28,7 +28,8 @@ class LeadershipScopeFilterTest {
     @Test
     void BPA122_aLeadershipUserInAnUnknownGroupIsStillRestricted() throws Exception {
         assertThat(statusFor("GET", "/api/v1/tasks", "leadership", "some-admin-group")).isEqualTo(403);
-        assertThat(statusFor("GET", "/api/v1/workpacks", "leadership", "some-admin-group")).isEqualTo(403);
+        // BPA-148 (changed on purpose, 18 Dec 2026): /api/v1/workpacks is open to leadership since b119abc, so the second path is one that is not on its allow-list
+        assertThat(statusFor("GET", "/api/v1/hour-journals", "leadership", "some-admin-group")).isEqualTo(403);
     }
 
     @Test

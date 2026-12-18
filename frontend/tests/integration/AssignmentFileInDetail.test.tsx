@@ -223,7 +223,7 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
       within(table)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Task', 'Work Pack', 'Date', 'Status', 'Action']);
+    ).toEqual(['Task', 'Reference', 'Details', 'Waiting', 'Action']);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(
       rows.map((r) =>
@@ -237,13 +237,13 @@ describe('BPA-146 the assignment file is uploaded in the Work Pack detail', () =
       [
         'Submit Worker assignmentUpload the Worker assignment file for WP-000003; planned start 25-Nov-2026',
         'WP-000003',
-        '25-Nov-2026',
+        'PRJ-140 · A-2201 · DWG-121', // changed 16 Dec 2026 (BPA-148): the Details column names the project and the D365 references, the date stays in the hint
         'Waiting for file',
       ], // BPA-148: the cell also says what to do
       [
         'Submit Worker assignmentUpload the Worker assignment file for WP-000002; planned start 10-Nov-2026',
         'WP-000002',
-        '10-Nov-2026',
+        'PRJ-139 · A-2201 · DWG-121',
         'Overdue',
       ], // the planned start has passed (ASSUMPTION: the Stories give no overdue rule)
     ]);

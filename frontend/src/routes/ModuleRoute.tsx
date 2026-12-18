@@ -13,7 +13,7 @@ export function ModuleRoute({
   chat,
 }: {
   module?: ModuleKey;
-  subPage?: 'schedule' | 'assignments' | 'project' | 'create' | 'print';
+  subPage?: 'schedule' | 'assignments' | 'project' | 'create' | 'print' | 'journal' | 'fms';
   chat?: boolean;
 }) {
   const { me } = useAuth();

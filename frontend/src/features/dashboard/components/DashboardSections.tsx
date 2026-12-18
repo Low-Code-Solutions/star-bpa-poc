@@ -5,11 +5,13 @@ import { ButterflyList, PhaseBars, StackedShareBars, type PhaseBar } from '@/com
 import { KpiTile } from '@/components/common/KpiTile';
 import { SectionFilter, type FilterGroupDef } from '@/components/common/SectionFilter';
 import { SectionPanel } from '@/components/common/SectionPanel';
+import { Icon } from '@/components/common/Icon';
 import { EmptyState, QueryStatus } from '@/components/common/StateView';
 import { useAuth } from '@/context/AuthContext';
 import { canOpenModule, isLeadership } from '@/features/navigation/navigation';
 import { useMyProjects } from '@/features/projects';
 import { useTasks } from '@/features/tasks/hooks/useTasks';
+import { workPackDetails } from '@/features/tasks/components/TaskList/taskRows';
 import { useWorkPackList } from '@/features/workpacks/hooks/useWorkPackList';
 import type { Api } from '@/services/apiClient';
 import type { TaskSummary, WorkPackListRow } from '@/types/api';
@@ -19,7 +21,13 @@ import type { DashboardManHours } from '../dashboard.types';
 
 type PhaseRow = NonNullable<DashboardManHours['phases']>[number];
 import { useDashboardFilters } from '../DashboardFilters';
-import { useDashboardManHours, useDashboardManpower, useDashboardWork, useNotifications } from '../hooks/useDashboardReads';
+import {
+  useDashboardManHours,
+  useDashboardManHoursAt,
+  useDashboardManpower,
+  useDashboardWork,
+  useNotifications,
+} from '../hooks/useDashboardReads';
 import { SUMMARY_SENTENCE, personaGroup } from '../sections';
 import { useSectionFilter } from '../sectionFilters';
 import { STATUS_COLORS } from '../statusColors';
@@ -116,6 +124,8 @@ export function NeedsAttentionSection({ api }: Props) {
   const leadership = isLeadership(me?.groups ?? []);
   const { tasks, myTasks } = useScoped(api, !leadership);
   const notifications = useNotifications(api, !leadership);
+  const packs = useWorkPackList(api, {}, !leadership);
+  const facts = new Map((Array.isArray(packs.data) ? packs.data : []).map((w) => [w.workpackNumber, w]));
   const top = [...myTasks].sort((a, b) => Date.parse(a.creationDate) - Date.parse(b.creationDate)).slice(0, 4);
   const empty =
     group === 'cost-controller'
@@ -126,6 +136,14 @@ export function NeedsAttentionSection({ api }: Props) {
       id="h-att"
       title="Needs attention"
       icon="alert"
+      count={leadership || !tasks.data ? undefined : myTasks.length}
+      note={
+        leadership || !group || !SUMMARY_SENTENCE[group] ? undefined : (
+          <>
+            <strong>Business value:</strong> {SUMMARY_SENTENCE[group]}
+          </>
+        )
+      }
       actions={
         leadership ? undefined : (
           <button type="button" className="section-link" onClick={() => navigate('/tasks')}>
@@ -140,21 +158,32 @@ export function NeedsAttentionSection({ api }: Props) {
         {top.map((t) => {
           const wait = waitOf(t);
           const title = `${t.name}${t.workpackNumber ? ` ${t.workpackNumber}` : ''}`;
+          const late = wait > 48;
+          // BPA-148 (Ahsan, 17 Dec 2026), as docs/ui-prototype draws the card: clock icon, task name, High (over 48 h) or Waiting pill, department pill, then "Waiting n h · Work Pack · project · ..."
+          const reference = t.workpackNumber ?? (t.weekEnding ? `Week ending ${showDate(t.weekEnding)}` : '');
+          const detail = t.workpackNumber ? workPackDetails(facts.get(t.workpackNumber), '') : '';
           return (
             <button
               key={t.key}
               type="button"
-              className="task-card"
+              className="task-card task-card--attn"
+              aria-label={title}
               onClick={() => navigate('/tasks', { state: { taskKey: t.key } })}
             >
-              <span className="task-card__title">
-                <strong>{title}</strong>
-                {wait > 48 ? <span className="pill pill--bad">Overdue</span> : null}
-                {me && PERSONAS[group ?? '']?.department ? (
-                  <span className="pill">{PERSONAS[group ?? ''].department}</span>
-                ) : null}
+              <Icon name="clock" size={20} strokeWidth={1.8} />
+              <span className="task-card__body">
+                <span className="task-card__title">
+                  <strong>{t.name}</strong>
+                  <span className={late ? 'pill pill--bad' : 'pill pill--wait'}>{late ? 'High' : 'Waiting'}</span>
+                  {me && PERSONAS[group ?? '']?.department ? (
+                    <span className="pill pill--dept">{PERSONAS[group ?? ''].department}</span>
+                  ) : null}
+                </span>
+                <span className="task-card__meta">
+                  <Icon name="clock" size={15} strokeWidth={1.8} />
+                  {[`Waiting ${wait} h`, reference, detail].filter(Boolean).join(' · ')}
+                </span>
               </span>
-              <span className="task-card__meta">{`Waiting ${wait} h`}</span>
             </button>
           );
         })}
@@ -457,12 +486,21 @@ export function ManHoursSection() {
   );
 }
 
-/** 8 Man-hours by phase: three bars per phase, from the `man-hours` read (WireMock until step 2). The same Phase filter as section 7. */
+/**
+ * 8 Man-hours by phase: Estimated, Earned (locked) and Actual (approved) per phase, from the `man-hours` read. BPA-148 (Ahsan, 17 Dec 2026): like the Leadership page, the figures are read AT the last Locked week
+ * (from the start to that week), so the actual hours are the approved hours to date and not those of an open week that has none yet; with no Locked week the selected dates are read and no Earned is shown.
+ * The same Phase filter as section 7.
+ */
 export function PhaseSection() {
   const { me } = useAuth();
   const persona = personaGroup(me?.groups ?? []) ?? '';
   const read = useDashboardManHours(persona);
-  const { filter, shown, pill } = usePhaseFilter(read.data?.phases ?? []);
+  const work = useDashboardWork(persona);
+  const lastWeekEnding = work.data?.progress?.lastWeekEnding;
+  const at = useDashboardManHoursAt(lastWeekEnding);
+  const ready = Boolean(read.data && (lastWeekEnding === undefined || at.data));
+  const basis = at.data?.phases ?? read.data?.phases ?? [];
+  const { filter, shown, pill } = usePhaseFilter(basis);
   const rows: PhaseBar[] = shown.map((p) => {
     const actual = p.actualHours ?? 0;
     return {
@@ -471,20 +509,22 @@ export function PhaseSection() {
       actual,
       estimatedText: hours(p.estimatedHours),
       actualText: hours(actual),
+      earned: p.earnedHours,
+      earnedText: p.earnedHours !== undefined ? hours(p.earnedHours) : undefined,
     };
   });
   return (
     <SectionPanel
       id="h-ph"
       title="Man-hours by phase"
-      subtitle="Estimated and approved actual hours by phase."
+      subtitle="Which phase is behind or using more hours than earned."
       icon="chart"
-      actions={read.data ? pill : undefined}
+      actions={ready ? pill : undefined}
     >
       <QueryStatus query={read} cards={1} />
-      {read.data && filter.count > 0 && shown.length === 0 ? (
+      {ready && filter.count > 0 && shown.length === 0 ? (
         <EmptyState action={{ label: 'Clear all filters', onClick: filter.clear }} />
-      ) : read.data ? (
+      ) : ready ? (
         <PhaseBars rows={rows} />
       ) : null}
     </SectionPanel>

@@ -214,13 +214,13 @@ describe('TaskList', () => {
     expect(started).toEqual([]);
   });
 
-  it('otherGroupsSeeNoStartAndNoProjectCall', async () => {
+  it('otherGroupsSeeNoStart', async () => {
     const { fetchMock } = fakeBackend();
     vi.stubGlobal('fetch', fetchMock);
     render(<TaskList api={apiClient()} groups={['supervisor']} />);
 
     expect(await screen.findByText('No open tasks. Tasks appear here when a Work Pack needs your action.')).toBeInTheDocument(); // BPA-146: one line in the table, not the "No data" card
     expect(screen.queryByRole('button', { name: 'Start Work Pack request' })).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.map(([r]) => new URL((r as Request).url).pathname)).not.toContain('/api/v1/me/projects');
+    // changed on purpose 16 Dec 2026 (BPA-148): the Projects picker of My tasks reads the user's projects for every group, so the call is no longer a sign of the Start control
   });
 });

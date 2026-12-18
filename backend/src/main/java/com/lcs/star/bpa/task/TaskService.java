@@ -79,7 +79,9 @@ public class TaskService {
             for (UserTask task : tasks.values()) {
                 TaskSummary summary = new TaskSummary(task.key(), task.name(), TaskSummary.ElementIdEnum.fromValue(task.elementId()),
                         task.processInstanceKey(), task.creationDate());
-                summary.setWorkpackNumber(text(camunda.variables(task).get("workpackNumber")));
+                Map<String, Object> variables = camunda.variables(task);
+                summary.setWorkpackNumber(text(variables.get("workpackNumber")));
+                summary.setWeekEnding(date(variables.get("weekEnding")));
                 summaries.add(summary);
             }
             summaries.sort(Comparator.comparing(TaskSummary::getCreationDate, Comparator.nullsLast(Comparator.naturalOrder())));
@@ -251,6 +253,15 @@ public class TaskService {
             return list.stream().map(String::valueOf).toList();
         }
         return value == null ? List.of() : List.of(String.valueOf(value));
+    }
+
+    /** A yyyy-MM-dd process variable as a date; null when it is absent or not a date. */
+    private static java.time.LocalDate date(Object value) {
+        try {
+            return value == null ? null : java.time.LocalDate.parse(String.valueOf(value));
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 
     private static String text(Object value) {

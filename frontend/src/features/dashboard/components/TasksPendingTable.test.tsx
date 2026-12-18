@@ -31,6 +31,51 @@ describe('Tasks pending table and status bars', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(4); // header + 3
   });
 
+  it('BPA148_theOpenTasksSearchNarrowsTheRowsByWorkPackPersonaTaskOrProject', async () => {
+    const user = userEvent.setup();
+    render(<TasksPendingTable rows={tasks(23)} />);
+    const table = screen.getByRole('table', { name: 'Open tasks' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search open tasks' }), 'wp-800007');
+    expect(within(table).getAllByRole('row')).toHaveLength(2); // header and the one Work Pack
+    expect(within(table).getByText('WP-800007')).toBeInTheDocument();
+    expect(screen.queryByText(/of 23/)).not.toBeInTheDocument(); // one page: no pager
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Search open tasks' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search open tasks' }), 'nothing like this');
+    expect(within(table).getByText(/Nothing matches your search or filters/)).toBeInTheDocument();
+  });
+
+  it('BPA148_theOpenTasksFilterNarrowsByPersonaTaskAndProjectAndClearGivesThemBack', async () => {
+    const user = userEvent.setup();
+    const rows: PendingTaskRow[] = [
+      { projectRef: 'FC-2026-001', group: 'supervisor', task: 'Book hours', workpackNumber: 'WP-800001', waitHours: 5 },
+      {
+        projectRef: 'FC-2026-001',
+        group: 'production-team',
+        task: 'Submit Worker assignment',
+        workpackNumber: 'WP-800002',
+        waitHours: 9,
+      },
+      { projectRef: 'FC-2026-002', group: 'ppc-team', task: 'Approve hours', workpackNumber: 'WP-800003', waitHours: 2 },
+    ];
+    render(<TasksPendingTable rows={rows} />);
+    const table = screen.getByRole('table', { name: 'Open tasks' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(within(screen.getByRole('group', { name: 'Project' })).getByRole('checkbox', { name: /FC-2026-001/ }));
+    expect(within(table).getAllByRole('row')).toHaveLength(3); // the two tasks of FC-2026-001
+    expect(within(table).queryByText('WP-800003')).not.toBeInTheDocument();
+
+    await user.click(within(screen.getByRole('group', { name: 'Task' })).getByRole('checkbox', { name: /Book hours/ }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2); // project AND task
+    expect(within(table).getByText('WP-800001')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+  });
+
   it('BPA148_viewOpensTheWorkPackOfTheTask', async () => {
     const user = userEvent.setup();
     render(
