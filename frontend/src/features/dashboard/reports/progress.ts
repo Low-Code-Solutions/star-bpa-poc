@@ -60,6 +60,14 @@ export function progressFigures({ estimated, plan, earned, actual }: ProgressInp
   };
 }
 
+/**
+ * BPA-148 (Ahsan, 21 Dec 2026): the utilization ring reads the selected dates only when they hold approved hours AND do not lie wholly after the last Locked week. A range that starts after the last Locked
+ * week is an open week: it holds a few days of approved hours at most, which over a whole week's capacity read as 0 %, so the last Locked week is shown instead (the basis line says which).
+ */
+export function utilizationUsesSelectedDates(approvedHours: number, from: string, lastWeekEnding?: string): boolean {
+  return approvedHours > 0 && !(lastWeekEnding !== undefined && from > lastWeekEnding);
+}
+
 /** Approved hours over the capacity of the Workers who booked hours: workers x 60 h x weeks (a part week counts as a whole one). Whole percent capped at 100; absent with no Workers. */
 export function utilization({
   approvedHours,
