@@ -129,7 +129,7 @@ describe('SendHoursToFms', () => {
   it('BPA58_rejectedNeedsAReasonBeforeTheCallIsMade', async () => {
     const { user, calls, onDone } = await renderScreen();
 
-    await user.click(screen.getByRole('radio', { name: 'Rejected by FMS' }));
+    await user.click(screen.getByRole('radio', { name: 'Reject' }));
     await user.click(screen.getByRole('button', { name: 'Complete task' }));
 
     expect(await screen.findByText('Reason is required')).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe('SendHoursToFms', () => {
     expect(onDone).not.toHaveBeenCalled();
 
     const december = screen.getByRole('group', { name: 'December 2026' });
-    await user.click(within(december).getByRole('radio', { name: 'Rejected by FMS' }));
+    await user.click(within(december).getByRole('radio', { name: 'Reject' }));
     await user.type(within(december).getByRole('textbox', { name: 'Reason' }), 'Badge E1099 unknown in FMS');
     await user.click(screen.getByRole('button', { name: 'Complete task' }));
 

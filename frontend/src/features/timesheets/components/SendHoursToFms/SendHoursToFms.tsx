@@ -98,7 +98,7 @@ export function SendHoursToFms({ api, taskKey, onDone }: TaskScreenProps) {
     >
       {weekEnding !== '' && <p className="fms-send__week">{`Week ending ${dateLabel(weekEnding)}`}</p>}
       <p className="fms-send__hint">
-        Download each file, upload it to FMS by hand, then mark every file Sent to FMS or Rejected by FMS. A rejected file needs a
+        Download each file, upload it to FMS by hand, then mark every file Sent to FMS or Rejected. A rejected file needs a
         reason.
       </p>
       {files.length > 0 && (
@@ -136,7 +136,7 @@ export function SendHoursToFms({ api, taskKey, onDone }: TaskScreenProps) {
                       checked={choice.outcome === outcome}
                       onChange={() => setChoice(file.id, { outcome })}
                     />
-                    {outcome}
+                    {outcome === 'Rejected by FMS' ? 'Reject' : outcome}
                   </label>
                 ))}
               </div>
