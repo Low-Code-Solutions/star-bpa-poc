@@ -24,7 +24,7 @@ import {
 import { WAIT_LIMIT_HOURS } from '../reports/attention';
 import { countBy, splitBy } from '../reports/groups';
 import { openTasksHeat } from '../reports/heat';
-import { isoWeek, leadershipSummary, progressFigures, utilization } from '../reports/progress';
+import { isoWeek, leadershipSummary, progressFigures, utilization, utilizationUsesSelectedDates } from '../reports/progress';
 import { readinessGroups, STATUS_COLORS, STATUS_SORTS, statusShare, type StatusSort } from '../reports/workpacks';
 import { DataDrawer, type DrawerData } from './DataDrawer';
 import { OpenTasksCard, OpenTasksHeat } from './OpenTasksCard';
@@ -111,7 +111,7 @@ export function LeadershipProgress() {
   const own = d
     ? utilization({ approvedHours: d.actualHours ?? 0, workers: manpower.data?.workers ?? 0, from: filters.from, to: filters.to })
     : undefined;
-  const useOwn = own !== undefined && (d?.actualHours ?? 0) > 0;
+  const useOwn = own !== undefined && utilizationUsesSelectedDates(d?.actualHours ?? 0, filters.from, lastWeekEnding);
   const fallback =
     lastWeek.hours.data && lastWeek.manpower.data
       ? utilization({
@@ -606,7 +606,9 @@ export function useUtilizationPct(): number | undefined {
           to: lastWeek.range.to,
         })
       : undefined;
-  return own !== undefined && (d?.actualHours ?? 0) > 0 ? own : (fallback ?? own);
+  return own !== undefined && utilizationUsesSelectedDates(d?.actualHours ?? 0, filters.from, lastWeekEnding)
+    ? own
+    : (fallback ?? own);
 }
 
 /** 9 Manpower: by Position, Employee Type, Yard Supervisor or Department, and Required vs Available next week (docs/ui-prototype/02-Leadership-dashboard.html). */

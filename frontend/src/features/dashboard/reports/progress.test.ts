@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { HOURS_PER_WORKER_WEEK, isoWeek, leadershipSummary, progressFigures, utilization } from './progress';
+import {
+  HOURS_PER_WORKER_WEEK,
+  isoWeek,
+  leadershipSummary,
+  progressFigures,
+  utilization,
+  utilizationUsesSelectedDates,
+} from './progress';
 
 // BPA-118 checkpoint 3 (plan BPA-118): the rules of the Leadership "Progress to date", its Production Resource Utilization and the Summary sentence, from docs/ui-prototype/02-Leadership-dashboard.html.
 // Every rule is an ASSUMPTION (no Jira or FRD source) and lives in one place: this file's functions.
@@ -95,5 +102,16 @@ describe("the whole Summary (BPA-118 PR 2; the prototype's three sentences)", ()
     expect(leadershipSummary({ ...base, furthestBehind: ['A', 'B'] })).toContain(
       'behind the P6 plan, furthest behind A and B; actual hours',
     );
+  });
+});
+
+describe('BPA148 utilization of an open week', () => {
+  it('BPA148_anOpenWeekWithAFewApprovedHoursShowsTheLastLockedWeek', () => {
+    expect(utilizationUsesSelectedDates(300, '2026-12-18', '2026-12-10')).toBe(false);
+  });
+  it('BPA148_aRangeThroughALockedWeekOrWithNoLockedWeekUsesTheSelectedDates', () => {
+    expect(utilizationUsesSelectedDates(300, '2026-12-04', '2026-12-10')).toBe(true);
+    expect(utilizationUsesSelectedDates(300, '2026-12-18', undefined)).toBe(true);
+    expect(utilizationUsesSelectedDates(0, '2026-12-04', '2026-12-10')).toBe(false);
   });
 });
