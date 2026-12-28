@@ -90,11 +90,13 @@ describe('BPA-146 the Projects page stylesheet rules', () => {
   };
 
   it('BPA146_theSelectedMasterDataTabIsUnderlinedInThePrimaryBlue', () => {
-    expect(rule(".project-master-data .tabs [role='tab'][aria-selected='true']")).toContain('border-bottom: 3px solid #289cc1');
+    expect(rule(".project-master-data .tabs [role='tab'][aria-selected='true']")).toContain(
+      'border-bottom: 3px solid var(--primary)',
+    );
   });
 
   it('BPA146_theMasterDataTablesUseTheListTableLook', () => {
     expect(rule('.project-master-data .sign-table')).toContain('width: 100%');
-    expect(rule('.project-master-data .sign-table th')).toContain('background: #f9fafb');
+    expect(rule('.project-master-data .sign-table th')).toContain('background: var(--surface-subtle)');
   });
 });

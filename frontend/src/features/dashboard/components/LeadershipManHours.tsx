@@ -16,6 +16,7 @@ import {
 } from '../reports/manhours';
 import { isoWeek } from '../reports/progress';
 import { hours, useProgress, useUtilizationPct } from './LeadershipSections';
+import { PALETTE } from '@/styles/palette';
 
 const NUM = new Intl.NumberFormat('en-US');
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${NUM.format(Math.abs(Math.round(n)))} h`;
@@ -63,11 +64,11 @@ export function LeadershipManHours() {
               Earned <strong>{m.earnedHours !== undefined ? `${hours(m.earnedHours)}${pct(m.earnedHours)}` : '–'}</strong>
             </span>
             <span>
-              <i style={{ background: '#101828' }} />
+              <i style={{ background: PALETTE.text }} />
               Plan <strong>{m.planHours !== undefined ? hours(m.planHours) : 'No plan data'}</strong>
             </span>
             <span>
-              <i style={{ background: '#289cc1' }} />
+              <i style={{ background: PALETTE.primary }} />
               Actual <strong>{hours(m.actualHours ?? 0)}</strong>
             </span>
             <span>
@@ -142,7 +143,7 @@ function WeeklyCard({
           Earned in week (locked weeks)
         </span>
         <span>
-          <i style={{ background: '#289cc1' }} />
+          <i style={{ background: PALETTE.primary }} />
           Actual approved in week
         </span>
       </div>
@@ -207,7 +208,7 @@ function OverrunCard() {
                 }}
               />
               <i className="mh-overrun__dot" style={{ left: `${(r.earned / max) * 100}%`, background: '#2e9a5e' }} />
-              <i className="mh-overrun__dot" style={{ left: `${(r.actual / max) * 100}%`, background: '#289cc1' }} />
+              <i className="mh-overrun__dot" style={{ left: `${(r.actual / max) * 100}%`, background: PALETTE.primary }} />
             </span>
             <strong className={r.overrun > 0 ? 'mh-overrun__val mh-overrun__val--bad' : 'mh-overrun__val'}>
               {signed(r.overrun)}
@@ -271,11 +272,11 @@ export function LeadershipPhases() {
               Earned (locked)
             </span>
             <span>
-              <i style={{ background: '#101828' }} />
+              <i style={{ background: PALETTE.text }} />
               Plan (P6)
             </span>
             <span>
-              <i style={{ background: '#289cc1' }} />
+              <i style={{ background: PALETTE.primary }} />
               Actual (approved)
             </span>
           </div>
@@ -332,8 +333,8 @@ export function LeadershipPhases() {
                 <span className="ph-card__status" aria-hidden="true">
                   {[
                     ['#b88a00', c.workpacks.draft],
-                    ['#4e79c7', c.workpacks.released],
-                    ['#289cc1', c.workpacks.inProgress],
+                    [PALETTE.blueMid, c.workpacks.released],
+                    [PALETTE.primary, c.workpacks.inProgress],
                     ['#2e9a5e', c.workpacks.completed],
                   ].map(([color, n], i) => (
                     <span key={i} style={{ background: color as string, flexGrow: n as number }} />

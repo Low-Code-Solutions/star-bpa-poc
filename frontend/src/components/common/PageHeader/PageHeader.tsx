@@ -25,7 +25,7 @@ export function PageHeader({
       <Breadcrumb />
       <div className="page-header">
         <span className="page-header__tile" aria-hidden="true">
-          <Icon name={icon} size={26} strokeWidth={1.8} stroke="var(--primary)" />
+          <Icon name={icon} size={26} strokeWidth={1.8} stroke="var(--accent-icon)" />
         </span>
         <div className="page-header__title">
           <h1>{title}</h1>

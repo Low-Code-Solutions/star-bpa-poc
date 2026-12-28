@@ -133,7 +133,7 @@ export function LeadershipExport() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="dash-pill" onClick={() => setOpen(true)}>
+      <button type="button" className="dash-pill dash-pill--main" onClick={() => setOpen(true)}>
         Export
       </button>
       {open ? <ExportDrawer onClose={() => setOpen(false)} /> : null}

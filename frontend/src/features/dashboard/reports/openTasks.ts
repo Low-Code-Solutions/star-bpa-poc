@@ -1,5 +1,6 @@
 import { PERSONAS } from '@/utils/personas';
 import { WAIT_LIMIT_HOURS } from './attention';
+import { PALETTE } from '@/styles/palette';
 
 /** The open tasks of the Leadership Tasks pending page as a donut (docs/ui-prototype/02-Leadership-dashboard.html, "Open tasks"): by department, or by waiting time. Pure. */
 export type OpenTask = { group: string; task: string; projectRef: string; waitHours?: number };
@@ -7,14 +8,14 @@ export type OpenTasksView = 'Department' | 'Waiting time';
 export const OPEN_TASKS_VIEWS: OpenTasksView[] = ['Department', 'Waiting time'];
 
 const DEPARTMENTS: [string, string][] = [
-  ['PPC', '#1f4e79'],
-  ['Production', '#289cc1'],
+  ['PPC', PALETTE.blueDeep],
+  ['Production', PALETTE.primary],
   ['Engineering', '#b88a00'],
   ['Project Management', '#8e6cc9'],
 ];
 const AGES: [string, string, number, number][] = [
-  ['Under 24 h', '#4e79c7', 0, 24],
-  ['24–48 h', '#289cc1', 24, 48],
+  ['Under 24 h', PALETTE.blueMid, 0, 24],
+  ['24–48 h', PALETTE.primary, 24, 48],
   ['48–72 h', '#b88a00', 48, 72],
   ['Over 72 h', '#d64545', 72, Number.POSITIVE_INFINITY],
 ];

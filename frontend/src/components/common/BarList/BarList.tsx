@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PAGE_SIZE, Pager } from '@/components/common/Pager';
+import { PALETTE } from '@/styles/palette';
 
 /** The bar lists of the dashboard sections (BPA-127; BPA-136 extends them), drawn with CSS only, each with its text. */
 
@@ -82,12 +83,12 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
         </span>
         {withEarned ? (
           <span>
-            <i style={{ background: '#289cc1' }} aria-hidden="true" />
+            <i style={{ background: PALETTE.primary }} aria-hidden="true" />
             Earned (locked)
           </span>
         ) : null}
         <span>
-          <i style={{ background: '#1d2939' }} aria-hidden="true" />
+          <i style={{ background: PALETTE.text }} aria-hidden="true" />
           Actual (approved)
         </span>
       </div>
@@ -97,9 +98,9 @@ export function PhaseBars({ rows }: { rows: PhaseBar[] }) {
           <span className="phase-row__bars">
             <span title={`Estimated ${r.estimatedText}`} style={{ width: width(r.estimated), background: '#d0d5dd' }} />
             {r.earned !== undefined ? (
-              <span title={`Earned ${r.earnedText}`} style={{ width: width(r.earned), background: '#289cc1' }} />
+              <span title={`Earned ${r.earnedText}`} style={{ width: width(r.earned), background: PALETTE.primary }} />
             ) : null}
-            <span title={`Actual ${r.actualText}`} style={{ width: width(r.actual), background: '#1d2939' }} />
+            <span title={`Actual ${r.actualText}`} style={{ width: width(r.actual), background: PALETTE.text }} />
           </span>
           <span className="phase-row__text">
             {r.earned !== undefined ? (
@@ -134,7 +135,10 @@ export function ButterflyList({ rows }: { rows: { label: string; left: number; r
         <div key={r.label} className="butterfly__row">
           <span className="butterfly__side butterfly__side--left">
             <span>{r.left}</span>
-            <span className="butterfly__bar" style={{ width: `${Math.round((r.left / max) * 100)}%`, background: '#289cc1' }} />
+            <span
+              className="butterfly__bar"
+              style={{ width: `${Math.round((r.left / max) * 100)}%`, background: PALETTE.primary }}
+            />
           </span>
           <strong>{r.label}</strong>
           <span className="butterfly__side">

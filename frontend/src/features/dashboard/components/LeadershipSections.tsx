@@ -30,6 +30,7 @@ import { DataDrawer, type DrawerData } from './DataDrawer';
 import { OpenTasksCard, OpenTasksHeat } from './OpenTasksCard';
 import { TasksPendingTable } from './TasksPendingTable';
 import { useRequiredVsAvailable } from './LeadershipAttention';
+import { PALETTE, SERIES } from '@/styles/palette';
 
 /**
  * The Leadership sections that differ from the persona ones (BPA-118 checkpoint 3; docs/ui-prototype/02-Leadership-dashboard.html): Summary, Progress to date with its Production Resource
@@ -39,7 +40,7 @@ import { useRequiredVsAvailable } from './LeadershipAttention';
 const NONE = '';
 const num = new Intl.NumberFormat('en-US');
 export const hours = (n: number) => `${num.format(Math.round(n))} h`;
-const COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e', '#d64545', '#4e79c7', '#98a2b3'];
+const COLORS = SERIES;
 
 /**
  * The figures of the progress block, shared by Summary and Progress to date. Estimate, plan, earned and actual are all read AT the last Locked week (`man-hours` from the start to that week), the
@@ -177,7 +178,7 @@ export function LeadershipProgress() {
               <KpiTile label="Estimated" dot="#e4e7ec" value={hours(m.estimatedHours)} sub="Released Work Packs" />
               <KpiTile
                 label="Plan (P6)"
-                dot="#101828"
+                dot={PALETTE.text}
                 value={m.planHours !== undefined ? hours(m.planHours) : 'No plan data'}
                 sub={pctOf(m.planHours, estimated)}
               />
@@ -189,7 +190,7 @@ export function LeadershipProgress() {
               />
               <KpiTile
                 label="Actual"
-                dot="#289cc1"
+                dot={PALETTE.primary}
                 value={hours(m.actualHours ?? 0)}
                 tone={(figures.actualVsEarnedPct ?? 0) > 0 ? 'bad' : 'neutral'}
                 sub={
@@ -208,7 +209,7 @@ export function LeadershipProgress() {
                 aria-label={`Utilization ${util !== undefined ? `${util}%` : '—'}`}
                 className="gauge gauge--ring"
                 style={{
-                  background: `conic-gradient(#289cc1 0 ${(util ?? 0) * 3.6}deg, #e4e7ec ${(util ?? 0) * 3.6}deg 360deg)`,
+                  background: `conic-gradient(${PALETTE.primary} 0 ${(util ?? 0) * 3.6}deg, #e4e7ec ${(util ?? 0) * 3.6}deg 360deg)`,
                 }}
               >
                 <div className="gauge__hole">{util !== undefined ? `${util}%` : '—'}</div>
@@ -735,8 +736,18 @@ export function LeadershipManpower({ headless = false }: { headless?: boolean })
             ) : null}
           </div>
           <div className="kpi-grid">
-            <KpiTile label="Workers with hours" dot="#289cc1" value={d.workers.toLocaleString('en-US')} sub="In the period" />
-            <KpiTile label="Direct Hire" dot="#289cc1" value={d.directHire.toLocaleString('en-US')} sub="Workers with hours" />
+            <KpiTile
+              label="Workers with hours"
+              dot={PALETTE.primary}
+              value={d.workers.toLocaleString('en-US')}
+              sub="In the period"
+            />
+            <KpiTile
+              label="Direct Hire"
+              dot={PALETTE.primary}
+              value={d.directHire.toLocaleString('en-US')}
+              sub="Workers with hours"
+            />
             <KpiTile label="Rental" dot="#8e6cc9" value={d.rental.toLocaleString('en-US')} sub="Workers with hours" />
             <KpiTile
               label="Utilization"

@@ -8,6 +8,7 @@ import {
   type OpenTask,
   type OpenTasksView,
 } from '../reports/openTasks';
+import { PALETTE } from '@/styles/palette';
 
 /**
  * Open tasks (Leadership Tasks pending; docs/ui-prototype/02-Leadership-dashboard.html): a ring of every open task with the overdue count in red, "View by" Department or Waiting time, and one row
@@ -118,7 +119,7 @@ export function OpenTasksHeat<T extends OpenTask>({ tasks, onOpen }: { tasks: T[
                   {r.cells.map((c, i) => {
                     const b = AGE_BUCKETS[i];
                     const k = c.length / max;
-                    const rgb = b.red ? '214,69,69' : '40,156,193';
+                    const rgb = b.red ? '214,69,69' : '0,35,90';
                     return (
                       <td key={b.label}>
                         <button
@@ -126,8 +127,8 @@ export function OpenTasksHeat<T extends OpenTask>({ tasks, onOpen }: { tasks: T[
                           className="otheat__cell"
                           aria-label={`${r.persona} · ${r.task} · ${b.label}: ${c.length}`}
                           style={{
-                            background: c.length ? `rgba(${rgb},${(0.15 + k * 0.75).toFixed(2)})` : '#f9fafb',
-                            color: k > 0.62 ? '#ffffff' : '#101828',
+                            background: c.length ? `rgba(${rgb},${(0.15 + k * 0.75).toFixed(2)})` : 'var(--surface-subtle)',
+                            color: k > 0.62 ? '#ffffff' : PALETTE.text,
                           }}
                           onClick={() => onOpen(`${r.persona} · ${r.task} · ${b.label}`, c)}
                         >

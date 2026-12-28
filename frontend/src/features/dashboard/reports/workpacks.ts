@@ -1,4 +1,6 @@
 /** Draft Work Pack readiness and the Work Pack status share by project (BPA-118; docs/ui-prototype/02-Leadership-dashboard.html). Pure; the readiness rule itself is the server's (the release check). */
+import { PALETTE } from '@/styles/palette';
+
 export type Readiness = {
   drafts: number;
   ready: number;
@@ -37,8 +39,8 @@ export const STATUS_SORTS: { value: StatusSort; label: string }[] = [
 ];
 export const STATUS_COLORS: Record<string, string> = {
   Draft: '#b88a00',
-  Released: '#4e79c7',
-  'In Progress': '#289cc1',
+  Released: PALETTE.blueMid,
+  'In Progress': PALETTE.primary,
   Completed: '#2e9a5e',
 };
 
