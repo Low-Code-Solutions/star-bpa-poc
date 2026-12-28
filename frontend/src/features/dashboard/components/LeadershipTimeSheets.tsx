@@ -20,15 +20,16 @@ import {
   type SheetStatus,
 } from '../reports/timesheets';
 import { DataDrawer, type DrawerData } from './DataDrawer';
+import { PALETTE } from '@/styles/palette';
 
 const NUM = new Intl.NumberFormat('en-US');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const shortId = (id: string) => (UUID.test(id) ? `TS-${id.slice(0, 8).toUpperCase()}` : id);
 const DOT: Record<SheetStatus, string> = {
   Draft: '#98a2b3',
-  'With Timekeeper': '#4e79c7',
-  'With Production Supervisor': '#289cc1',
-  'With PPC Team': '#1b7a99',
+  'With Timekeeper': PALETTE.blueMid,
+  'With Production Supervisor': PALETTE.primary,
+  'With PPC Team': PALETTE.primaryDark,
   Returned: '#d64545',
   Approved: '#2e9a5e',
 };
@@ -179,7 +180,7 @@ export function LeadershipTimeSheets() {
                                   aria-label={`${g.label}, ${c.status}: ${unit === 'Hours' ? `${NUM.format(Math.round(c.hours))} h` : `${c.count} time sheets`}`}
                                   style={{
                                     background: `rgba(${RGB[c.status]},${(0.12 + k * 0.78).toFixed(2)})`,
-                                    color: k > 0.6 ? '#fff' : '#101828',
+                                    color: k > 0.6 ? '#fff' : PALETTE.text,
                                   }}
                                   onClick={() => open(`${g.label} · ${c.status}`, c.rows as ApiRow[])}
                                 >

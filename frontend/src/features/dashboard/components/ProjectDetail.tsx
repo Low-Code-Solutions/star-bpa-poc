@@ -11,6 +11,7 @@ import { useTrail } from '@/features/navigation/TrailContext';
 import { useDashboardProject } from '../hooks/useDashboardReads';
 import { DataDrawer } from './DataDrawer';
 import { ProjectSection } from './ProjectSection';
+import { PALETTE } from '@/styles/palette';
 
 const NO_LIVE_DATA = 'No POC activity · only In Progress projects have live data';
 
@@ -71,7 +72,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
         ) : null}
         {project && live && t ? (
           <div className="kpi-grid">
-            <KpiTile label="Estimated" dot="#4E79C7" value={h(t.estimatedHours)} sub={`${t.workpacks} Work Packs`} />
+            <KpiTile label="Estimated" dot={PALETTE.blueMid} value={h(t.estimatedHours)} sub={`${t.workpacks} Work Packs`} />
             <KpiTile label="Earned" dot="#2E9A5E" value={h(t.earnedHours)} sub={`${t.earnedPct}% · Week ${t.week}`} />
             <KpiTile
               label="Δ vs plan"
@@ -80,7 +81,7 @@ export function ProjectDetail({ projectRef }: { projectRef: string }) {
               sub={`Plan ${h(t.planHours)}`}
               tone={t.deltaHours < 0 ? 'bad' : 'good'}
             />
-            <KpiTile label="Actual" dot="#289CC1" value={h(t.actualHours)} sub={`PPC-approved to Week ${t.actualWeek}`} />
+            <KpiTile label="Actual" dot={PALETTE.primary} value={h(t.actualHours)} sub={`PPC-approved to Week ${t.actualWeek}`} />
           </div>
         ) : null}
       </div>

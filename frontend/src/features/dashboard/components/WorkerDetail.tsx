@@ -14,6 +14,7 @@ import { showDate } from '@/utils/dates';
 import { shortId } from '@/utils/timeSheetId';
 import { useDashboardWorker } from '../hooks/useDashboardReads';
 import { personaGroup } from '../sections';
+import { PALETTE } from '@/styles/palette';
 
 const NO_HOURS = 'No hours booked in your projects';
 const NO_SHEETS = 'No time sheets';
@@ -124,8 +125,8 @@ export function WorkerDetail({ badgeNo }: { badgeNo: string }) {
             <SectionPanel id="wd-summary" title="Hours summary" icon="hourglass">
               <div className="kpi-stack">
                 <KpiTile label="Approved hours" dot="#D0D5DD" value={`${approved} h`} />
-                <KpiTile label="Hours in approval" dot="#289CC1" value={`${inApproval} h`} />
-                <KpiTile label="Work Packs" dot="#1D2939" value={String(workPacks)} />
+                <KpiTile label="Hours in approval" dot={PALETTE.primary} value={`${inApproval} h`} />
+                <KpiTile label="Work Packs" dot={PALETTE.text} value={String(workPacks)} />
                 <KpiTile label="Time-sheet lines" dot="#B88A00" value={String(worker.timeSheets.length)} />
               </div>
             </SectionPanel>

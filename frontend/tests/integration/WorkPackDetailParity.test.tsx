@@ -288,17 +288,19 @@ ${selector} {`);
   });
 
   it('BPA146_theLifecycleCurrentStepIsFilledInThePrimaryBlue', () => {
-    expect(rule('.lifecycle__step--current')).toMatch(/background: #1b7a99/);
+    expect(rule('.lifecycle__step--current')).toMatch(/background: var\(--primary-dark\)/);
     expect(rule('.lifecycle__step--current')).toMatch(/color: #ffffff/);
     expect(rule('.lifecycle__step--done')).toMatch(/background: #e8f5ee/);
   });
 
   it('BPA146_theTabsHaveAnUnderlineAndTheSelectedTabIsMarked', () => {
-    expect(rule(".work-pack-detail .tabs [role='tab'][aria-selected='true']")).toMatch(/border-bottom: 3px solid #289cc1/);
+    expect(rule(".work-pack-detail .tabs [role='tab'][aria-selected='true']")).toMatch(
+      /border-bottom: 3px solid var\(--primary\)/,
+    );
   });
 
   it('BPA146_theTablesOfTheDetailUseTheListTableLook', () => {
-    expect(rule('.work-pack-detail .sign-table th')).toMatch(/background: #f9fafb/);
+    expect(rule('.work-pack-detail .sign-table th')).toMatch(/background: var\(--surface-subtle\)/);
     expect(rule('.work-pack-detail .sign-table')).toMatch(/width: 100%/);
   });
 

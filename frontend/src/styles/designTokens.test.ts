@@ -20,7 +20,7 @@ describe('BPA-146 design tokens', () => {
   });
 
   it('BPA146_buttonKindsHaveTheirColours', () => {
-    expect(rule('.button--primary')).toMatch(/background: #289cc1/i);
+    expect(rule('.button--primary')).toMatch(/background: var\(--primary\)/i);
     expect(rule('.button--primary')).toMatch(/color: #ffffff/i);
     expect(rule('.button--warn')).toMatch(/color: #b54708/i);
     expect(rule('.button--warn')).toMatch(/border-color: #b88a00/i);
@@ -38,17 +38,17 @@ describe('BPA-146 design tokens', () => {
     const r = rule('.tool-pill');
     expect(r).toContain('min-height: 2.5rem');
     expect(r).toContain('padding: 0 16px');
-    expect(r).toMatch(/border: 1px solid #289cc1/i);
-    expect(r).toMatch(/background: #e9f5fa/i);
-    expect(r).toMatch(/color: #1b7a99/i);
+    expect(r).toMatch(/border: 1px solid var\(--primary\)/i);
+    expect(r).toMatch(/background: var\(--primary-tint-2\)/i);
+    expect(r).toMatch(/color: var\(--primary-dark\)/i);
     expect(r).toContain('font-size: 14px');
     expect(r).toContain('font-weight: 600');
   });
 
   it.each([
     ['draft', '#b54708'],
-    ['released', '#1b7a99'],
-    ['in-progress', '#1f4e79'],
+    ['released', 'var\\(--primary\\)'],
+    ['in-progress', 'var\\(--primary\\)'],
     ['completed', '#1f6b42'],
     ['open', '#1f6b42'],
     ['closed', '#475467'],

@@ -9,7 +9,7 @@ const KINDS: Record<string, string> = {
 };
 
 /**
- * A status as the prototype draws it: bold coloured text, no background (Draft #B54708, Released #1B7A99, In Progress #1F4E79, Completed #1F6B42, Open #1F6B42, Closed and Locked #475467,
+ * A status as the prototype draws it: bold coloured text, no background (Draft #B54708, Released #00235A, In Progress #00235A, Completed #1F6B42, Open #1F6B42, Closed and Locked #475467,
  * anything else the default text colour). BPA-146. No status shows the dash used for an empty cell.
  */
 export function StatusPill({ status }: { status: string | null | undefined }) {

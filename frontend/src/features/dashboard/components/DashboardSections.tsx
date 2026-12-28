@@ -18,6 +18,7 @@ import type { TaskSummary, WorkPackListRow } from '@/types/api';
 import { showDate, showInstantDate } from '@/utils/dates';
 import { PERSONAS } from '@/utils/personas';
 import type { DashboardManHours } from '../dashboard.types';
+import { PALETTE, SERIES } from '@/styles/palette';
 
 type PhaseRow = NonNullable<DashboardManHours['phases']>[number];
 import { useDashboardFilters } from '../DashboardFilters';
@@ -45,7 +46,7 @@ const PENDING_STATUS: Record<string, string> = {
   'Work Packs in progress': 'In Progress',
   'Waiting for Workers': 'Released',
 };
-const DONUT_COLORS = ['#289cc1', '#b88a00', '#8e6cc9', '#2e9a5e'];
+const DONUT_COLORS = SERIES.slice(0, 4);
 
 /** BPA-122 (ASSUMPTION, no source names it): what Summary says to the leadership persona, who reads the dashboard only; the Leadership Dashboard is BPA-118. */
 const NO_TASKS_FOR_LEADERSHIP = 'No tasks for your role: Leadership reads the dashboard only.';
@@ -274,7 +275,7 @@ export function ProgressSection({ api }: Props) {
         />
         <KpiTile
           label="Average completion"
-          dot="#289cc1"
+          dot={PALETTE.primary}
           value={average === null ? '–' : `${average}%`}
           sub={`${inProgress.length} Work Packs In Progress`}
         />
@@ -454,13 +455,13 @@ export function ManHoursSection() {
           <KpiTile label="Estimated" dot="#d0d5dd" value={hours(estimated)} sub={`${d.workpacks} Work Packs`} />
           <KpiTile
             label="Plan (P6)"
-            dot="#4e79c7"
+            dot={PALETTE.blueMid}
             value={d.planHours !== undefined && !filtered ? hours(d.planHours) : 'No plan data'}
             sub={d.planHours !== undefined && !filtered ? 'Planned to date' : undefined}
           />
           <KpiTile
             label="Earned (locked)"
-            dot="#289cc1"
+            dot={PALETTE.primary}
             value={earned !== undefined ? hours(earned) : '–'}
             sub={
               filtered
@@ -472,7 +473,7 @@ export function ManHoursSection() {
           />
           <KpiTile
             label="Actual (approved)"
-            dot="#1d2939"
+            dot={PALETTE.text}
             value={actual !== undefined ? hours(actual) : '–'}
             sub={ratio !== null ? `${ratio}% of earned` : undefined}
             tone={ratio !== null && ratio > 105 ? 'bad' : 'good'}
@@ -589,11 +590,11 @@ export function ManpowerSection({ headless = false }: { headless?: boolean }) {
           <div className="kpi-grid">
             <KpiTile
               label="Workers with hours"
-              dot="#289cc1"
+              dot={PALETTE.primary}
               value={String(filtered ? direct + rental : d.workers)}
               sub="On your Work Packs"
             />
-            <KpiTile label="Direct Hire" dot="#289cc1" value={String(direct)} sub="Workers with hours" />
+            <KpiTile label="Direct Hire" dot={PALETTE.primary} value={String(direct)} sub="Workers with hours" />
             <KpiTile label="Rental" dot="#b88a00" value={String(rental)} sub="Workers with hours" />
             <KpiTile
               label="On leave"

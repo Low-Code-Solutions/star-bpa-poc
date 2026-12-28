@@ -13,6 +13,7 @@ import { needsAttention, type AttentionGroup, type AttentionInput, type Attentio
 import { isoWeek } from '../reports/progress';
 import { requiredVsAvailable } from '../reports/requiredVsAvailable';
 import { DataDrawer } from './DataDrawer';
+import { PALETTE } from '@/styles/palette';
 
 const NONE = '';
 
@@ -68,7 +69,12 @@ export function useAttention() {
 type Look = { sub: string; icon: string; tile: [string, string] };
 /** The three groups of the prototype (docs/ui-prototype/02-Leadership-dashboard.html, GRP): the sub-line, the tile icon and the tile colours. */
 const GROUPS: ({ name: AttentionGroup } & Look)[] = [
-  { name: 'Delivery', sub: 'Progress, cost and people', icon: 'M3 17l6-6 4 4 8-8M15 7h6v6', tile: ['#E6F4F9', '#1B7A99'] },
+  {
+    name: 'Delivery',
+    sub: 'Progress, cost and people',
+    icon: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    tile: [PALETTE.primaryTint, PALETTE.primaryDark],
+  },
   {
     name: 'Approvals waiting',
     sub: 'Decisions held by a role',
@@ -79,7 +85,7 @@ const GROUPS: ({ name: AttentionGroup } & Look)[] = [
     name: 'Data and documents',
     sub: 'Corrections and documents to clear',
     icon: 'M6 2h9l5 5v15H6zM9 13h6M9 17h6',
-    tile: ['#F2F4F7', '#1D2939'],
+    tile: ['#F2F4F7', PALETTE.text],
   },
 ];
 
@@ -162,7 +168,7 @@ export function LeadershipNeedsAttention() {
                       onClick={() => setOpen(i)}
                     >
                       <span className="attn-item__icon">
-                        {look ? <Glyph path={look.icon} size={20} stroke="#1D2939" /> : null}
+                        {look ? <Glyph path={look.icon} size={20} stroke={PALETTE.text} /> : null}
                       </span>
                       <span className="attn-item__body">
                         <span className="attn-item__name">

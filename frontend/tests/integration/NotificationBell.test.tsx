@@ -472,7 +472,7 @@ describe('BPA-147 the bell stylesheet rules', () => {
   };
 
   it('BPA147_theCountPillUsesTheProtoypesDotColour', () => {
-    expect(rule('.bell__count')).toContain('background: #b88a00');
+    expect(rule('.bell__count')).toContain('background: var(--accent)');
     expect(rule('.bell__count')).toContain('border-radius: 999px');
   });
 
