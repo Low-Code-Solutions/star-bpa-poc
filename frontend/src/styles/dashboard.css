@@ -1537,7 +1537,7 @@ button.donut-row {
   white-space: nowrap;
 }
 .dash-pop__list .dash-pop__check:hover {
-  background: var(--bg, #f2f4f7);
+  background: var(--primary-tint);
 }
 .dash-pop__check input[type='checkbox'] {
   width: 18px;
@@ -1545,6 +1545,7 @@ button.donut-row {
   min-height: 0;
   flex: none;
   margin: 0;
+  accent-color: var(--primary);
 }
 
 .row-actions {
@@ -2884,4 +2885,31 @@ button.donut-row {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
+}
+
+/* Projects popover, palette look: navy search focus, thin scrollbar, navy checkboxes. */
+.dash-pop__search:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-tint-2);
+}
+.dash-pop__list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--blue-mid) transparent;
+  padding-right: 4px;
+}
+.dash-pop__list::-webkit-scrollbar {
+  width: 8px;
+}
+.dash-pop__list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--blue-mid);
+}
+.dash-pop__list::-webkit-scrollbar-button {
+  display: none;
+}
+.dash-pop__quick .button:hover {
+  background: var(--primary-tint);
+  border-color: var(--primary);
+  color: var(--primary-dark);
 }
