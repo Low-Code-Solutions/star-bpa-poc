@@ -144,10 +144,6 @@ h3,
 }
 
 .shell__logo {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-strong);
   padding: 0 12px 16px;
 }
 
@@ -267,8 +263,7 @@ h3,
 }
 
 .drawer__logo {
-  font-size: 24px;
-  font-weight: 700;
+  display: flex;
 }
 
 .drawer__close {
@@ -385,10 +380,26 @@ h3,
 }
 
 .login__logo {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--text-strong);
+  display: flex;
+}
+
+.logo {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  width: 100%;
+}
+
+.shell__logo .logo {
+  width: clamp(96px, 70%, 150px);
+}
+
+.drawer__logo .logo {
+  width: 110px;
+}
+
+.login__logo .logo {
+  width: clamp(110px, 38vw, 150px);
 }
 
 .login__brand h1 {

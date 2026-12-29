@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { Logo } from '@/components/common/Logo';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { useAuth } from '@/context/AuthContext';
@@ -58,7 +59,9 @@ export function MainLayout({ api }: { api: Api }) {
         <SectionMenuProvider>
           <div className={dark ? 'shell dark' : 'shell'}>
             <div className="shell__side">
-              <div className="shell__logo hfont">STAR</div>
+              <div className="shell__logo">
+                <Logo />
+              </div>
               <Sidebar groups={groups} taskCount={taskCount} unreadMessages={unreadMessages} />
               {persona ? (
                 <div className="shell__persona">
@@ -85,7 +88,9 @@ export function MainLayout({ api }: { api: Api }) {
               <div className="drawer">
                 <div className="drawer__panel">
                   <div className="drawer__head">
-                    <span className="hfont drawer__logo">STAR</span>
+                    <span className="drawer__logo">
+                      <Logo />
+                    </span>
                     <button type="button" className="drawer__close" onClick={() => setDrawer(false)} aria-label="Close menu">
                       ×
                     </button>
