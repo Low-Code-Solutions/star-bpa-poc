@@ -10,6 +10,7 @@ import { useChatPeople } from '../../hooks/useChatPeople';
 import { useChatThreads } from '../../hooks/useChatThreads';
 import type { ChatTarget } from '../../services/chatService';
 import { ChatThread } from '../ChatThread';
+import { initialsOf } from '../../initials';
 
 const nameOf = (username: string) => PERSONAS[username]?.name ?? username;
 const titleOf = (target: ChatTarget) => (target.kind === 'Direct' ? nameOf(target.peer) : `Work Pack ${target.workpackNumber}`);
@@ -79,6 +80,9 @@ export function MessagesView({ api }: { api: Api }) {
               {rows.map((t) => (
                 <li key={t.id} className={t.unreadCount > 0 ? 'messages__row messages__row--unread' : 'messages__row'}>
                   <Link to={pathOf(t)} className="messages__link" aria-current={pathOf(t) === selected ? 'page' : undefined}>
+                    <span className="avatar" aria-hidden="true">
+                      {initialsOf(t.kind === 'Direct' ? nameOf(t.peer ?? '') : 'Work Pack')}
+                    </span>
                     <span className="messages__title">
                       {t.kind === 'Direct' ? nameOf(t.peer ?? '') : `Work Pack ${t.workpackNumber}`}
                     </span>
@@ -103,6 +107,9 @@ export function MessagesView({ api }: { api: Api }) {
               <Link to="/messages" className="messages__back">
                 Messages
               </Link>
+              <span className="avatar avatar--lg" aria-hidden="true">
+                {initialsOf(target.kind === 'Direct' ? nameOf(target.peer) : 'Work Pack')}
+              </span>
               <h2 className="messages__heading">{titleOf(target)}</h2>
               {target.kind === 'WorkPack' ? <Link to={`/workpacks/${target.workpackNumber}`}>Open Work Pack</Link> : null}
             </div>

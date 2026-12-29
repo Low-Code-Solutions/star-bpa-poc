@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useChatPeople } from '../../hooks/useChatPeople';
 import { matching, mentionAt, splitMentions } from '../../mentions';
 import { useChat } from '../../hooks/useChat';
+import { initialsOf } from '../../initials';
 import { sendChat, type ChatTarget } from '../../services/chatService';
 
 const LIMIT = 2000;
@@ -125,21 +126,26 @@ export function ChatThread({ api, target }: { api: Api; target: ChatTarget }) {
           <ul className="chat__list" aria-label="Messages">
             {messages.map((m) => (
               <li key={m.seq} className={m.sender === me?.username ? 'chat__msg chat__msg--mine' : 'chat__msg'}>
-                <div className="chat__meta">
-                  <strong className="chat__sender">{nameOf(m.sender)}</strong>
-                  <span className="chat__when">{showInstantDate(m.sentAt)}</span>
+                <span className="avatar" aria-hidden="true">
+                  {initialsOf(nameOf(m.sender))}
+                </span>
+                <div className="chat__bubble">
+                  <div className="chat__meta">
+                    <strong className="chat__sender">{nameOf(m.sender)}</strong>
+                    <span className="chat__when">{showInstantDate(m.sentAt)}</span>
+                  </div>
+                  <p className="chat__body">
+                    {splitMentions(m.body, ALL_NAMES).map((part, i) =>
+                      part.mention ? (
+                        <span key={i} className="chat__mention">
+                          {part.text}
+                        </span>
+                      ) : (
+                        <Fragment key={i}>{part.text}</Fragment>
+                      ),
+                    )}
+                  </p>
                 </div>
-                <p className="chat__body">
-                  {splitMentions(m.body, ALL_NAMES).map((part, i) =>
-                    part.mention ? (
-                      <span key={i} className="chat__mention">
-                        {part.text}
-                      </span>
-                    ) : (
-                      <Fragment key={i}>{part.text}</Fragment>
-                    ),
-                  )}
-                </p>
               </li>
             ))}
           </ul>
