@@ -1,3 +1,4 @@
+import { Logo } from '@/components/common/Logo';
 import { LoginForm } from '@/features/auth';
 
 /**
@@ -9,7 +10,9 @@ export function LoginPage() {
     <div className="login">
       <main className="login__card">
         <div className="login__brand">
-          <span className="login__logo hfont">STAR</span>
+          <span className="login__logo">
+            <Logo />
+          </span>
           <h1>Sign in</h1>
           <p>STAR Portal</p>
         </div>
